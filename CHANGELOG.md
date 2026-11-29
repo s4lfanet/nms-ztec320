@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — C300: jumlah port kartu ETGO tampil di diagram & tabel kartu
+- `ports_up/ports_down` hanya dihitung untuk kartu GTG*/GTC, sehingga kartu EPON (ETGO/ETGOB) selalu 0 port di diagram OLT dan tabel kartu. Kini ETG ikut dihitung.
+- Kartu OFFLINE (mis. ETGO slot 17 yang kosong) tidak lagi dipoll 16 port × 2 perintah saat sync penuh.
+- Tes: `TestEponCardPortsUp` di `tests/test_sync_helper.py`.
+
 ### 2026-11-29 — C300: sync SNMP/ringan membawa posisi ONU nyata + EPON per port
 - Jalur SNMP C300 (sync ringan tiap 5 menit & tanpa CLI) menaruh semua ONU di slot 1/port 1/id 0, sehingga ONU saling menimpa. Kini frame/slot/port/onu_id diambil dari ifName dan `onu_index` memakai rumus yang sama dengan CLI.
 - Sync penuh C300: ONU yang tidak terbaca CLI (lambat/timeout) ditambahkan dari SNMP (cocok lewat serial).
