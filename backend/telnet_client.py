@@ -7070,6 +7070,27 @@ class TelnetCollector:
             except Exception as e:
                 logger.debug(f"epon power attenuation {iface}: {e}")
 
+            # OLT RX: 'attenuation' returns "Rx :no signal" on some ONUs; C300 also has
+            # 'show pon power olt-rx <iface>' (format: "<iface>  -20.1(dbm)").
+            if onu.get('rx_power') is None:
+                try:
+                    o = self._send_command(tn, f'show pon power olt-rx {iface}', timeout=8)
+                    if o and '%Error' not in o and 'Invalid' not in o:
+                        m = re.search(r'epon-onu_\S+\s+(-?\d+\.?\d*)\s*\(dbm\)', o, re.I)
+                        if m:
+                            onu['rx_power'] = float(m.group(1))
+                except Exception as e:
+                    logger.debug(f"epon olt-rx {iface}: {e}")
+
+            # Distance: 'show onu mpcpinfo' -> "RoundTripTime: 750 tq (1.226 km)"
+            try:
+                o = self._send_command(tn, f'show onu mpcpinfo {iface}', timeout=8)
+                m = re.search(r'RoundTripTime:.*?\(([\d.]+)\s*km\)', o or '')
+                if m:
+                    onu['distance'] = int(round(float(m.group(1)) * 1000))
+            except Exception as e:
+                logger.debug(f"epon mpcpinfo {iface}: {e}")
+
         return epon_onus
 
     def _collect_epon_onus_fast(self, ip=None, username=None, password=None, port=None):
