@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — C300: Rack Diagram menggambar port kartu ETGO
+- Adapter rak ZTE hanya menganggap kartu GTG*/GTC sebagai kartu layanan, sehingga slot ETGOB tampil kosong tanpa port. Kini ETG (EPON) ikut digambar.
+- Kartu OFFLINE tanpa jumlah port tidak lagi digambar dengan 16 port palsu.
+- Tes: `tests/test_zte_adapter_epon.py`.
+
 ### 2026-11-30 — C300: jumlah port kartu ETGO tampil di diagram & tabel kartu
 - `ports_up/ports_down` hanya dihitung untuk kartu GTG*/GTC, sehingga kartu EPON (ETGO/ETGOB) selalu 0 port di diagram OLT dan tabel kartu. Kini ETG ikut dihitung.
 - Kartu OFFLINE (mis. ETGO slot 17 yang kosong) tidak lagi dipoll 16 port × 2 perintah saat sync penuh.

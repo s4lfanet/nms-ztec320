@@ -138,7 +138,7 @@ class ZteAdapter(BaseOLTAdapter):
                     pon_by_slot: dict, uplink_by_slot: dict) -> NormalizedSlot:
         """Build a NormalizedSlot from OLTCard + port stats."""
         ct = (card.card_type or '').upper()
-        is_service = ct.startswith('GTG') or ct.startswith('GTC')
+        is_service = ct.startswith(('GTG', 'GTC', 'ETG'))   # ETG = kartu EPON (C300 ETGOB); dulu terlewat -> rak kosong
         # C320 uplink: SMXA, GICF, GISF  |  C300 uplink/control: SCXN, SCXM, SCXO
         is_uplink = ct.startswith('SMXA') or ct in ('GICF', 'GISF', 'SMXA-A', 'SMXA-B', 'SCXN', 'SCXM', 'SCXO', 'HUVQ')
 
@@ -172,6 +172,8 @@ class ZteAdapter(BaseOLTAdapter):
                          pon_by_slot: dict) -> list:
         """Build normalized PON ports for a service card."""
         sidx = card.slot
+        if 'OFFLINE' in (card.status or '').upper() and not card.total_ports:
+            return []   # kartu belum terpasang (mis. ETGO slot 17): jangan gambar 16 port palsu
         port_count = card.total_ports or 16
         slot_pon = pon_by_slot.get(sidx, {})
         stat_ports = {int(k.split('/')[1]) for k in port_stats if k.split('/')[0] == str(sidx)}
