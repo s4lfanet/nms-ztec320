@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-29 — C300 EPON: jarak dan OLT RX
+- Jarak ONU EPON dari `show onu mpcpinfo` (RoundTripTime, km) dan OLT RX cadangan dari `show pon power olt-rx` saat `attenuation` menjawab "no signal". Terverifikasi dari output OLT nyata untuk jarak; format `olt-rx` belum terlihat dari OLT (parser defensif).
+
 ### 2026-11-29 — diag_c300_epon.py
 - Skrip diagnostik baca-saja untuk mencari perintah redaman/detail ONU EPON (ETGOB) di C300: `python3 diag_c300_epon.py IP TELNET_PORT [epon-olt_1/8/1] [ONU_ID]`.
 
