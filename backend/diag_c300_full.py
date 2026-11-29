@@ -65,6 +65,20 @@ class Tn:
                 return text
         return text
 
+    def drain(self, quiet=0.6):
+        """Baca semua yang masih datang sampai diam `quiet` detik."""
+        text = ''
+        end = time.time() + quiet
+        while time.time() < end:
+            chunk = self._read_some()
+            if chunk:
+                text += chunk.decode('latin-1', 'replace')
+                if '--More--' in text[-40:]:
+                    self.s.sendall(b' ')
+                    text = text.replace('--More--', '')
+                end = time.time() + quiet
+        return text
+
     def send(self, line):
         self.s.sendall(line.encode() + b'\r\n')
 
@@ -74,8 +88,11 @@ SAFE = re.compile(r'^show\s')
 
 def run_cmd(tn, cmd, prompt_re, timeout=25):
     assert SAFE.match(cmd), 'hanya perintah show yang diizinkan'
+    tn.drain(0.6)                      # buang sisa output perintah sebelumnya
     tn.send(cmd)
     out = tn.read_until([prompt_re], timeout)
+    # prompt di echo perintah bisa memicu berhenti terlalu cepat: tunggu sisa output
+    out += tn.drain(1.2)
     return re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', out)
 
 
@@ -121,8 +138,11 @@ def main():
         cmds += [f'show gpon onu state gpon-olt_{rack}/{slot}/1',
                  f'show gpon onu baseinfo gpon-olt_{rack}/{slot}/1']
     for rack, slot, t in slots['epon']:
-        cmds += [f'show onu-information epon-olt_{rack}/{slot}/1',
-                 f'show epon onu-information epon-olt_{rack}/{slot}/1']
+        o = f'epon-olt_{rack}/{slot}/1'
+        cmds += [f'show epon onu state {o}', f'show epon onu baseinfo {o}',
+                 f'show onu state {o}', f'show onu-status {o}',
+                 f'show onu all-status {o}', f'show mac epon-olt_{rack}/{slot}/1',
+                 'show epon ?', 'show onu ?']
     for c in cmds:
         print(f'\n$ {c}\n' + run_cmd(tn, c, prompt_re))
     try:
