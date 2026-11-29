@@ -1522,8 +1522,8 @@ class SNMPCollector:
         # and mixed GTGH/GTGO cards) and try several ponIndex candidates.
         missing = [k for k in all_keys if sn_by_key.get(k) and
                    snmp_signal.get(sn_by_key[k], {}).get('rx_power') is None]
-        if missing and olt_rx_by_key:
-            slotport = {}
+        slotport = {}
+        if sn_by_key:
             try:
                 for oid_str, val, val_str in await self._bulk_walk('1.3.6.1.2.1.31.1.1.1.1', max_rows=2000):
                     m = _PON_IFNAME_RE.search(val_str or '')
@@ -1531,6 +1531,19 @@ class SNMPCollector:
                         slotport[int(oid_str.rsplit('.', 1)[-1])] = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
             except Exception as e:
                 logger.debug(f"C300 ifName walk failed: {e}")
+        # Real position of every ONU (frame/slot/port/onu_id) so SNMP-only syncs
+        # don't collapse all ONUs onto slot 1 / port 1 / id 0.
+        for key in all_keys:
+            sn = sn_by_key.get(key)
+            if not sn or sn not in snmp_signal:
+                continue
+            if key[0] in slotport:
+                fr, sl, po = slotport[key[0]]
+            else:
+                sl, po = parse_c300_ifindex(key[0]); fr = 1
+            if sl > 0:
+                snmp_signal[sn].update({'frame': fr, 'slot': sl, 'port': po, 'onu_id': key[1]})
+        if missing and olt_rx_by_key:
             for key in missing:
                 sn = sn_by_key[key]
                 if_index = key[0]

@@ -7106,12 +7106,27 @@ class TelnetCollector:
         if not tn:
             return epon_onus
         try:
-            state_output = tc._send_command(tn, 'show epon onu state', timeout=20)
+            # C300 V2.1.0 rejects the global form; it needs the interface
+            # (show epon onu state epon-olt_F/S/P). C320 accepts the global form.
+            outputs = []
+            card_out = tc._send_command(tn, 'show card')
+            for line in card_out.split('\n'):
+                p_ = line.split()
+                if (len(p_) >= 6 and p_[0].isdigit() and p_[2].isdigit() and p_[3].upper().startswith('ETG')
+                        and 'OFFLINE' not in line.upper()):
+                    nports = int(p_[5]) if p_[5].isdigit() else 8
+                    for pn in range(1, nports + 1):
+                        o = tc._send_command(tn, f'show epon onu state epon-olt_{p_[0]}/{p_[2]}/{pn}', timeout=20)
+                        if o and 'epon-onu_' in o:
+                            outputs.append(o)
+            if not outputs:
+                outputs.append(tc._send_command(tn, 'show epon onu state', timeout=20))
+            state_output = '\n'.join(outputs)
             for line in state_output.split('\n'):
                 line = line.strip()
                 if not line or line.startswith('---') or line.startswith('OnuIndex') or line.startswith('ONU Number'):
                     continue
-                m = re.match(r'epon-onu_(\d+)/(\d+)/(\d+):(\d+)\s+(\S+)\s+(\S+)\s+(\S+)', line)
+                m = re.match(r'epon-onu_(\d+)/(\d+)/(\d+):(\d+)\s+(Power\s+Off|\S+)\s+(\S+)\s+(\S+)', line)
                 if m:
                     frame = int(m.group(1))
                     slot = int(m.group(2))
@@ -7129,7 +7144,8 @@ class TelnetCollector:
                         status = 'dyinggasp'
                     else:
                         status = 'offline'
-                    mac_clean = reg_mac.replace('.', '').upper() if reg_mac and reg_mac != '0000.0000.0000' else ''
+                    mac_ok = re.fullmatch(r'[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}', reg_mac or '')
+                    mac_clean = reg_mac.replace('.', '').upper() if mac_ok and reg_mac != '0000.0000.0000' else ''
                     epon_onus.append({
                         'frame': frame, 'slot': slot, 'port': port,
                         'onu_id': onu_id,
