@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-29 — diag_c300_epon.py
+- Skrip diagnostik baca-saja untuk mencari perintah redaman/detail ONU EPON (ETGOB) di C300: `python3 diag_c300_epon.py IP TELNET_PORT [epon-olt_1/8/1] [ONU_ID]`.
+
 ### 2026-11-29 — C300: ONU EPON (ETGOB) kini terbaca
 - Di C300 V2.1.0, `show epon onu state` tanpa interface ditolak; NMS kini menjalankan `show epon onu state epon-olt_F/S/P` per port (fallback ke bentuk global untuk C320).
 - Status `Power Off` (berisi spasi) sebelumnya membuat kolom MAC salah baca; sekarang MAC divalidasi, ONU offline tanpa MAC tidak lagi berserial "OFF/IDLE".
