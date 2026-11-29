@@ -65,6 +65,14 @@ export function SystemHealth() {
     },
     onError: (e) => toast.error((e as Error).message),
   });
+  const auto = useMutation({
+    mutationFn: (enabled: boolean) => api.systemBackupAuto(enabled),
+    onSuccess: (r) => {
+      toast.success(r.auto_enabled ? t('syshealth.autoOn') : t('syshealth.autoOff'));
+      qc.invalidateQueries({ queryKey: ['system-health'] });
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
   if (!data?.success) return null;
   const { jobs, backup: b } = data;
   const remote = b.remote;
@@ -99,6 +107,18 @@ export function SystemHealth() {
             <input ref={fileRef} type="file" accept=".db" className="hidden"
               onChange={e => { const f = e.target.files?.[0]; if (f) setTarget({ kind: 'upload', file: f }); e.target.value = ''; }} />
           </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 text-sm mb-3">
+          <div className="min-w-0">
+            <div className="text-tx2">{t('syshealth.autoBackup')}</div>
+            <p className="text-xs text-tx3">{b.auto_enabled ? t('syshealth.autoOnHint') : t('syshealth.autoOffHint')}</p>
+          </div>
+          <button type="button" role="switch" aria-checked={b.auto_enabled} aria-label={t('syshealth.autoBackup')}
+            disabled={auto.isPending} onClick={() => auto.mutate(!b.auto_enabled)}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${b.auto_enabled ? 'bg-accent' : 'bg-brd'}`}>
+            <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${b.auto_enabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-sm mb-3">

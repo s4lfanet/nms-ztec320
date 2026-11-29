@@ -566,6 +566,18 @@ def system_health():
     return jsonify({'success': True, 'jobs': job_health.status(), 'backup': backup_health.status()})
 
 
+@bp.route('/api/system/backup-auto', methods=['PUT'])
+@super_admin_required
+def set_backup_auto():
+    """Nyalakan/matikan backup database otomatis per jam. Backup manual tetap bisa."""
+    import backup_health
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data.get('enabled'), bool):
+        return jsonify({'success': False, 'message': 'enabled harus true/false'}), 400
+    backup_health.set_auto(data['enabled'])
+    return jsonify({'success': True, 'auto_enabled': backup_health.auto_enabled()})
+
+
 @bp.route('/api/system/backups/<filename>', methods=['GET'])
 @super_admin_required
 def download_db_backup(filename):

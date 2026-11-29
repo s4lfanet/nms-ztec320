@@ -213,6 +213,15 @@ if __name__ == '__main__':
 
     with app.app_context():
         now_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        if not backup_health.auto_enabled():
+            # Dimatikan dari halaman Sistem: lewati, tapi tetap catat detak agar tidak dianggap macet.
+            print(f'[{now_str}] Auto backup dimatikan, dilewati.')
+            try:
+                import job_health
+                job_health.beat('db-backup')
+            except Exception:
+                pass
+            sys.exit(0)
         db_uri = app.config.get('SQLALCHEMY_DATABASE_URI', '')
         print(f'[{now_str}] DB backup starting ({db_uri.split("://")[0]})...')
         ok, path, err = create_db_backup(db_uri)

@@ -38,6 +38,20 @@ def safe_backup_path(filename, directory=None):
     return p if os.path.isfile(p) else None
 
 
+AUTO_KEY = 'db_backup_auto'
+
+
+def auto_enabled():
+    """Backup otomatis per jam (cron). Bawaan ON; hanya '0' yang mematikan."""
+    return _cfg(AUTO_KEY, '1') != '0'
+
+
+def set_auto(enabled):
+    from models import db
+    _set(AUTO_KEY, '1' if enabled else '0')
+    db.session.commit()
+
+
 def db_backups(directory=None, now_ts=None):
     directory = directory or db_backup.DEFAULT_BACKUP_DIR
     now_ts = now_ts or time.time()
@@ -76,7 +90,8 @@ def status(directory=None):
         disk = {'free_pct': round(du.free / du.total * 100, 1), 'free_bytes': du.free}
     except Exception:
         disk = None
-    return {'db': {'count': len(items), 'latest': items[0] if items else None,
+    return {'auto_enabled': auto_enabled(),
+            'db': {'count': len(items), 'latest': items[0] if items else None,
                    'files': [{k: v for k, v in i.items() if k != 'mtime'} for i in items[:30]]},
             'remote': {'configured': bool(db_backup.remote_target()),
                        'target': _mask(db_backup.remote_target()),

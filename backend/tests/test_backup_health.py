@@ -88,3 +88,15 @@ def test_system_health_and_download_endpoints(ctx, tmp_path, monkeypatch):
     assert ok.status_code == 200 and ok.data == b'SQLite'
     assert c.get('/api/system/backups/..%2Fapp.py', headers=H).status_code == 404
     assert c.get('/api/system/backups/nms_db_backup_nope.db', headers=H).status_code == 404
+
+
+def test_auto_backup_toggle_default_on_and_off(ctx):  # noqa: F811
+    assert backup_health.auto_enabled() is True
+    c = _admin()
+    r = c.put('/api/system/backup-auto', json={'enabled': False}, headers=H)
+    assert r.status_code == 200 and r.get_json()['auto_enabled'] is False
+    assert backup_health.auto_enabled() is False
+    assert backup_health.status()['auto_enabled'] is False
+    assert c.put('/api/system/backup-auto', json={'enabled': 'ya'}, headers=H).status_code == 400
+    r = c.put('/api/system/backup-auto', json={'enabled': True}, headers=H)
+    assert r.get_json()['auto_enabled'] is True

@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-29 — Tombol ON/OFF backup otomatis
+- Halaman Sistem > Backup punya saklar **Backup otomatis per jam** (bawaan ON). Saat OFF, cron db_backup dilewati (detak tetap dicatat agar tidak dianggap macet); backup manual lewat *Backup sekarang* tetap bisa. API: `PUT /api/system/backup-auto`.
+
 ### 2026-11-29 — Backup database tidak lagi memenuhi disk
 - **Backup ramping:** salinan backup mengosongkan tabel telemetri (`snmp_samples`, `flow_buckets`, `flow_client_hours`) lalu VACUUM, sehingga ukurannya jauh lebih kecil (data pelanggan/OLT/ONU/konfigurasi tetap utuh; telemetri terisi ulang sendiri).
 - **Cek ruang disk** sebelum backup; bila sisa kurang, backup ditolak dengan pesan jelas (bukan gagal di tengah dan meninggalkan sampah).
