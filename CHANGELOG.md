@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-29 — C300: sync SNMP/ringan membawa posisi ONU nyata + EPON per port
+- Jalur SNMP C300 (sync ringan tiap 5 menit & tanpa CLI) menaruh semua ONU di slot 1/port 1/id 0, sehingga ONU saling menimpa. Kini frame/slot/port/onu_id diambil dari ifName dan `onu_index` memakai rumus yang sama dengan CLI.
+- Sync penuh C300: ONU yang tidak terbaca CLI (lambat/timeout) ditambahkan dari SNMP (cocok lewat serial).
+- Sync ringan EPON ikut memakai `show epon onu state epon-olt_F/S/P` (C300 menolak bentuk global).
+
 ### 2026-11-29 — C300 EPON: jarak dan OLT RX
 - Jarak ONU EPON dari `show onu mpcpinfo` (RoundTripTime, km) dan OLT RX cadangan dari `show pon power olt-rx` saat `attenuation` menjawab "no signal". Terverifikasi dari output OLT nyata untuk jarak; format `olt-rx` belum terlihat dari OLT (parser defensif).
 

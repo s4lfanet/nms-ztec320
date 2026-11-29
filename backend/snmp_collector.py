@@ -43,6 +43,32 @@ from telnet_client import SimpleTelnet, TelnetCollector
 logger = logging.getLogger(__name__)
 
 
+def c300_onus_from_signal(snmp_signal):
+    """Build ONU dicts from the C300 SNMP signal map, with real frame/slot/port/onu_id and the
+    same onu_index formula the CLI collector uses, so SNMP-only/light syncs update the same rows."""
+    onus = []
+    for sn, sig in snmp_signal.get('by_sn', {}).items():
+        slot, port, onu_id = sig.get('slot'), sig.get('port'), sig.get('onu_id')
+        if not (slot and port and onu_id):
+            continue  # position unknown: skip rather than collapse onto slot 1/port 1/id 0
+        frame = sig.get('frame', 1)
+        onus.append({
+            'serial_number': sn,
+            'status': decode_c300_run_status(sig.get('oper_state', 0)),
+            'oper_state': sig.get('oper_state', 0),
+            'rx_power': sig.get('rx_power'),
+            'onu_rx_power': sig.get('onu_rx_power'),
+            'tx_power': sig.get('tx_power'),
+            'distance': sig.get('distance'),
+            'actual_type': sig.get('actual_type', ''),
+            'name': '', 'description': '',
+            'frame': frame, 'slot': slot, 'port': port, 'onu_id': onu_id,
+            'onu_index': frame * 100000 + slot * 10000 + port * 100 + onu_id,
+            'reg_status': 0, 'last_dereg_reason': '', 'pppoe': '',
+        })
+    return onus
+
+
 def create_cli_collector(olt):
     """Factory: create CLI collector for ZTE OLT.
     Uses SSH if olt.ssh_enabled, otherwise Telnet.
@@ -118,25 +144,8 @@ def poll_olt(olt, progress_cb=None, light=False):
             if is_c300:
                 # C300 light sync — use C300 SNMP collection
                 snmp_signal = collector.collect_onus_c300()
-                # Build ONU list from C300 signal data
-                onus = []
-                for sn, sig in snmp_signal.get('by_sn', {}).items():
-                    _status = decode_c300_run_status(sig.get('oper_state', 0))
-                    _rx = sig.get('rx_power')
-                    _onu_rx = sig.get('onu_rx_power')
-                    onus.append({
-                        'serial_number': sn,
-                        'status': _status,
-                        'oper_state': sig.get('oper_state', 0),
-                        'rx_power': _rx,
-                        'onu_rx_power': _onu_rx,
-                        'tx_power': sig.get('tx_power'),
-                        'distance': sig.get('distance'),
-                        'actual_type': sig.get('actual_type', ''),
-                        'name': '', 'description': '',
-                        'frame': 1, 'slot': 1, 'port': 1, 'onu_id': 0, 'onu_index': 0,
-                        'reg_status': 0, 'last_dereg_reason': '', 'pppoe': '',
-                    })
+                # Build ONU list from C300 signal data (real positions)
+                onus = c300_onus_from_signal(snmp_signal)
             else:
                 onus = collector.collect_onus_light()
             collector.close()
@@ -200,22 +209,7 @@ def poll_olt(olt, progress_cb=None, light=False):
                 snmp_col = SNMPCollector(olt.ip_address, olt.snmp_community, olt.snmp_port)
                 if is_c300:
                     snmp_sig = snmp_col.collect_onus_c300()
-                    onus = []
-                    for sn, sig in snmp_sig.get('by_sn', {}).items():
-                        _status = decode_c300_run_status(sig.get('oper_state', 0))
-                        _rx = sig.get('rx_power')
-                        _onu_rx = sig.get('onu_rx_power')
-                        onus.append({
-                            'serial_number': sn, 'status': _status,
-                            'oper_state': sig.get('oper_state', 0),
-                            'rx_power': _rx, 'onu_rx_power': _onu_rx,
-                            'tx_power': sig.get('tx_power'),
-                            'distance': sig.get('distance'),
-                            'actual_type': sig.get('actual_type', ''),
-                            'name': '', 'description': '',
-                            'frame': 1, 'slot': 1, 'port': 1, 'onu_id': 0, 'onu_index': 0,
-                            'reg_status': 0, 'last_dereg_reason': '', 'pppoe': '',
-                        })
+                    onus = c300_onus_from_signal(snmp_sig)
                 else:
                     onus = snmp_col.collect_onus_light()
                 snmp_col.close()
@@ -247,6 +241,15 @@ def poll_olt(olt, progress_cb=None, light=False):
             report(38, 'Collecting ONU data via CLI (primary source)...')
             onus = tc.collect_all_onus()
             report(75, f'CLI: found {len(onus)} ONUs')
+
+            # C300: the CLI pass can be partial (slow link / timeouts on big PON ports). SNMP already
+            # read every GPON ONU with its position, so add those the CLI missed (matched by serial).
+            if is_c300 and snmp_signal.get('by_sn'):
+                have = {o.get('serial_number') for o in onus if o.get('serial_number')}
+                extra = [o for o in c300_onus_from_signal(snmp_signal) if o['serial_number'] not in have]
+                if extra:
+                    onus.extend(extra)
+                    report(76, f'C300: +{len(extra)} ONU dari SNMP yang tidak terbaca CLI')
 
             # Enrich with SNMP signal power data - match by SN first, then positional
             snmp_by_sn = snmp_signal.get('by_sn', {})
