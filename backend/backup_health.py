@@ -32,7 +32,7 @@ def _set(key, value):
 def safe_backup_path(filename, directory=None):
     """Path file backup bila namanya sah dan ada; selain itu None (cegah path traversal)."""
     directory = directory or db_backup.DEFAULT_BACKUP_DIR
-    if not filename or filename != os.path.basename(filename) or not filename.startswith(PREFIX):
+    if not filename or filename != os.path.basename(filename) or not db_backup.is_backup_file(filename):
         return None
     p = os.path.join(directory, filename)
     return p if os.path.isfile(p) else None
@@ -44,7 +44,7 @@ def db_backups(directory=None, now_ts=None):
     items = []
     if os.path.isdir(directory):
         for f in os.listdir(directory):
-            if f.startswith(PREFIX):
+            if db_backup.is_backup_file(f):
                 st = os.stat(os.path.join(directory, f))
                 items.append({'name': f, 'size': st.st_size, 'age_seconds': int(now_ts - st.st_mtime),
                               'mtime': st.st_mtime})

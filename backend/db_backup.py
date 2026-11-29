@@ -15,19 +15,61 @@ import os
 import sys
 import sqlite3
 import subprocess
+import shutil
 import tempfile
 from datetime import datetime
 from urllib.parse import urlparse
 
 DEFAULT_BACKUP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance', 'backups')
-MAX_HOURLY = 24
+MAX_HOURLY = 12
 MAX_DAILY = 7
 
+# Tabel telemetri (grafik/NetFlow) — besar, berulang tiap menit, dan bisa terisi ulang sendiri.
+# Backup "ramping" membuang isinya agar salinan tetap kecil (konfigurasi, pelanggan, OLT/ONU tetap utuh).
+TELEMETRY_TABLES = ('flow_buckets', 'flow_client_hours', 'snmp_samples')
+SPACE_MARGIN = 1.3          # butuh sisa disk >= ukuran DB x margin sebelum backup dimulai
+SIDE_SUFFIXES = ('-journal', '-wal', '-shm')
 
-def _backup_sqlite(db_uri, dest_dir, timestamp):
+
+def is_backup_file(name):
+    """Hanya berkas backup sungguhan — bukan sisa `-journal`/`-wal`/`-shm` dari backup yang gagal."""
+    return name.startswith('nms_db_backup_') and not name.endswith(SIDE_SUFFIXES)
+
+
+def _cleanup(path):
+    for suffix in ('',) + SIDE_SUFFIXES:
+        try:
+            if os.path.exists(path + suffix):
+                os.remove(path + suffix)
+        except OSError:
+            pass
+
+
+def _slim(path):
+    """Kosongkan tabel telemetri pada salinan lalu VACUUM supaya ukuran file benar-benar mengecil."""
+    con = sqlite3.connect(path)
+    try:
+        existing = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        for t in TELEMETRY_TABLES:
+            if t in existing:
+                con.execute(f'DELETE FROM "{t}"')
+        con.commit()
+        con.execute('VACUUM')
+    finally:
+        con.close()
+
+
+def _backup_sqlite(db_uri, dest_dir, timestamp, slim=True):
     db_path = db_uri.replace('sqlite:///', '')
     if db_path == ':memory:' or not os.path.exists(db_path):
         return False, None, f'Database file not found: {db_path}'
+
+    # Cek ruang dulu: backup yang gagal di tengah jalan meninggalkan berkas sampah dan memenuhi disk.
+    need = int(os.path.getsize(db_path) * SPACE_MARGIN)
+    free = shutil.disk_usage(dest_dir).free
+    if free < need:
+        return False, None, (f'Disk hampir penuh: sisa {free // 1048576} MB, backup butuh '
+                             f'sekitar {need // 1048576} MB. Kosongkan disk lalu coba lagi.')
 
     dest_path = os.path.join(dest_dir, f'nms_db_backup_{timestamp}.db')
     try:
@@ -38,18 +80,19 @@ def _backup_sqlite(db_uri, dest_dir, timestamp):
         finally:
             dst.close()
             src.close()
+        if slim:
+            _slim(dest_path)
         # Verify integrity before trusting the backup
         chk = sqlite3.connect(dest_path)
         result = chk.execute('PRAGMA integrity_check').fetchone()
         chk.close()
         if result[0] != 'ok':
-            os.remove(dest_path)
+            _cleanup(dest_path)
             return False, None, f'Backup integrity check failed: {result[0]}'
         os.chmod(dest_path, 0o600)
         return True, dest_path, ''
     except Exception as e:
-        if os.path.exists(dest_path):
-            os.remove(dest_path)
+        _cleanup(dest_path)
         return False, None, f'SQLite backup failed: {e}'
 
 
@@ -126,8 +169,13 @@ def prune_old_db_backups(dest_dir=DEFAULT_BACKUP_DIR, max_hourly=MAX_HOURLY, max
         return []
     files = []
     for f in os.listdir(dest_dir):
-        if f.startswith('nms_db_backup_'):
-            path = os.path.join(dest_dir, f)
+        path = os.path.join(dest_dir, f)
+        if f.startswith('nms_db_backup_') and f.endswith(SIDE_SUFFIXES):
+            # sisa backup yang gagal; aman dihapus bila sudah > 10 menit (bukan backup yang sedang berjalan)
+            if datetime.now().timestamp() - os.path.getmtime(path) > 600:
+                os.remove(path)
+            continue
+        if is_backup_file(f):
             files.append((f, path, os.path.getmtime(path)))
     files.sort(key=lambda x: x[2], reverse=True)
 
