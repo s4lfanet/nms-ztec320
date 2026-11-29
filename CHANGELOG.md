@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-29 — C300: ONU EPON (ETGOB) kini terbaca
+- Di C300 V2.1.0, `show epon onu state` tanpa interface ditolak; NMS kini menjalankan `show epon onu state epon-olt_F/S/P` per port (fallback ke bentuk global untuk C320).
+- Status `Power Off` (berisi spasi) sebelumnya membuat kolom MAC salah baca; sekarang MAC divalidasi, ONU offline tanpa MAC tidak lagi berserial "OFF/IDLE".
+- Kartu ETGO berstatus OFFLINE dilewati. Tes: `tests/test_c300_epon_onus.py`.
+
 ### 2026-11-29 — C300: format ifIndex 0x1101{slot}{port} (GTGH/GTGO) dan join redaman OLT
 - Hasil diagnostik OLT C300 nyata menunjukkan ifIndex GTGHK/GTGOG/ETGOB berformat `0x1101{slot}{port}` (mis. `gpon_1/4/3` = 0x11010403), bukan `0x11{slot}00{port}`. `parse_c300_ifindex` salah membaca (slot menjadi 1, port menjadi nomor slot) sehingga redaman OLT RX tidak tergabung ke ONU.
 - Parser kini mengenali kedua layout; join OLT-RX memakai peta `ifName` (`gpon_1/S/P`) dan mencoba beberapa kandidat ponIndex. Skrip diagnostik lebih cepat (progres + batas baris) dan punya mode `telnet-only`.
