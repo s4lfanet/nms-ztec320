@@ -6650,7 +6650,7 @@ class TelnetCollector:
                         if cfg_type.upper().startswith('GTG'):
                             gpon_cards.append({'frame': rack, 'slot': slot, 'ports': port_count})
                         # EPON card types: ETGO, ETGOD, etc.
-                        elif cfg_type.upper().startswith('ETG'):
+                        elif cfg_type.upper().startswith('ETG') and 'OFFLINE' not in line.upper():
                             epon_cards.append({'frame': rack, 'slot': slot, 'ports': port_count})
                     except (ValueError, IndexError):
                         continue
@@ -6864,28 +6864,45 @@ class TelnetCollector:
         RX/TX power collected via 'show epon onu optical-info'."""
         epon_onus = []
 
-        # Step 1: Get all EPON ONU states in one command
+        # Step 1: ONU states. C300 (V2.1.0) requires the interface:
+        #   show epon onu state epon-olt_1/8/1   (the global form is rejected)
+        # C320 accepts the global form, so it stays as fallback.
         # Output format:
         # OnuIndex               OnlineStatus  OamStatus   RegMac
-        # epon-onu_1/2/2:1       Online       complete     543e.6496.f469
-        try:
-            state_output = self._send_command(tn, 'show epon onu state', timeout=20)
-        except Exception as e:
-            logger.debug(f"epon onu state failed: {e}")
-            return epon_onus
+        # epon-onu_1/8/1:1       Online       complete     64f8.8ab3.42b7
+        # epon-onu_1/8/1:5       Power Off    idle         0000.0000.0000
+        outputs = []
+        for card in epon_cards:
+            for port in range(1, card['ports'] + 1):
+                try:
+                    out = self._send_command(
+                        tn, f"show epon onu state epon-olt_{card['frame']}/{card['slot']}/{port}", timeout=20)
+                    if out and 'epon-onu_' in out:
+                        outputs.append(out)
+                except Exception as e:
+                    logger.debug(f"epon onu state port {card['slot']}/{port}: {e}")
+        if not outputs:
+            try:
+                outputs.append(self._send_command(tn, 'show epon onu state', timeout=20))
+            except Exception as e:
+                logger.debug(f"epon onu state failed: {e}")
+                return epon_onus
 
-        # Parse state output
-        for line in state_output.split('\n'):
+        seen = set()
+        for state_output in outputs:
+          for line in state_output.split('\n'):
             line = line.strip()
             if not line or line.startswith('---') or line.startswith('OnuIndex') or line.startswith('ONU Number'):
                 continue
-            # epon-onu_1/2/2:1       Online       complete     543e.6496.f469
-            m = re.match(r'epon-onu_(\d+)/(\d+)/(\d+):(\d+)\s+(\S+)\s+(\S+)\s+(\S+)', line)
+            m = re.match(r'epon-onu_(\d+)/(\d+)/(\d+):(\d+)\s+(Power\s+Off|\S+)\s+(\S+)\s+(\S+)', line)
             if m:
                 frame = int(m.group(1))
                 slot = int(m.group(2))
                 port = int(m.group(3))
                 onu_id = int(m.group(4))
+                if (frame, slot, port, onu_id) in seen:
+                    continue
+                seen.add((frame, slot, port, onu_id))
                 online_status = m.group(5).lower()
                 reg_mac = m.group(7)
 
@@ -6902,8 +6919,8 @@ class TelnetCollector:
                     status = 'offline'
 
                 # Use MAC as serial_number substitute (EPON doesn't have SN)
-                # Format: remove dots, uppercase → e.g. 543E6496F469
-                mac_clean = reg_mac.replace('.', '').upper() if reg_mac and reg_mac != '0000.0000.0000' else ''
+                mac_ok = re.fullmatch(r'[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}\.[0-9a-fA-F]{4}', reg_mac or '')
+                mac_clean = reg_mac.replace('.', '').upper() if mac_ok and reg_mac != '0000.0000.0000' else ''
 
                 epon_onus.append({
                     'frame': frame, 'slot': slot, 'port': port,
