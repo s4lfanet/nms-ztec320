@@ -348,7 +348,9 @@ def poll_olt(olt, progress_cb=None, light=False):
             # Collect PON port details from GPON cards
             try:
                 report(96, 'Collecting PON port data...')
-                pon_cards = [c for c in chassis.get('cards', []) if c.get('type', '').upper().startswith('GTG') or c.get('type', '').upper().startswith('ETG')]
+                pon_cards = [c for c in chassis.get('cards', [])
+                             if c.get('type', '').upper().startswith(('GTG', 'ETG'))
+                             and 'OFFLINE' not in str(c.get('status', '')).upper()]  # kartu offline (mis. slot 17) tak punya port
                 all_pon_ports = []
                 for card in pon_cards:
                     slot = card.get('slot', 1)

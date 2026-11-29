@@ -463,3 +463,34 @@ class TestCountersMatchOnuTable:
             db.session.commit()
             live = onu_counts_by_olt([olt_id])[olt_id]
             assert live['total'] == 2 and live['online'] == 1 and live['offline'] == 1
+
+
+class TestEponCardPortsUp:
+    def test_etgo_card_gets_ports_up(self, db_ctx):
+        """Kartu EPON (ETGOB di C300) harus dihitung ports_up/ports_down seperti GTG*.
+        Dulu hanya GTG/GTC sehingga diagram OLT dan tabel kartu menampilkan 0 port untuk ETGO."""
+        from sync_helper import save_sync_result
+        from models import OLTCard
+
+        with app.app_context():
+            olt = OLT(name='C300-EPON', ip_address='10.9.9.20', vendor='ZTE', model='C300')
+            db.session.add(olt)
+            db.session.commit()
+            sync = OLTSyncStatus(olt_id=olt.id)
+            db.session.add(sync)
+            db.session.commit()
+            result = {
+                'system': {}, 'snmp_ok': True, 'telnet_ok': True, 'onus': [],
+                'chassis': {'cards': [
+                    {'slot': 4, 'type': 'GTGOG', 'status': 'INSERVICE', 'port_count': 8},
+                    {'slot': 8, 'type': 'ETGOB', 'status': 'INSERVICE', 'port_count': 8},
+                ], 'fans': []},
+                'pon_ports': [{'port_number': n, 'port_name': f'epon-olt_1/8/{n}', 'admin_status': 'up'}
+                              for n in range(1, 9)]
+                             + [{'port_number': 1, 'port_name': 'gpon-olt_1/4/1', 'admin_status': 'up'}],
+            }
+            save_sync_result(olt, result, sync, light=False)
+            db.session.commit()
+            cards = {c.slot: c for c in OLTCard.query.filter_by(olt_id=olt.id).all()}
+        assert cards[8].ports_up == 8 and cards[8].ports_down == 0
+        assert cards[4].ports_up == 1

@@ -277,7 +277,7 @@ def save_sync_result(olt, result, sync, light=False):
         uplinks_db = OLTUplink.query.filter_by(olt_id=olt.id).all()
         for card in cards_db:
             ct = (card.card_type or '').upper()
-            if ct.startswith('GTG') or ct.startswith('GTC'):
+            if ct.startswith(('GTG', 'GTC', 'ETG')):   # ETG = kartu EPON (C300 ETGOB) — dulu terlewat, port selalu 0
                 slot_ports = [p for p in pon_ports_db if f'/{card.slot}/' in (p.port_name or '')]
                 card.ports_up = sum(1 for p in slot_ports if (p.admin_status or 'up').lower() == 'up')
                 card.ports_down = sum(1 for p in slot_ports if (p.admin_status or 'up').lower() != 'up')
