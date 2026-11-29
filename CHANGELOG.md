@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-29 — Backup database tidak lagi memenuhi disk
+- **Backup ramping:** salinan backup mengosongkan tabel telemetri (`snmp_samples`, `flow_buckets`, `flow_client_hours`) lalu VACUUM, sehingga ukurannya jauh lebih kecil (data pelanggan/OLT/ONU/konfigurasi tetap utuh; telemetri terisi ulang sendiri).
+- **Cek ruang disk** sebelum backup; bila sisa kurang, backup ditolak dengan pesan jelas (bukan gagal di tengah dan meninggalkan sampah).
+- Sisa `-journal/-wal/-shm` dari backup gagal dibersihkan dan tidak lagi dihitung sebagai backup di halaman Sistem. Retensi per jam 24 → 12 salinan.
+
 ### 2026-11-28 — Logo baru Salfanet (ikon PWA & favicon)
 - Ikon PWA (192/512, maskable, apple-touch) dan `favicon.svg` diganti dengan logo baru: huruf S serat optik di sel heksagon (cyan ke hijau). Pengguna yang sudah memasang PWA mungkin perlu menghapus dan memasang ulang agar ikon di layar utama ikut berubah.
 
