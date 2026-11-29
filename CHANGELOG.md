@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-29 — Skrip diagnostik OLT C300 (baca-saja)
+- `backend/diag_c300_cards.py` (SNMP) dan `backend/diag_c300_full.py` (SNMP + telnet `show`) untuk menelusuri ONU yang tidak terbaca di kartu GTGO/ETGO: ifIndex per port, jumlah ONU per tabel, kartu, mode penomoran. Tidak ada SET/konfigurasi; user/password telnet diminta lewat prompt.
+
 ### 2026-11-29 — Tombol ON/OFF backup otomatis
 - Halaman Sistem > Backup punya saklar **Backup otomatis per jam** (bawaan ON). Saat OFF, cron db_backup dilewati (detak tetap dicatat agar tidak dianggap macet); backup manual lewat *Backup sekarang* tetap bisa. API: `PUT /api/system/backup-auto`.
 
