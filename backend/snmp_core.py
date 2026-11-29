@@ -5,6 +5,7 @@ SNMP core collector for ZTE C320 OLT.
 - Contains: OIDs, decode/parse functions, SNMPCollector class
 """
 import logging
+import re
 import asyncio
 import concurrent.futures
 from typing import Any
@@ -172,15 +173,45 @@ def decode_c300_olt_rx(raw):
 
 def parse_c300_ifindex(if_index):
     """Parse C300 ifIndex to (slot, port).
-    Format: 0x11{slot}{00}{port} — e.g. 0x11020001 = slot 2, port 1."""
+
+    Two layouts are seen in the field:
+    - 0x1101{slot}{port} (shelf 1) — verified on a C300 with GTGHK/GTGOG/ETGOB cards:
+      gpon_1/2/1 = 0x11010201, gpon_1/4/3 = 0x11010403, epon_1/8/1 = 0x11010801.
+    - 0x11{slot}00{port} (older docs) — e.g. 0x11020001 = slot 2, port 1; port may be
+      packed as {port}{00}.
+    The shelf-1 layout is recognised when byte2 == 1 and both lower bytes are non-zero;
+    the older layout otherwise. Prefer a map built from ifName when it is available."""
     if if_index >= 0x11000000:
-        slot = (if_index >> 16) & 0xFF
+        b2 = (if_index >> 16) & 0xFF
+        b1 = (if_index >> 8) & 0xFF
+        b0 = if_index & 0xFF
+        if b2 == 1 and b1 > 0 and b0 > 0:
+            return b1, b0
+        slot = b2
         port = if_index & 0xFFFF
         # port may be packed as {port}{00} — extract low byte
         if port >= 256:
             port = port >> 8
         return slot, port
     return 0, 0
+
+
+_PON_IFNAME_RE = re.compile(r'(?:gpon|epon)[_-](?:olt[_-])?(\d+)/(\d+)/(\d+)', re.I)
+
+
+def c300_pon_candidates(if_index, slot, port, shelf=1):
+    """ponIndex values (.1015 OLT-side tree) to try for a PON port, most likely first.
+    Layout differs between firmware versions, so callers pick the first that has data."""
+    cands = [
+        if_index,
+        (0x10 << 24) | ((slot & 0xFF) << 16) | ((port & 0xFF) << 8),
+        (0x10 << 24) | ((shelf & 0xFF) << 16) | ((slot & 0xFF) << 8) | (port & 0xFF),
+    ]
+    seen, out = set(), []
+    for c in cands:
+        if c not in seen:
+            seen.add(c); out.append(c)
+    return out
 
 
 def parse_c300_ponindex(pon_index):
@@ -1486,22 +1517,40 @@ class SNMPCollector:
                 'actual_type':  model_by_key.get(key, ''),
             }
 
-        # Also try matching OLT RX by ponIndex — build ifIndex↔ponIndex mapping
-        # ifIndex format: 0x11{slot}{00}{port}, ponIndex format: 0x10{slot}{port}{00}
-        # For each ifIndex, compute corresponding ponIndex and look up OLT RX
-        for key in all_keys:
-            sn = sn_by_key.get(key, '')
-            if not sn or sn in snmp_signal and snmp_signal[sn].get('rx_power') is not None:
-                continue
-            if_index = key[0]
-            slot, port = parse_c300_ifindex(if_index)
-            if slot > 0:
-                # Compute ponIndex: 0x10{slot}{port}{00}
-                pon_index = (0x10 << 24) | (slot << 16) | (port << 8)
-                olt_rx = olt_rx_by_key.get((pon_index, key[1]))
-                if olt_rx is not None and sn in snmp_signal:
+        # Join OLT-side RX (ponIndex.onuId) to ONU data (ifIndex.onuId). The ponIndex layout varies
+        # by firmware, so map ifIndex -> (slot, port) via ifName (authoritative; works for GPON
+        # and mixed GTGH/GTGO cards) and try several ponIndex candidates.
+        missing = [k for k in all_keys if sn_by_key.get(k) and
+                   snmp_signal.get(sn_by_key[k], {}).get('rx_power') is None]
+        if missing and olt_rx_by_key:
+            slotport = {}
+            try:
+                for oid_str, val, val_str in await self._bulk_walk('1.3.6.1.2.1.31.1.1.1.1', max_rows=2000):
+                    m = _PON_IFNAME_RE.search(val_str or '')
+                    if m:
+                        slotport[int(oid_str.rsplit('.', 1)[-1])] = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            except Exception as e:
+                logger.debug(f"C300 ifName walk failed: {e}")
+            for key in missing:
+                sn = sn_by_key[key]
+                if_index = key[0]
+                if if_index in slotport:
+                    shelf, slot, port = slotport[if_index]
+                else:
+                    slot, port = parse_c300_ifindex(if_index)
+                    shelf = 1
+                if slot <= 0:
+                    continue
+                olt_rx = None
+                for pon_index in c300_pon_candidates(if_index, slot, port, shelf):
+                    olt_rx = olt_rx_by_key.get((pon_index, key[1]))
+                    if olt_rx is not None:
+                        break
+                if olt_rx is None:
+                    continue
+                if sn in snmp_signal:
                     snmp_signal[sn]['rx_power'] = olt_rx
-                elif olt_rx is not None and sn not in snmp_signal:
+                else:
                     snmp_signal[sn] = {
                         'rx_power':     olt_rx,
                         'onu_rx_power': onu_rx_by_key.get(key),

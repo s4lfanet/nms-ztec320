@@ -18,11 +18,15 @@ from snmp_core import (SNMPCollector, C300_OID_ONU_SERIAL_FMT, C300_OID_RUN_STAT
 OID_IFNAME = '1.3.6.1.2.1.31.1.1.1.1'
 
 
-def walk(col, oid, cap=4000):
+def walk(col, oid, cap=1500):
+    import time
+    t0 = time.time()
     try:
-        return col._run(col._bulk_walk(oid, max_rows=cap))
+        rows = col._run(col._bulk_walk(oid, max_rows=cap))
+        print(f'  .. {oid.split(".3902.")[-1] if ".3902." in oid else oid}: {len(rows)} baris, {time.time()-t0:.0f}s', flush=True)
+        return rows
     except Exception as e:
-        print(f'  !! walk {oid} gagal: {e}')
+        print(f'  !! walk {oid} gagal: {e}', flush=True)
         return []
 
 

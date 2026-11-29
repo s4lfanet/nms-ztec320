@@ -6,6 +6,7 @@ Username & password telnet diminta lewat prompt (tidak disimpan, tidak dicetak).
 
     cd /opt/salfanet-nms/backend
     /opt/salfanet-nms/.venv/bin/python3 diag_c300_full.py IP TELNET_PORT SNMP_PORT SNMP_READ_COMMUNITY
+    Tambah argumen ke-5 `telnet-only` untuk melewati SNMP (lebih cepat).
     (opsional) env TELNET_USER / TELNET_PASS untuk tanpa prompt.
 """
 import getpass
@@ -84,8 +85,11 @@ def main():
     ip, tport, sport, comm = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
     here = os.path.dirname(os.path.abspath(__file__))
 
-    print('######## BAGIAN A: SNMP ########')
-    subprocess.run([sys.executable, os.path.join(here, 'diag_c300_cards.py'), ip, sport, comm])
+    if len(sys.argv) > 5 and sys.argv[5] == 'telnet-only':
+        print('(SNMP dilewati: mode telnet-only)')
+    else:
+        print('######## BAGIAN A: SNMP ########', flush=True)
+        subprocess.run([sys.executable, os.path.join(here, 'diag_c300_cards.py'), ip, sport, comm])
 
     print('\n######## BAGIAN B: TELNET (show saja) ########')
     user = os.environ.get('TELNET_USER') or input('Username telnet: ')

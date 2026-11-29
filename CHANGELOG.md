@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-29 — C300: format ifIndex 0x1101{slot}{port} (GTGH/GTGO) dan join redaman OLT
+- Hasil diagnostik OLT C300 nyata menunjukkan ifIndex GTGHK/GTGOG/ETGOB berformat `0x1101{slot}{port}` (mis. `gpon_1/4/3` = 0x11010403), bukan `0x11{slot}00{port}`. `parse_c300_ifindex` salah membaca (slot menjadi 1, port menjadi nomor slot) sehingga redaman OLT RX tidak tergabung ke ONU.
+- Parser kini mengenali kedua layout; join OLT-RX memakai peta `ifName` (`gpon_1/S/P`) dan mencoba beberapa kandidat ponIndex. Skrip diagnostik lebih cepat (progres + batas baris) dan punya mode `telnet-only`.
+- ONU di kartu **EPON (ETGO)** belum dibaca NMS (jalur EPON C300 terpisah) — dikerjakan setelah output telnet.
+
 ### 2026-11-29 — Skrip diagnostik OLT C300 (baca-saja)
 - `backend/diag_c300_cards.py` (SNMP) dan `backend/diag_c300_full.py` (SNMP + telnet `show`) untuk menelusuri ONU yang tidak terbaca di kartu GTGO/ETGO: ifIndex per port, jumlah ONU per tabel, kartu, mode penomoran. Tidak ada SET/konfigurasi; user/password telnet diminta lewat prompt.
 
