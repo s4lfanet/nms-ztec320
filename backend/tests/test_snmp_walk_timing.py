@@ -123,3 +123,14 @@ def test_light_concurrency_env(monkeypatch):
     assert _light_concurrency() == 1
     monkeypatch.setenv('SNMP_LIGHT_CONCURRENCY', 'x')
     assert _light_concurrency() == 4
+
+def test_max_repetitions_env(monkeypatch):
+    monkeypatch.delenv('SNMP_MAX_REPETITIONS', raising=False)
+    assert SNMPCollector('10.0.0.1', 'x').max_repetitions == 50
+    monkeypatch.setenv('SNMP_MAX_REPETITIONS', '100')
+    assert SNMPCollector('10.0.0.1', 'x').max_repetitions == 100
+    monkeypatch.setenv('SNMP_MAX_REPETITIONS', '9999')
+    assert SNMPCollector('10.0.0.1', 'x').max_repetitions == 200
+    monkeypatch.setenv('SNMP_MAX_REPETITIONS', 'abc')
+    assert SNMPCollector('10.0.0.1', 'x').max_repetitions == 50
+    assert SNMPCollector('10.0.0.1', 'x', max_repetitions=25).max_repetitions == 25

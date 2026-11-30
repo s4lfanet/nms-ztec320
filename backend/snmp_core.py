@@ -419,11 +419,18 @@ def _light_concurrency(default=4):
 class SNMPCollector:
     """Fast SNMP collector using pysnmp v1arch Slim API"""
 
-    def __init__(self, ip, community='public', port=161, use_walk=False, max_repetitions=50):
+    def __init__(self, ip, community='public', port=161, use_walk=False, max_repetitions=None):
         self.ip = ip
         self.community = community
         self.port = int(port)
         self.use_walk = use_walk  # Force GetNext for lossy/high-latency links
+        if max_repetitions is None:
+            # Bisa disetel lewat env SNMP_MAX_REPETITIONS (default 50, batas 10-200).
+            try:
+                max_repetitions = int(os.environ.get('SNMP_MAX_REPETITIONS', '50'))
+            except ValueError:
+                max_repetitions = 50
+            max_repetitions = max(10, min(200, max_repetitions))
         self.max_repetitions = max_repetitions
         self._truncated_walks: set = set()
         # Catatan waktu tiap walk (oid, baris, paket, detik) — hanya untuk log [timing]
