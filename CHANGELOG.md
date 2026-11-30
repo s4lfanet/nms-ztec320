@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — diag_fan.py
+- Skrip diagnostik baca-saja kipas OLT ZTE (SNMP ZTE-AN-EQUIP-MIB + `show fan`) sebagai dasar fitur pengaturan kecepatan kipas. Tidak ada SET/configure.
+
 ### 2026-11-30 — C300: Rack Diagram menggambar port kartu ETGO
 - Adapter rak ZTE hanya menganggap kartu GTG*/GTC sebagai kartu layanan, sehingga slot ETGOB tampil kosong tanpa port. Kini ETG (EPON) ikut digambar.
 - Kartu OFFLINE tanpa jumlah port tidak lagi digambar dengan 16 port palsu.
