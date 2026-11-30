@@ -109,3 +109,17 @@ def test_bulk_walk_uses_v2c_and_drops_end_of_mib_repeats(monkeypatch):
     out = asyncio.run(c._bulk_walk(base))
     assert versions == [2]                # GETBULK butuh SNMPv2c (Slim(1) = v1)
     assert [r[0] for r in out] == [base + '.1.1', base + '.1.2']
+
+
+def test_light_concurrency_env(monkeypatch):
+    from snmp_core import _light_concurrency
+    monkeypatch.delenv('SNMP_LIGHT_CONCURRENCY', raising=False)
+    assert _light_concurrency() == 4
+    monkeypatch.setenv('SNMP_LIGHT_CONCURRENCY', '8')
+    assert _light_concurrency() == 8
+    monkeypatch.setenv('SNMP_LIGHT_CONCURRENCY', '99')
+    assert _light_concurrency() == 8
+    monkeypatch.setenv('SNMP_LIGHT_CONCURRENCY', '0')
+    assert _light_concurrency() == 1
+    monkeypatch.setenv('SNMP_LIGHT_CONCURRENCY', 'x')
+    assert _light_concurrency() == 4
