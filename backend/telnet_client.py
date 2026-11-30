@@ -3,6 +3,7 @@ Telnet client and CLI collector for ZTE C320 OLT.
 - Uses raw socket for Telnet (telnetlib removed in Python 3.13+)
 - Contains: SimpleTelnet class, TelnetCollector class
 """
+from onu_index import compute_onu_index
 import re
 import socket
 import logging
@@ -6680,7 +6681,7 @@ class TelnetCollector:
                             onu_list.append({
                                 'frame': frame, 'slot': slot, 'port': port,
                                 'onu_id': onu_id,
-                                'onu_index': frame * 100000 + slot * 10000 + port * 100 + onu_id,
+                                'onu_index': compute_onu_index(frame, slot, port, onu_id),
                                 'serial_number': sn,
                                 'name': '', 'description': '', 'pppoe': '',
                                 'status': 'offline', 'actual_type': '',
@@ -6925,7 +6926,7 @@ class TelnetCollector:
                 epon_onus.append({
                     'frame': frame, 'slot': slot, 'port': port,
                     'onu_id': onu_id,
-                    'onu_index': frame * 100000 + slot * 10000 + port * 100 + onu_id,
+                    'onu_index': compute_onu_index(frame, slot, port, onu_id),
                     'serial_number': mac_clean,
                     'name': '', 'description': '', 'pppoe': '',
                     'status': status, 'actual_type': '',
@@ -7149,7 +7150,7 @@ class TelnetCollector:
                     epon_onus.append({
                         'frame': frame, 'slot': slot, 'port': port,
                         'onu_id': onu_id,
-                        'onu_index': frame * 100000 + slot * 10000 + port * 100 + onu_id,
+                        'onu_index': compute_onu_index(frame, slot, port, onu_id),
                         'serial_number': mac_clean,
                         'name': '', 'description': '', 'pppoe': '',
                         'status': status, 'actual_type': '',

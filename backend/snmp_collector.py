@@ -8,6 +8,7 @@ Actual code is split into:
 This module re-exports everything for backward compatibility.
 All existing `from snmp_collector import X` will continue to work.
 """
+from onu_index import compute_onu_index
 import logging
 
 # Re-export all public names from snmp_core
@@ -63,7 +64,7 @@ def c300_onus_from_signal(snmp_signal):
             'actual_type': sig.get('actual_type', ''),
             'name': '', 'description': '',
             'frame': frame, 'slot': slot, 'port': port, 'onu_id': onu_id,
-            'onu_index': frame * 100000 + slot * 10000 + port * 100 + onu_id,
+            'onu_index': compute_onu_index(frame, slot, port, onu_id),
             'reg_status': 0, 'last_dereg_reason': '', 'pppoe': '',
         })
     return onus
