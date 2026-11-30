@@ -7,6 +7,7 @@ SNMP core collector for ZTE C320 OLT.
 from onu_index import compute_onu_index
 import logging
 import re
+import time
 import asyncio
 import concurrent.futures
 from typing import Any
@@ -415,6 +416,8 @@ class SNMPCollector:
         self.use_walk = use_walk  # Force GetNext for lossy/high-latency links
         self.max_repetitions = max_repetitions
         self._truncated_walks: set = set()
+        # Catatan waktu tiap walk (oid, baris, paket, detik) — hanya untuk log [timing]
+        self._walk_log: list = []
 
     def close(self):
         pass
@@ -875,6 +878,20 @@ class SNMPCollector:
         logger.info(f"SNMP batch GET: collected {len(onus)} ONUs ({len(onu_keys)} keys)")
         return onus
 
+    def _log_walk_summary(self, label):
+        """Satu baris log [timing] berisi walk SNMP terlambat siklus ini, lalu kosongkan catatan.
+        Murni pengukuran; tidak mengubah perilaku pengumpulan data."""
+        log, self._walk_log = self._walk_log, []
+        if not log:
+            return
+        try:
+            slow = sorted(log, key=lambda w: -w[3])[:5]
+            parts = ["%s rows=%d pkts=%d %.1fs" % (".".join(w[0].split(".")[-3:]), w[1], w[2], w[3]) for w in slow]
+            logger.info("[timing] snmp_walks %s ip=%s walks=%d rows=%d slowest: %s",
+                        label, self.ip, len(log), sum(w[1] for w in log), " | ".join(parts))
+        except Exception:
+            pass
+
     async def _bulk_walk(self, oid, max_repetitions=None, max_rows=None):
         """SNMP GETBULK walk — fetches up to max_repetitions OIDs per packet.
 
@@ -899,9 +916,12 @@ class SNMPCollector:
         cur = oid
         errors = 0
         use_bulk = not self.use_walk  # If use_walk=True, start with GetNext
+        _w_t0 = time.perf_counter()
+        _w_pkts = 0
         try:
             while True:
                 cur_before = cur
+                _w_pkts += 1
                 try:
                     if use_bulk:
                         ei, es, eidx, vb = await slim.get_bulk(
@@ -957,6 +977,8 @@ class SNMPCollector:
                 errors = 0
         finally:
             slim.close()
+            if len(self._walk_log) < 200:   # batas aman bila ringkasan tak pernah dipanggil
+                self._walk_log.append((oid, len(results), _w_pkts, time.perf_counter() - _w_t0))
         return results
 
     async def _walk_async(self, oid, max_rows=None):
@@ -1024,6 +1046,7 @@ class SNMPCollector:
         try:
             logger.info(f"SNMP light: collecting ONU data from {self.ip}...")
             onus = self._run(self._collect_onus_light_async())
+            self._log_walk_summary('light')
             _dur = _time.time() - _t0
             logger.info(f"SNMP light: found {len(onus)} ONUs ({_dur:.1f}s)")
             try:
@@ -1047,6 +1070,7 @@ class SNMPCollector:
         try:
             logger.info(f"SNMP: collecting signal data from {self.ip}...")
             onus = self._run(self._collect_onus_async())
+            self._log_walk_summary('full')
             logger.info(f"SNMP: found {len(onus)} ONU signal entries")
             return onus
         except Exception as e:
@@ -1399,6 +1423,7 @@ class SNMPCollector:
         try:
             logger.info(f"SNMP C300: collecting signal data from {self.ip}...")
             onus = self._run(self._collect_onus_c300_async())
+            self._log_walk_summary('c300')
             logger.info(f"SNMP C300: found {len(onus)} ONU signal entries")
             return onus
         except Exception as e:
