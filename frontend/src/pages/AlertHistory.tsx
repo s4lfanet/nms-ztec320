@@ -73,11 +73,11 @@ export function AlertHistory() {
     <PageContainer className="animate-fade-in">
       <PageHeader title={t('alertHistory.title')} description={t('alertHistory.subtitle')} />
 
-      {/* Filter jenis alert (redesign Fase 3): satu baris geser di HP,
-          membungkus di desktop — tidak lagi memakan 3–4 baris layar HP. */}
+      {/* Filter jenis alert (redesign Fase 3): chip membungkus ke baris berikut
+          di semua lebar layar, tanpa geser horizontal. */}
       <div className="flex items-center gap-2">
         <Filter size={15} className="text-tx3 shrink-0 hidden md:block" aria-hidden="true" />
-        <div role="toolbar" aria-label={t('alertHistory.filterType')} className="scroll-row md:flex-wrap md:overflow-visible -mx-3 px-3 md:mx-0 md:px-0 flex-1 min-w-0">
+        <div role="toolbar" aria-label={t('alertHistory.filterType')} className="chip-wrap flex-1">
           <button
             onClick={() => { setTypeFilter(''); setPage(1); }}
             aria-pressed={!typeFilter}

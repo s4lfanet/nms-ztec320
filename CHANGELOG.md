@@ -4,6 +4,10 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 
 
+
+## Perbaikan — Filter chip tanpa geser horizontal di HP
+- Chip filter status (Total ONU / Online / Offline / LOS / DyingGasp / sinyal) di Semua ONU, Perangkat, Insiden, FTTH, serta filter jenis di Riwayat Alert, area Alert, dan jenis port Perangkat kini membungkus ke baris berikut (kelas `.chip-wrap`) alih-alih digeser ke samping. Chip dibuat lebih ringkas di layar <768px. Diverifikasi tanpa overflow di 360 & 390 px.
+
 ## Peningkatan — `SNMP_MAX_REPETITIONS` (opsional)
 - Jumlah baris per paket GETBULK bisa disetel lewat env `SNMP_MAX_REPETITIONS` (default 50, dibatasi 10–200). Default tidak berubah.
 

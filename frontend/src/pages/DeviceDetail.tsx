@@ -271,7 +271,7 @@ function Ports({ ports, canEdit, deviceId, range, setRange }: { ports: SnmpPort[
         <div className="mb-3 space-y-2">
           <input className="input-field text-sm" value={q} onChange={e => setQ(e.target.value)} placeholder={t('dev.portSearch')} aria-label={t('dev.portSearch')} />
           {kindsPresent.length > 1 && (
-            <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label={t('dev.portKind')}>
+            <div className="chip-wrap" role="group" aria-label={t('dev.portKind')}>
               {(['all', ...kindsPresent] as const).map(k => (
                 <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
                   className={cn('shrink-0 rounded-full border px-3 py-1 text-xs transition-colors',
