@@ -494,3 +494,34 @@ class TestEponCardPortsUp:
             cards = {c.slot: c for c in OLTCard.query.filter_by(olt_id=olt.id).all()}
         assert cards[8].ports_up == 8 and cards[8].ports_down == 0
         assert cards[4].ports_up == 1
+
+
+class TestSaveSyncTiming:
+    def test_logs_db_timing_and_keeps_return_value(self, db_ctx, caplog):
+        """Pembungkus timing harus mencatat [timing] dan tidak mengubah hasil."""
+        import logging
+        from sync_helper import save_sync_result
+
+        with app.app_context():
+            olt = OLT(name='Timing-OLT', ip_address='10.9.9.11', vendor='ZTE', model='C320')
+            db.session.add(olt)
+            db.session.commit()
+            sync = OLTSyncStatus(olt_id=olt.id)
+            db.session.add(sync)
+            db.session.commit()
+            result = {
+                'system': {}, 'snmp_ok': True, 'telnet_ok': False,
+                'onus': [{
+                    'onu_index': 110301, 'frame': 1, 'slot': 1, 'port': 1, 'onu_id': 1,
+                    'serial_number': 'ZTEGT001', 'status': 'online',
+                    'oper_state': 1, 'reg_status': 1,
+                }],
+            }
+            with caplog.at_level(logging.INFO, logger='sync_helper'):
+                onu_count, stale_count = save_sync_result(olt, result, sync, light=True)
+            db.session.commit()
+
+        assert (onu_count, stale_count) == (1, 0)
+        msgs = [r.getMessage() for r in caplog.records if '[timing] save' in r.getMessage()]
+        assert len(msgs) == 1
+        assert 'mode=light' in msgs[0] and 'onus=1' in msgs[0] and 'db_secs=' in msgs[0]

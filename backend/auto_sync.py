@@ -140,7 +140,9 @@ def _sync_one_olt(olt_id, use_light):
 
             from snmp_collector import poll_olt
             known_onus = ONU.query.filter_by(olt_id=olt.id).count()   # untuk menilai kelengkapan hasil sinkron
+            _t_poll = time.perf_counter()
             result = poll_olt(olt, progress_cb=update_progress, light=use_light)
+            print(f'  [timing] olt={olt.id} mode={"light" if use_light else "full"} poll_secs={time.perf_counter() - _t_poll:.2f} (SNMP+CLI)')
 
             if result.get('success'):
                 onu_count, stale_count = save_sync_result(olt, result, sync, light=use_light)

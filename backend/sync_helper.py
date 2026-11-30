@@ -1,6 +1,7 @@
 """Shared sync helper — saves poll_olt results to DB.
 Used by app.py (manual sync, auto-sync after ONU action) and auto_sync.py (cronjob)."""
 import re
+import time
 import logging
 from datetime import datetime, timezone
 from models import (db, OLT, ONU, OLTSyncStatus, OLTCard, OLTPort, OLTUplink,
@@ -18,7 +19,7 @@ def _pos_str(d):
     return f"{d.get('frame', 1)}/{d.get('slot', 1)}/{d.get('port', 1)}:{d.get('onu_id', '?')}"
 
 
-def save_sync_result(olt, result, sync, light=False):
+def _save_sync_result(olt, result, sync, light=False):
     """Save poll_olt result to DB — system, chassis, config, ONUs.
     
     When light=True: Only update ONU dynamic fields (status, rx_power, tx_power, 
@@ -632,6 +633,26 @@ def save_sync_result(olt, result, sync, light=False):
         logger.warning(f"[sync_helper] cache_clear failed (non-critical): {e}")
 
     return len(onus_data), stale_count
+
+
+
+def save_sync_result(olt, result, sync, light=False):
+    """Pembungkus _save_sync_result yang mencatat durasi tahap simpan-ke-DB.
+
+    Hanya mengukur dan menulis log ([timing]); perilaku dan nilai kembalian
+    tidak berubah. Dipakai untuk melihat apakah waktu sync habis di jaringan
+    (SNMP/CLI) atau di penulisan database."""
+    t0 = time.perf_counter()
+    try:
+        return _save_sync_result(olt, result, sync, light=light)
+    finally:
+        try:
+            logger.info(
+                "[timing] save olt=%s mode=%s onus=%s db_secs=%.2f",
+                getattr(olt, 'id', '?'), 'light' if light else 'full',
+                len((result or {}).get('onus') or []), time.perf_counter() - t0)
+        except Exception:
+            pass
 
 
 def check_unregistered_onus(olt):
