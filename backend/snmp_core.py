@@ -4,6 +4,7 @@ SNMP core collector for ZTE C320 OLT.
 - OIDs from salfanet-radius-go + oltc320 reference
 - Contains: OIDs, decode/parse functions, SNMPCollector class
 """
+from onu_index import compute_onu_index
 import logging
 import re
 import asyncio
@@ -854,7 +855,7 @@ class SNMPCollector:
                 'slot': board,  # C320 pon_index encodes board = slot; frame is always 1
                 'port': port,
                 'onu_id': onu_slot,
-                'onu_index': 100000 + board * 10000 + port * 100 + onu_slot,
+                'onu_index': compute_onu_index(1, board, port, onu_slot),
                 'serial_number': detail['serial_number'],
                 'name': detail['name'],
                 'description': detail['description'],
@@ -1269,7 +1270,7 @@ class SNMPCollector:
                 'slot': board,  # ZTE C320: pon_index encodes board = slot; frame is always 1
                 'port': port,
                 'onu_id': onu_slot,
-                'onu_index': 100000 + board * 10000 + port * 100 + onu_slot,
+                'onu_index': compute_onu_index(1, board, port, onu_slot),
                 'serial_number': sn,
                 'name': name_by_key.get(key, ''),
                 'description': desc_by_key.get(key, ''),

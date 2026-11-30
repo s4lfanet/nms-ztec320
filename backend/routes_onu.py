@@ -1,6 +1,7 @@
 """Auto-extracted from app.py monolith split (blueprint: onu).
 Behavior-preserving move: route bodies are unchanged from the original app.py.
 """
+from onu_index import compute_onu_index
 from flask import Blueprint, request, jsonify, g, session, redirect
 from flask_login import login_required, current_user
 from datetime import datetime, timezone, timedelta
@@ -2749,7 +2750,7 @@ def provision_unified():
                 msg = f'ONU registered via SNMP (basic only — service config requires Telnet)'
 
             # Save to DB
-            computed_index = frame * 100000 + slot * 10000 + port * 100 + onu_id
+            computed_index = compute_onu_index(frame, slot, port, onu_id)
             existing = ONU.query.filter_by(
                 olt_id=olt_id, frame=frame, slot=slot, port=port, onu_id=onu_id
             ).first()
@@ -2812,7 +2813,7 @@ def provision_unified():
     # Save to DB on success
     if success:
         # Compute onu_index matching sync format: frame*100000 + slot*10000 + port*100 + onu_id
-        computed_index = frame * 100000 + slot * 10000 + port * 100 + onu_id
+        computed_index = compute_onu_index(frame, slot, port, onu_id)
         existing = ONU.query.filter_by(
             olt_id=olt_id, frame=frame, slot=slot, port=port, onu_id=onu_id
         ).first()

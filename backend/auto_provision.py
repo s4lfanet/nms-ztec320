@@ -12,6 +12,7 @@ Settings are stored in SystemConfig under the 'ztp_*' keys and edited from
 the Auto Provision page (routes_auto_provision.py). Disabled by default —
 the monitor loop is a no-op until 'ztp_enabled' is turned on.
 """
+from onu_index import compute_onu_index
 import os
 import time
 from datetime import datetime, timezone
@@ -181,7 +182,7 @@ def _run_ztp_pass(app):
                 _log(app, f"Gagal registrasi {mode_label} SN={sn}: {msg}")
                 continue
 
-            computed_index = frame * 100000 + slot * 10000 + port * 100 + new_id
+            computed_index = compute_onu_index(frame, slot, port, new_id)
             existing = ONU.query.filter_by(olt_id=olt.id, frame=frame, slot=slot, port=port, onu_id=new_id).first()
             if not existing:
                 db.session.add(ONU(

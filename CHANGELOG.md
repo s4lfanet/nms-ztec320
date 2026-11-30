@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — Fix: ONU di port >99 ONU berganti status tiap sync (C300 merah)
+- Rumus `onu_index` (`frame*100000 + slot*10000 + port*100 + onu_id`) bentrok bila `onu_id >= 100`: 1/2/15:112 dan 1/2/16:12 sama-sama 121612, jadi dua ONU berebut satu baris dan statusnya online↔dying gasp tiap 5 menit (ratusan "putus" palsu per hari, indikator dashboard merah).
+- Kini `compute_onu_index()` (`backend/onu_index.py`) dipakai di semua kolektor/rute. Untuk `onu_id < 100` nilainya SAMA seperti sebelumnya; untuk `>= 100` memakai rentang terpisah (>= 1.000.000.000) sehingga unik. Baris lama dipindah otomatis lewat rekonsiliasi serial pada sync berikutnya.
+- Tes: `tests/test_onu_index.py`.
+
 ### 2026-11-30 — diag_c300_status.py
 - Audit baca-saja: membandingkan angka status SNMP dengan fase CLI per ONU C300 untuk memeriksa pemetaan status (indikator merah padahal ONU online).
 
