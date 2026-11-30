@@ -4,6 +4,10 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — Pengukur waktu per walk SNMP
+- Hasil `[timing]` di server: simpan DB cuma 0,6–1,6 dtk (bukan masalah); waktu habis di poll SNMP — C300 (±625 ONU) 36–42 dtk, kadang 78 dtk bahkan 286 dtk.
+- Kini tiap koleksi SNMP (light/full/C300) mencatat satu baris `[timing] snmp_walks <mode> ip=… walks=… rows=… slowest: <oid> rows=… pkts=… <detik>` berisi 5 walk terlambat, untuk menemukan tabel/paket yang menahan siklus. Hanya pengukuran, tanpa perubahan perilaku. Tes: `tests/test_snmp_walk_timing.py`.
+
 ### 2026-11-30 — Tema "Aurora" (tampilan baru ala dashboard gradasi biru)
 - Gaya tampilan baru, aktif secara bawaan, bisa dimatikan per perangkat lewat tombol ✨ di topbar (kembali ke "Klasik" persis seperti sebelumnya). Bekerja di mode gelap maupun terang (terang = gradasi periwinkle dengan panel kaca putih).
 - Latar gradasi biru-indigo; sidebar dan topbar berupa kaca navy mengambang (topbar berbentuk pil dengan kolom pencarian + Ctrl K); area konten berupa panel kaca besar; menu aktif biru solid; sudut lebih bulat. Tabel data tetap hampir solid.
