@@ -6,6 +6,7 @@ SNMP core collector for ZTE C320 OLT.
 """
 from onu_index import compute_onu_index
 import logging
+import os
 import re
 import time
 import asyncio
@@ -405,6 +406,15 @@ def parse_pon_index(pon_index):
 
 
 # ==================== SNMP COLLECTOR (Slim API) ====================
+
+
+def _light_concurrency(default=4):
+    """Jumlah walk paralel jalur light. Env SNMP_LIGHT_CONCURRENCY (1-8, default 4)."""
+    try:
+        n = int(os.environ.get('SNMP_LIGHT_CONCURRENCY', str(default)))
+    except ValueError:
+        n = default
+    return max(1, min(8, n))
 
 class SNMPCollector:
     """Fast SNMP collector using pysnmp v1arch Slim API"""
@@ -1105,7 +1115,7 @@ class SNMPCollector:
         self._truncated_walks.clear()
         _light_oids = (OID_ONU_NAME, OID_ONU_SERIAL, OID_OPER_STATE, OID_DEREG_REASON,
                        OID_RX_POWER, OID_TX_POWER, OID_OLT_RX, OID_ONU_DESCRIPTION)
-        sem = asyncio.Semaphore(4)
+        sem = asyncio.Semaphore(_light_concurrency())
 
         async def _walk(oid):
             async with sem:

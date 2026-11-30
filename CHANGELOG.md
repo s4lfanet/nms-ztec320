@@ -3,6 +3,10 @@
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 
+
+## Peningkatan — `SNMP_LIGHT_CONCURRENCY` (opsional)
+- Jumlah walk paralel di sync light bisa disetel lewat env `SNMP_LIGHT_CONCURRENCY` (1–8, default 4 = tidak berubah). Uji nyata: satu walk 210 baris = 6,3 dtk sendirian dan ~7 dtk saat paralel, jadi 8 walk sekaligus dapat memangkas poll dari ~14 dtk ke ~7 dtk bila OLT tidak memotong walk.
+
 ## Perbaikan — Polling SNMP: GETBULK kini benar-benar jalan (PR fix/snmp-getbulk)
 - Penyebab walk lambat: `_bulk_walk` memanggil `Slim.get_bulk` (tidak ada di pysnmp 7.x) pada sesi `Slim(1)` (= SNMPv1), error ditelan diam-diam sehingga semua walk jatuh ke GETNEXT (1 baris/paket; 635 ONU = ~637 paket).
 - Kini sesi bulk memakai `Slim(2)` (v2c) + `Slim.bulk(...)`; bila gagal, log WARNING lalu fallback GETNEXT v1 seperti sebelumnya.
