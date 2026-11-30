@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 
 
+## Peningkatan — `SNMP_MAX_REPETITIONS` (opsional)
+- Jumlah baris per paket GETBULK bisa disetel lewat env `SNMP_MAX_REPETITIONS` (default 50, dibatasi 10–200). Default tidak berubah.
+
 ## Peningkatan — `SNMP_LIGHT_CONCURRENCY` (opsional)
 - Jumlah walk paralel di sync light bisa disetel lewat env `SNMP_LIGHT_CONCURRENCY` (1–8, default 4 = tidak berubah). Uji nyata: satu walk 210 baris = 6,3 dtk sendirian dan ~7 dtk saat paralel, jadi 8 walk sekaligus dapat memangkas poll dari ~14 dtk ke ~7 dtk bila OLT tidak memotong walk.
 
