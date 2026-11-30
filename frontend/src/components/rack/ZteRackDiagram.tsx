@@ -544,6 +544,14 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
     );
   };
 
+  // Statistik ONU per port PON (kartu layanan saja, bukan uplink)
+  const ponStats = data.slots
+    .filter(sl => sl.isPresent)
+    .flatMap(sl => sl.ports
+      .filter(pt => !pt.isUplink && pt.portIndex > 0)
+      .map(pt => ({ key: `${sl.slotIndex}/${pt.portIndex}`, port: pt })))
+    .sort((x, y) => x.key.localeCompare(y.key, undefined, { numeric: true }));
+
   return (
     <div className="w-full select-none">
       {/* Port detail panel */}
@@ -598,6 +606,52 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
           {isMini ? renderC300Mini() : renderC300()}
         </div>
       </div>
+
+      {/* Detail per port PON (sama seperti C320) */}
+      {ponStats.length > 0 && (
+        <div className="glass-card p-3 md:p-4 mt-3">
+          <h3 className="text-xs md:text-sm font-semibold mb-2 md:mb-3">{t('cmp_rack.perPonPortDetail')}</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 md:gap-2">
+            {ponStats.map(({ key, port }) => {
+              const total = port.total;
+              const online = port.online;
+              const pct = total > 0 ? (online / total) * 100 : 0;
+              const isEmpty = total === 0;
+              return (
+                <div key={key} className={cn('border rounded-lg p-2.5', isEmpty ? 'border-brd opacity-60' : 'border-brd')}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-mono text-xs font-semibold text-tx2">PON {key}</span>
+                    {isEmpty ? (
+                      <span className="text-[10px] text-tx3">—</span>
+                    ) : (
+                      <span className={cn('text-[10px] font-bold',
+                        pct === 100 ? 'text-success' : pct === 0 ? 'text-danger' : 'text-warning')}>
+                        {online}/{total}
+                      </span>
+                    )}
+                  </div>
+                  {isEmpty ? (
+                    <div className="text-[9px] text-tx3 text-center py-1">{t('cmp_rack.noOnu')}</div>
+                  ) : (
+                    <>
+                      <div className="w-full bg-glass rounded-full h-1.5 mb-1 overflow-hidden">
+                        <div className={cn('h-1.5 rounded-full transition-all',
+                          pct === 100 ? 'bg-success' : pct === 0 ? 'bg-danger' : 'bg-warning')}
+                          style={{ width: `${Math.max(pct, 4)}%` }} />
+                      </div>
+                      <div className="text-[9px] text-tx3">
+                        {total} ONU
+                        {port.los > 0 && ` · ${port.los} LOS`}
+                        {port.dyinggasp > 0 && ` · ${port.dyinggasp} DG`}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Summary bar */}
       {metrics && (
