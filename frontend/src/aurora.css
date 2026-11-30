@@ -341,3 +341,8 @@ html.aurora .sidebar-panel .nav-ind { display: none; }
   html.aurora header.sticky button.au-icon-btn,
   html.aurora header.sticky .au-round { width: 36px; height: 36px; }
 }
+
+/* HP (< 640px): tombol gaya pindah ke menu samping agar topbar tidak sesak */
+@media (max-width: 639px) {
+  html.aurora header.sticky button.au-style-btn { display: none; }
+}

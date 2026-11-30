@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Server, Radio,
-  Sliders, ChevronDown, ChevronRight, ChevronLeft, X, Zap, ScrollText, Activity, BookOpen, MonitorSmartphone, Terminal as TerminalIcon, Heart, Siren, BarChart3, LayoutTemplate, History, Router, Send
+  Sliders, ChevronDown, ChevronRight, ChevronLeft, X, Zap, ScrollText, Activity, BookOpen, MonitorSmartphone, Terminal as TerminalIcon, Heart, Siren, BarChart3, LayoutTemplate, History, Router, Send, Sparkles
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../stores/auth';
+import { useAppearance } from '../../stores/appearance';
 
 interface NavItem {
   labelKey: string;
@@ -101,6 +102,7 @@ function buildVisibleItems(user: { is_super_admin?: boolean; permissions?: strin
 
 export function Sidebar({ collapsed, mobileOpen, onToggle, onMobileClose }: { collapsed: boolean; mobileOpen: boolean; onToggle: () => void; onMobileClose: () => void }) {
   const { t } = useTranslation();
+  const { style: uiStyle, toggle: toggleStyle } = useAppearance();
   const { user } = useAuth();
   const navigate = useNavigate();
   const brandName = user?.sidebar_name || 'Salfanet NMS';
@@ -308,6 +310,15 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onMobileClose }: { co
               <Heart size={13} className="fill-current" />
               <span>Dukung Project — Saweria</span>
             </a>
+            {/* Di HP tombol gaya tidak muat di topbar — taruh di sini */}
+            <button
+              type="button"
+              onClick={toggleStyle}
+              className="sm:hidden flex items-center gap-2 text-xs font-medium text-tx2 hover:text-tx1 transition-colors"
+            >
+              <Sparkles size={13} />
+              <span>{uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}</span>
+            </button>
             <div className="text-xs text-tx3">{brandName} v2.0</div>
           </div>
         )}

@@ -446,7 +446,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
           )}>
             {user?.logo_url ? <img src={user.logo_url} alt="" className="w-full h-full object-contain" /> : <Zap size={15} className="text-white" />}
           </div>
-          <span className="hidden min-[360px]:inline text-sm font-bold tracking-tight truncate">{user?.sidebar_name || 'Salfanet NMS'}</span>
+          <span className="hidden min-[480px]:inline text-sm font-bold tracking-tight truncate">{user?.sidebar_name || 'Salfanet NMS'}</span>
         </div>
         <button
           type="button"
@@ -463,7 +463,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
       <div className="flex items-center gap-1">
         <button
           onClick={toggleStyle}
-          className="au-icon-btn inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
+          className="au-icon-btn au-style-btn hidden sm:inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
           title={uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}
           aria-label={uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}
           aria-pressed={uiStyle === 'aurora'}
