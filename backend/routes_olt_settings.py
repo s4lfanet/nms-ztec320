@@ -915,23 +915,21 @@ def olt_fan_config(olt_id):
     olt = db.session.get(OLT, olt_id)
     if not olt:
         return jsonify({'success': False, 'message': 'OLT not found'}), 404
-    if (olt.vendor or 'zte').upper() != 'ZTE' or 'C300' not in (olt.model or '').upper():
-        return jsonify({'success': False, 'message': 'Pengaturan kipas baru didukung untuk ZTE C300'}), 400
+    import fan_config
+    if not fan_config.supports(olt.vendor, olt.model):
+        return jsonify({'success': False, 'message': 'Pengaturan kipas baru didukung untuk ZTE C300/C320'}), 400
     if not olt.cli_enabled or not olt.cli_username:
         return jsonify({'success': False, 'message': 'OLT not configured for CLI access'})
     from snmp_collector import create_cli_collector
-    import fan_config
     tc = create_cli_collector(olt)
     if request.method == 'GET':
         ok, res = tc.get_fan_config()
         if not ok:
             return jsonify({'success': False, 'message': res})
         return jsonify({'success': True, 'config': res,
-                        'limits': {'min_pct': fan_config.MIN_PCT, 'max_pct': fan_config.MAX_PCT,
-                                   'min_top_pct': fan_config.MIN_TOP_PCT,
-                                   'min_temp': fan_config.MIN_TEMP, 'max_temp': fan_config.MAX_TEMP}})
+                        'limits': fan_config.limits_for(olt.model)})
     data = request.get_json(silent=True) or {}
-    ok, msg, pcts, temps = fan_config.validate_fan_payload(data.get('percents'), data.get('temps'))
+    ok, msg, pcts, temps = fan_config.validate_fan_payload(data.get('percents'), data.get('temps'), olt.model)
     if not ok:
         return jsonify({'success': False, 'message': msg}), 400
     ok_old, old = tc.get_fan_config()

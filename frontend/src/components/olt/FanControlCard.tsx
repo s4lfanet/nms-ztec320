@@ -10,7 +10,7 @@ interface FanCfg {
 }
 interface Limits { min_pct: number; max_pct: number; min_top_pct: number; min_temp: number; max_temp: number }
 
-/** Pengaturan kecepatan kipas ZTE C300 (level 1-4: ambang suhu → persen kipas). */
+/** Pengaturan kecepatan kipas ZTE C300/C320 (level 1-4: ambang suhu → persen kipas). */
 export function FanControlCard({ oltId, canManage }: { oltId: number; canManage: boolean }) {
   const { t } = useTranslation();
   const [cfg, setCfg] = useState<FanCfg | null>(null);

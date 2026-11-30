@@ -4,6 +4,10 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — Pengaturan kipas: C320 ikut didukung
+- Kartu *Kecepatan kipas* di Konfigurasi OLT kini juga tampil untuk ZTE C320. `show fan` C320 V2.1.0 berformat sama dengan C300 (diverifikasi di OLT nyata, hanya baca). Batas nilai C320 diambil dari bantuan CLI OLT: persen level 1–4 = 10–97 / 11–98 / 12–99 / 13–100 (naik tegas), suhu = 10–55 / 15–60 / 20–65 / 25–70. Validasi server memakai batas itu agar OLT tidak menolak di tengah proses (setengah terapan). C300 tetap memakai batas lama.
+- Tes: `tests/test_fan_config.py`.
+
 ### 2026-11-30 — Pengaturan kecepatan kipas OLT ZTE C300
 - Tab System (Konfigurasi OLT) kini punya kartu "Kecepatan kipas (C300)": 4 level ambang suhu → persen kipas, dibaca dari `show fan` dan disimpan lewat `fan speed-percent-set` + `fan control temp_level` (format dari OLT C300 V2.1.0 nyata).
 - Aman: validasi ketat (persen 5-100 naik, level 4 minimal 30%, suhu 10-70 °C naik), konfirmasi sebelum simpan, hasil diverifikasi dengan `show fan` sebelum `write`, dicatat di log aksi beserta nilai sebelumnya. Hanya ZTE C300 dan butuh izin `settings_ip_olts`.

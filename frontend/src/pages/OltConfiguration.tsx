@@ -1942,7 +1942,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
         </div>
       </div>
 
-      {String((olt as Record<string, unknown>).vendor || 'zte').toUpperCase() === 'ZTE' && String((olt as Record<string, unknown>).model || '').toUpperCase().includes('C300') && (
+      {String((olt as Record<string, unknown>).vendor || 'zte').toUpperCase() === 'ZTE' && /C300|C320/.test(String((olt as Record<string, unknown>).model || '').toUpperCase()) && (
         <FanControlCard oltId={oltId} canManage={canManage} />
       )}
 
