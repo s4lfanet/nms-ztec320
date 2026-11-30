@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — diag_c300_status.py
+- Audit baca-saja: membandingkan angka status SNMP dengan fase CLI per ONU C300 untuk memeriksa pemetaan status (indikator merah padahal ONU online).
+
 ### 2026-11-30 — Pengaturan kipas: C320 ikut didukung
 - Kartu *Kecepatan kipas* di Konfigurasi OLT kini juga tampil untuk ZTE C320. `show fan` C320 V2.1.0 berformat sama dengan C300 (diverifikasi di OLT nyata, hanya baca). Batas nilai C320 diambil dari bantuan CLI OLT: persen level 1–4 = 10–97 / 11–98 / 12–99 / 13–100 (naik tegas), suhu = 10–55 / 15–60 / 20–65 / 25–70. Validasi server memakai batas itu agar OLT tidak menolak di tengah proses (setengah terapan). C300 tetap memakai batas lama.
 - Tes: `tests/test_fan_config.py`.
