@@ -908,6 +908,41 @@ def olt_system_config(olt_id):
         return jsonify({'success': False, 'message': str(e)})
 
 
+@bp.route('/api/olt/<int:olt_id>/fan-config', methods=['GET', 'PUT'])
+@permission_required('settings_ip_olts')
+def olt_fan_config(olt_id):
+    """Baca / atur kecepatan kipas OLT ZTE C300 (CLI `show fan`, `fan speed-percent-set`, `fan control temp_level`)."""
+    olt = db.session.get(OLT, olt_id)
+    if not olt:
+        return jsonify({'success': False, 'message': 'OLT not found'}), 404
+    if (olt.vendor or 'zte').upper() != 'ZTE' or 'C300' not in (olt.model or '').upper():
+        return jsonify({'success': False, 'message': 'Pengaturan kipas baru didukung untuk ZTE C300'}), 400
+    if not olt.cli_enabled or not olt.cli_username:
+        return jsonify({'success': False, 'message': 'OLT not configured for CLI access'})
+    from snmp_collector import create_cli_collector
+    import fan_config
+    tc = create_cli_collector(olt)
+    if request.method == 'GET':
+        ok, res = tc.get_fan_config()
+        if not ok:
+            return jsonify({'success': False, 'message': res})
+        return jsonify({'success': True, 'config': res,
+                        'limits': {'min_pct': fan_config.MIN_PCT, 'max_pct': fan_config.MAX_PCT,
+                                   'min_top_pct': fan_config.MIN_TOP_PCT,
+                                   'min_temp': fan_config.MIN_TEMP, 'max_temp': fan_config.MAX_TEMP}})
+    data = request.get_json(silent=True) or {}
+    ok, msg, pcts, temps = fan_config.validate_fan_payload(data.get('percents'), data.get('temps'))
+    if not ok:
+        return jsonify({'success': False, 'message': msg}), 400
+    ok_old, old = tc.get_fan_config()
+    ok, msg, log, new_cfg = tc.set_fan_config(pcts, temps)
+    old_txt = f"{old['percents']}%/{old['temps']}C" if ok_old else 'tidak terbaca'
+    log_action('olt_fan_config' if ok else 'olt_fan_config_failed', 'olt', target=olt.name,
+               detail=f"{'OK' if ok else 'GAGAL'}: {pcts}%/{temps}C (sebelumnya {old_txt})")
+    return jsonify({'success': ok, 'message': msg, 'log': log, 'config': new_cfg,
+                    'previous': old if ok_old else None})
+
+
 @bp.route('/api/olt/<int:olt_id>/snmp-communities', methods=['GET', 'POST', 'DELETE'])
 @permission_required('settings_ip_olts')
 def olt_snmp_communities(olt_id):

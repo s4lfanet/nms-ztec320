@@ -7307,6 +7307,59 @@ class TelnetCollector:
             except: pass
             return False, str(e), '\n'.join(output_lines)
 
+    def get_fan_config(self):
+        """Read `show fan` (C300). Returns (ok, dict_or_message)."""
+        import fan_config
+        tn = self._connect()
+        if not tn:
+            return False, 'Telnet connection failed'
+        try:
+            out = self._send_command(tn, 'show fan', timeout=15)
+            tn.close()
+            cfg = fan_config.parse_show_fan(out)
+            if len(cfg['percents']) != 4 or len(cfg['temps']) != 4:
+                return False, 'Format show fan tidak dikenali (bukan C300?)'
+            return True, cfg
+        except Exception as e:
+            try: tn.close()
+            except Exception: pass
+            return False, str(e)
+
+    def set_fan_config(self, percents, temps):
+        """Apply fan speed percents + temperature thresholds (C300), verify, then `write`.
+
+        Values must already be validated by fan_config.validate_fan_payload.
+        Returns (ok, message, log, new_config).
+        """
+        import fan_config
+        tn = self._connect()
+        if not tn:
+            return False, 'Telnet connection failed', '', None
+        log = []
+        try:
+            out = self._send_command(tn, 'configure terminal'); log.append(f'$ configure terminal\n{out}')
+            for cmd in fan_config.fan_commands(percents, temps):
+                out = self._send_command(tn, cmd, timeout=15)
+                log.append(f'$ {cmd}\n{out}')
+                if '%Error' in out or '%Code' in out or 'Invalid' in out:
+                    self._send_command(tn, 'end')
+                    tn.close()
+                    return False, 'OLT menolak perintah kipas — konfigurasi dihentikan', '\n'.join(log), None
+            out = self._send_command(tn, 'end'); log.append(f'$ end\n{out}')
+            chk = self._send_command(tn, 'show fan', timeout=15)
+            new_cfg = fan_config.parse_show_fan(chk)
+            if new_cfg['percents'] != list(percents) or new_cfg['temps'] != list(temps):
+                tn.close()
+                return False, 'Nilai di OLT tidak sama dengan yang diminta (tidak disimpan ke startup)', '\n'.join(log), new_cfg
+            out = self._send_command(tn, 'write', timeout=30); log.append(f'$ write\n{out}')
+            tn.close()
+            return True, 'Pengaturan kipas diterapkan dan disimpan', '\n'.join(log), new_cfg
+        except Exception as e:
+            logger.error(f"set_fan_config error: {e}")
+            try: tn.close()
+            except Exception: pass
+            return False, str(e), '\n'.join(log), None
+
     def show_snmp_config(self):
         """Fetch current SNMP community configuration from OLT via CLI.
 

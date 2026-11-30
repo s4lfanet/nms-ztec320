@@ -1100,6 +1100,22 @@
     "acsFaults": "{{n}} GenieACS fault(s) — later commands may be held (clear them on the TR069 Profile page)",
     "acsHosts": "Connected devices ({{n}})"
   },
+  "fanCtl": {
+    "title": "Fan speed (C300)",
+    "loading": "Reading fan settings from the OLT...",
+    "error": "Could not read fan settings",
+    "retry": "Retry",
+    "mode": "Mode",
+    "envTemp": "Room temp",
+    "fanTemp": "Fan temp",
+    "level": "Level {{n}}",
+    "hint": "For each level: when the temperature reaches the threshold, the fans run at that percent. Percent {{minPct}}-{{maxPct}} and ascending; level 4 at least {{top}}%. Temperature {{minT}}-{{maxT}} °C and ascending.",
+    "save": "Save to OLT",
+    "saving": "Saving...",
+    "reset": "Cancel",
+    "confirmTitle": "Change OLT fan speed?",
+    "confirmMsg": "Fans will be set to {{pcts}} at thresholds {{temps}}. The change applies immediately and is saved to startup-config. Too low a speed can overheat the OLT."
+  },
   "oc": {
     "notFound": "OLT not found",
     "home": "Home",
