@@ -16,6 +16,7 @@ import { RackDiagramRouter } from '../components/rack/RackDiagramRouter';
 import { useHasPerm } from '../hooks/useHasPerm';
 import { api } from '../lib/api';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
+import { FanControlCard } from '../components/olt/FanControlCard';
 import { OltDeviceArt } from '../components/OltDeviceArt';
 import { Button, EmptyState, Input, Modal, Select, Tabs, Notice } from '../components/ui';
 
@@ -1940,6 +1941,10 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
           ) : <div className="text-center py-4 text-tx3 text-xs">{t('oc.noFan')}</div>}
         </div>
       </div>
+
+      {String((olt as Record<string, unknown>).vendor || 'zte').toUpperCase() === 'ZTE' && String((olt as Record<string, unknown>).model || '').toUpperCase().includes('C300') && (
+        <FanControlCard oltId={oltId} canManage={canManage} />
+      )}
 
       <div className="rounded-xl bg-glass p-3 md:p-4">
         <h6 className="text-xs font-semibold text-tx3 uppercase mb-3">{t('oc.cardSlots')}</h6>

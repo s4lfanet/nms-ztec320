@@ -1100,6 +1100,22 @@
     "acsFaults": "{{n}} fault GenieACS — perintah berikutnya bisa tertahan (hapus di halaman TR069 Profile)",
     "acsHosts": "Perangkat terhubung ({{n}})"
   },
+  "fanCtl": {
+    "title": "Kecepatan kipas (C300)",
+    "loading": "Membaca pengaturan kipas dari OLT...",
+    "error": "Pengaturan kipas tidak bisa dibaca",
+    "retry": "Coba lagi",
+    "mode": "Mode",
+    "envTemp": "Suhu ruang",
+    "fanTemp": "Suhu kipas",
+    "level": "Level {{n}}",
+    "hint": "Tiap level: bila suhu mencapai ambang, kipas berputar pada persen tersebut. Persen {{minPct}}-{{maxPct}} dan naik; level 4 minimal {{top}}%. Suhu {{minT}}-{{maxT}} °C dan naik.",
+    "save": "Simpan ke OLT",
+    "saving": "Menyimpan...",
+    "reset": "Batal",
+    "confirmTitle": "Ubah kecepatan kipas OLT?",
+    "confirmMsg": "Kipas akan diatur ke {{pcts}} pada ambang {{temps}}. Perubahan langsung berlaku dan disimpan ke startup-config. Kecepatan terlalu rendah dapat membuat OLT panas."
+  },
   "oc": {
     "notFound": "OLT tidak ditemukan",
     "home": "Beranda",
