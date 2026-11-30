@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — Tema "Aurora" (tampilan baru ala dashboard gradasi biru)
+- Gaya tampilan baru, aktif secara bawaan, bisa dimatikan per perangkat lewat tombol ✨ di topbar (kembali ke "Klasik" persis seperti sebelumnya). Bekerja di mode gelap maupun terang (terang = gradasi periwinkle dengan panel kaca putih).
+- Latar gradasi biru-indigo; sidebar dan topbar berupa kaca navy mengambang (topbar berbentuk pil dengan kolom pencarian + Ctrl K); area konten berupa panel kaca besar; menu aktif biru solid; sudut lebih bulat. Tabel data tetap hampir solid.
+- Hanya CSS (`frontend/src/aurora.css`, dibatalkan dengan menghapus satu baris import di `main.tsx`) + store kecil `stores/appearance.ts`. Logika, API, dan halaman tidak berubah. Uji responsif 32 halaman lolos.
+
 ### 2026-11-30 — Pengukur waktu sync (poll vs simpan DB)
 - Setiap sync kini mencatat durasi per tahap: `[timing] olt=… mode=… poll_secs=…` (SNMP+CLI, di log auto_sync) dan `[timing] save olt=… mode=… onus=… db_secs=…` (penulisan database, di log aplikasi). Hanya pengukuran, tanpa perubahan perilaku.
 - Tujuannya menentukan optimasi berikutnya berdasarkan data, bukan dugaan. Tes: `tests/test_sync_helper.py::TestSaveSyncTiming`.

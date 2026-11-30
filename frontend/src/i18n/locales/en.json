@@ -110,7 +110,11 @@
     "acknowledge": "Acknowledge",
     "superAdmin": "Super Admin",
     "themeToLight": "Switch to light mode",
-    "themeToDark": "Switch to dark mode"
+    "themeToDark": "Switch to dark mode",
+    "search": "Search",
+    "searchPlaceholder": "Search ONU, OLT, ODP…",
+    "styleToClassic": "Classic look",
+    "styleToAurora": "Aurora look"
   },
   "dashboard": {
     "title": "OLT Monitoring",
