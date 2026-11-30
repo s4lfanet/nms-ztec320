@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-11-30 — Fix: topbar HP sesak
+- Di HP (< 640 px) tombol ✨ tidak lagi di topbar (pindah ke footer menu samping), dan nama merek baru tampil di layar ≥ 480 px; ikon notifikasi tidak lagi berdesakan dengan judul.
+
 ### 2026-11-30 — Pengukur waktu per walk SNMP
 - Hasil `[timing]` di server: simpan DB cuma 0,6–1,6 dtk (bukan masalah); waktu habis di poll SNMP — C300 (±625 ONU) 36–42 dtk, kadang 78 dtk bahkan 286 dtk.
 - Kini tiap koleksi SNMP (light/full/C300) mencatat satu baris `[timing] snmp_walks <mode> ip=… walks=… rows=… slowest: <oid> rows=… pkts=… <detik>` berisi 5 walk terlambat, untuk menemukan tabel/paket yang menahan siklus. Hanya pengukuran, tanpa perubahan perilaku. Tes: `tests/test_snmp_walk_timing.py`.
