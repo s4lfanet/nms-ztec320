@@ -912,10 +912,12 @@ class SNMPCollector:
             max_repetitions = self.max_repetitions
 
         results = []
-        slim = Slim(1)
+        use_bulk = not self.use_walk  # If use_walk=True, start with GetNext
+        # pysnmp 7.x: Slim(1)=SNMPv1, Slim(2)=SNMPv2c. GETBULK hanya ada di v2c,
+        # jadi sesi bulk memakai v2c; fallback GETNEXT tetap v1 (perilaku lama).
+        slim = Slim(2 if use_bulk else 1)
         cur = oid
         errors = 0
-        use_bulk = not self.use_walk  # If use_walk=True, start with GetNext
         _w_t0 = time.perf_counter()
         _w_pkts = 0
         try:
@@ -924,18 +926,26 @@ class SNMPCollector:
                 _w_pkts += 1
                 try:
                     if use_bulk:
-                        ei, es, eidx, vb = await slim.get_bulk(
+                        # pysnmp 7.x: Slim.bulk(community, addr, port,
+                        # nonRepeaters, maxRepetitions, *varBinds, ...).
+                        # (Slim.get_bulk tidak ada -> dulu diam-diam jatuh ke GETNEXT.)
+                        ei, es, eidx, vb = await slim.bulk(
                             self.community, self.ip, self.port,
+                            0, max_repetitions,
                             ObjectType(ObjectIdentity(cur)),
-                            nonRepeaters=0, maxRepetitions=max_repetitions,
                             timeout=10, retries=3)
                     else:
                         ei, es, eidx, vb = await slim.next(
                             self.community, self.ip, self.port,
                             ObjectType(ObjectIdentity(cur)), timeout=10, retries=3)
-                except Exception:
+                except Exception as exc:
                     if use_bulk:
+                        logger.warning(
+                            "GETBULK gagal ip=%s oid=%s (%s: %s) -> fallback GETNEXT (lambat)",
+                            self.ip, oid, type(exc).__name__, exc)
                         use_bulk = False
+                        slim.close()
+                        slim = Slim(1)
                         continue
                     self._truncated_walks.add(oid)
                     logger.warning(f"SNMP walk truncated for {oid} after {len(results)} entries (exception)")
@@ -961,7 +971,13 @@ class SNMPCollector:
                         break
                     val = var_bind[1]
                     val_str = str(val)
-                    if 'noSuch' in val_str:
+                    if 'noSuch' in val_str or 'endOfMibView' in val_str:
+                        done = True
+                        break
+                    if roid == cur:
+                        # GETBULK di ujung MIB: sebagian agen mengulang OID
+                        # terakhir sampai maxRepetitions terpenuhi -> jangan
+                        # simpan duplikat, walk selesai.
                         done = True
                         break
                     results.append((roid, val, val_str))
