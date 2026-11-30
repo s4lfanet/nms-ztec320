@@ -9,10 +9,12 @@ import './glass.css'  // tema glass (additive; hapus baris ini untuk kembali ke 
 import './motion.css' // animasi: nyala dashboard, kedip status, transisi halaman (hapus untuk mematikan)
 import './tokens.css' // token + komponen redesign Fase 1 (additive)
 import './lightpath.css' // desain "Jalur Cahaya": data hidup, satu momen cahaya (hapus untuk tampilan lama)
+import './aurora.css'    // tema Aurora (aktif bila <html class="aurora">; hapus untuk membuang tema ini)
 import './feel.css'      // gerak yang menjawab tindakan: tekan, sorotan meluncur, progres, panel terbuka (hapus untuk mematikan)
 import './lib/api'  // Global fetch interceptor for CSRF protection
 import './i18n'     // react-i18next — id/en locales, browser pref + user profile
 import { initTheme } from './stores/theme'
+import { initAppearance } from './stores/appearance'
 import App from './App'
 
 // Service Worker — versi baru TIDAK memuat ulang halaman seketika; diterapkan
@@ -35,6 +37,7 @@ window.addEventListener('vite:preloadError', (event) => {
 // Init theme (localStorage/system) before first paint; per-user preference
 // is applied later by App once /api/auth/me resolves.
 initTheme();
+initAppearance();
 
 const queryClient = new QueryClient({
   defaultOptions: {

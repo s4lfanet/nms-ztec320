@@ -1,6 +1,7 @@
-import { Bell, LogOut, User, Menu, Zap, Check, Trash2, AlertTriangle, ShieldAlert, Plug, ArrowRight, X, CheckCircle2, WifiOff, XCircle, Sun, Moon } from 'lucide-react';
+import { Bell, LogOut, User, Menu, Zap, Check, Trash2, AlertTriangle, ShieldAlert, Plug, ArrowRight, X, CheckCircle2, WifiOff, XCircle, Sun, Moon, Search, Sparkles } from 'lucide-react';
 import { useAuth } from '../../stores/auth';
 import { useTheme } from '../../stores/theme';
+import { useAppearance } from '../../stores/appearance';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -340,6 +341,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const { resolved, toggle } = useTheme();
+  const { style: uiStyle, toggle: toggleStyle } = useAppearance();
   const [showMenu, setShowMenu] = useState(false);
   const [openNotif, setOpenNotif] = useState<NotifType | null>(null);
   const qc = useQueryClient();
@@ -446,13 +448,32 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
           </div>
           <span className="hidden min-[360px]:inline text-sm font-bold tracking-tight truncate">{user?.sidebar_name || 'Salfanet NMS'}</span>
         </div>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))}
+          className="au-search au-only"
+          aria-label={t('topbar.search')}
+        >
+          <Search size={16} aria-hidden="true" />
+          <span className="truncate">{t('topbar.searchPlaceholder')}</span>
+          <kbd>Ctrl K</kbd>
+        </button>
       </div>
 
       <div className="flex items-center gap-1">
+        <button
+          onClick={toggleStyle}
+          className="au-icon-btn inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
+          title={uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}
+          aria-label={uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}
+          aria-pressed={uiStyle === 'aurora'}
+        >
+          <Sparkles size={18} className={uiStyle === 'aurora' ? 'text-accent' : 'text-tx2'} />
+        </button>
         {/* Tombol tema — tampil di semua ukuran layar (juga HP) */}
         <button
           onClick={toggle}
-          className="inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
+          className="au-icon-btn inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
           title={resolved === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight')}
           aria-label={resolved === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight')}
         >

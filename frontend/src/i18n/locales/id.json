@@ -110,7 +110,11 @@
     "acknowledge": "Acknowledge",
     "superAdmin": "Super Admin",
     "themeToLight": "Mode terang",
-    "themeToDark": "Mode gelap"
+    "themeToDark": "Mode gelap",
+    "search": "Cari",
+    "searchPlaceholder": "Cari ONU, OLT, ODP…",
+    "styleToClassic": "Tampilan Klasik",
+    "styleToAurora": "Tampilan Aurora"
   },
   "dashboard": {
     "title": "Monitoring OLT",
