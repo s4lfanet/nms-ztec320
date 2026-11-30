@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+
+## Perbaikan — Polling SNMP: GETBULK kini benar-benar jalan (PR fix/snmp-getbulk)
+- Penyebab walk lambat: `_bulk_walk` memanggil `Slim.get_bulk` (tidak ada di pysnmp 7.x) pada sesi `Slim(1)` (= SNMPv1), error ditelan diam-diam sehingga semua walk jatuh ke GETNEXT (1 baris/paket; 635 ONU = ~637 paket).
+- Kini sesi bulk memakai `Slim(2)` (v2c) + `Slim.bulk(...)`; bila gagal, log WARNING lalu fallback GETNEXT v1 seperti sebelumnya.
+- Duplikat OID di ujung MIB (agen mengulang baris terakhir) dibuang; `endOfMibView` menghentikan walk.
+- Uji simulator lokal: 300 baris = 7 paket (sebelumnya 301). Hasil di OLT nyata perlu diverifikasi lewat log `snmp_walks`.
+
 ## [Unreleased]
 
 ### 2026-11-30 — Fix: topbar HP sesak

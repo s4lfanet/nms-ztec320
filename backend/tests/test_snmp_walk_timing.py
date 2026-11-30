@@ -10,12 +10,12 @@ from snmp_core import SNMPCollector
 
 
 def _fake_slim(rows):
-    """Slim palsu: get_bulk mengembalikan semua baris sekali, lalu habis."""
+    """Slim palsu: bulk mengembalikan semua baris sekali, lalu habis."""
     calls = {'n': 0}
 
     class _Slim:
         def __init__(self, *_a, **_k): pass
-        async def get_bulk(self, *_a, **_k):
+        async def bulk(self, *_a, **_k):
             calls['n'] += 1
             if calls['n'] > 1:
                 return None, 0, 0, []
@@ -59,3 +59,53 @@ def test_bulk_walk_records_entry(monkeypatch):
     assert len(c._walk_log) == 1
     oid, nrows, pkts, secs = c._walk_log[0]
     assert oid == base and nrows == 2 and pkts >= 1 and secs >= 0
+
+
+def test_bulk_walk_uses_real_slim_bulk_signature():
+    """Slim asli pysnmp harus punya .bulk (bukan get_bulk) agar GETBULK benar-benar jalan."""
+    from pysnmp.hlapi.v1arch.asyncio import Slim
+    assert hasattr(Slim, 'bulk') and not hasattr(Slim, 'get_bulk')
+
+
+def test_bulk_failure_logs_warning_and_falls_back(monkeypatch, caplog):
+    import pysnmp.hlapi.v1arch.asyncio as mod
+    base = '1.3.6.1.4.1.3902.1082'
+
+    class _OID(str): pass
+    calls = {'next': 0}
+
+    class _Slim:
+        def __init__(self, *_a, **_k): pass
+        async def bulk(self, *_a, **_k): raise RuntimeError('boom')
+        async def next(self, *_a, **_k):
+            calls['next'] += 1
+            if calls['next'] == 1:
+                return None, 0, 0, [(_OID(base + '.1.1'), 'a')]
+            return None, 0, 0, []
+        def close(self): pass
+    monkeypatch.setattr(mod, 'Slim', _Slim)
+    c = SNMPCollector('10.0.0.1', 'x')
+    with caplog.at_level(logging.WARNING, logger='snmp_core'):
+        out = asyncio.run(c._bulk_walk(base))
+    assert len(out) == 1
+    assert any('GETBULK gagal' in r.getMessage() for r in caplog.records)
+
+
+def test_bulk_walk_uses_v2c_and_drops_end_of_mib_repeats(monkeypatch):
+    import pysnmp.hlapi.v1arch.asyncio as mod
+    base = '1.3.6.1.4.1.3902.1082'
+
+    class _OID(str): pass
+    versions = []
+    rows = [(_OID(base + '.1.1'), 'a'), (_OID(base + '.1.2'), 'b'),
+            (_OID(base + '.1.2'), 'b'), (_OID(base + '.1.2'), 'b')]  # agen mengulang baris terakhir
+
+    class _Slim:
+        def __init__(self, version=2): versions.append(version)
+        async def bulk(self, *_a, **_k): return None, 0, 0, rows
+        def close(self): pass
+    monkeypatch.setattr(mod, 'Slim', _Slim)
+    c = SNMPCollector('10.0.0.1', 'x')
+    out = asyncio.run(c._bulk_walk(base))
+    assert versions == [2]                # GETBULK butuh SNMPv2c (Slim(1) = v1)
+    assert [r[0] for r in out] == [base + '.1.1', base + '.1.2']
