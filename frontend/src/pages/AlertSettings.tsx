@@ -1966,7 +1966,7 @@ function TechnicianAreasCard() {
             <div>
               <div className="text-xs font-medium text-tx2 mb-1.5">{t('pg_alerts.areaNodes')}
                 <span className="ml-1 text-tx3 font-normal">({picked.size} {t('pg_alerts.areaPickedN')})</span></div>
-              <div className="flex gap-1.5 overflow-x-auto pb-1 mb-2">
+              <div className="chip-wrap mb-2">
                 {(['all', ...AREA_TYPES] as const).map(ty => (
                   <button key={ty} type="button" aria-pressed={typeFilter === ty} onClick={() => setTypeFilter(ty)}
                     className={cn('shrink-0 rounded-full border px-3 py-1 text-xs',
