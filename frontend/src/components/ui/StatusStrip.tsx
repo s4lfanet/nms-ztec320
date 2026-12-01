@@ -35,7 +35,7 @@ interface StatusStripProps {
 
 /**
  * Pengganti deretan kartu statistik: satu baris chip berisi jumlah.
- * HP = satu baris geser horizontal; desktop = membungkus ke baris berikut.
+ * Chip membungkus ke baris berikut di semua lebar layar (tidak ada geser horizontal di HP).
  * Chip yang bisa diklik berfungsi sebagai filter.
  */
 export function StatusStrip({ items, active, onSelect, className, ...rest }: StatusStripProps) {
@@ -43,7 +43,7 @@ export function StatusStrip({ items, active, onSelect, className, ...rest }: Sta
     <div
       role={onSelect ? 'toolbar' : 'list'}
       aria-label={rest['aria-label']}
-      className={cn('scroll-row md:flex-wrap md:overflow-visible -mx-3 px-3 md:mx-0 md:px-0', className)}
+      className={cn('chip-wrap', className)}
     >
       {items.map(it => {
         const tone = it.color || toneVar[it.tone || 'idle'];
