@@ -233,7 +233,11 @@ export function ViewOnu() {
   }, [onuId, refetchLive]);
 
   if (isLoading || (!onuId && !rconfigMode)) return <Skeleton />;
-  if (error || (!data && onuId)) return (<div className="text-center py-20"><p className="text-tx3">{t('viewOnu.loadFailed')}</p><button onClick={() => navigate('/dashboard/onus')} className="mt-4 text-accent hover:underline text-sm">{t('viewOnu.backToAll')}</button></div>);
+  // Halaman pengganti "gagal memuat" hanya boleh tampil bila memang belum ada data.
+  // Refetch latar (tiap 120 dtk, atau setelah data live OLT tiba) yang gagal sesekali
+  // tetap membuat `error` terisi walau `data` lama masih ada; tanpa syarat ini seluruh
+  // halaman — termasuk modal Edit/Tambah Service yang sedang dibuka — ikut hilang.
+  if (!data && (error || onuId)) return (<div className="text-center py-20"><p className="text-tx3">{t('viewOnu.loadFailed')}</p><button onClick={() => navigate('/dashboard/onus')} className="mt-4 text-accent hover:underline text-sm">{t('viewOnu.backToAll')}</button></div>);
   if (!data) return <Skeleton />;
 
   const { onu } = data;
