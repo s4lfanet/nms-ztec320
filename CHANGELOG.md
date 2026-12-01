@@ -5,6 +5,10 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 
 
+## Perbaikan — Modal Edit/Tambah Service di View ONU menutup sendiri
+- Penyebab: `ViewOnu` menampilkan layar "Gagal memuat detail ONU" setiap kali `error` terisi, walau data lama masih ada. Refetch latar (tiap 120 dtk dan otomatis setelah data live OLT tiba) yang gagal sesekali membuat seluruh halaman, termasuk modal yang sedang dibuka, hilang. Kini layar error hanya tampil bila belum ada data sama sekali; data lama tetap dipakai saat refetch gagal. Direproduksi dan diverifikasi dengan Playwright.
+- Penyebab kedua: `SelectField` (modal Service) dan `VlanSelect` (modal LAN/WiFi) didefinisikan di dalam komponen modal, sehingga identitasnya berganti setiap render. Halaman render ulang tiap 3 dtk (polling traffic), jadi dropdown VLAN/profil ikut di-remount dan menutup sendiri (teks pencarian hilang; `<select>` native menutup di HP). Kini memakai `SearchableSelect` langsung dan fungsi render biasa. Diuji: radio Enable/Disable, pilih VLAN/profil, mode Wan-IP, dan input tetap stabil selama polling berjalan.
+
 ## Perbaikan — Filter chip tanpa geser horizontal di HP
 - Chip filter status (Total ONU / Online / Offline / LOS / DyingGasp / sinyal) di Semua ONU, Perangkat, Insiden, FTTH, serta filter jenis di Riwayat Alert, area Alert, dan jenis port Perangkat kini membungkus ke baris berikut (kelas `.chip-wrap`) alih-alih digeser ke samping. Chip dibuat lebih ringkas di layar <768px. Diverifikasi tanpa overflow di 360 & 390 px.
 
