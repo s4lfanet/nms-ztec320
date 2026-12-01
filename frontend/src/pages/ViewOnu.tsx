@@ -1165,10 +1165,6 @@ function WanEditModal({ data, onuId, oltId, serialNumber, onClose, onSuccess }: 
     setLoading(false);
   };
 
-  const SelectField = ({ label, value, onChange, options, placeholder }: { label: string; value: string; onChange: (v: string) => void; options: Array<{value: string; label: string}>; placeholder?: string }) => (
-    <SearchableSelect label={label} value={value} onChange={onChange} options={options} placeholder={placeholder} />
-  );
-
   return (
     <Modal open onClose={onClose} icon={<Globe size={16} />} title={t('vo.serviceTitle', { n: svcIdx })} size="md"
       footer={<><Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button><Button variant="primary" loading={loading} onClick={save}>{t('vo.saveChanges')}</Button></>}
@@ -1182,7 +1178,7 @@ function WanEditModal({ data, onuId, oltId, serialNumber, onClose, onSuccess }: 
         {/* VLAN */}
         <div className="flex items-center gap-2"><input type="checkbox" checked={!!vlan} onChange={e => { if (!e.target.checked) setVlan(''); }} className="cursor-pointer" /><label className="label-sm cursor-pointer" onClick={() => { if (!vlan) setVlan(' '); }}>Vlan</label></div>
         {!!vlan && <div className="flex gap-2 md:gap-3 flex-wrap">
-          <div className="flex-1 min-w-[140px]"><SelectField label="" value={vlan} onChange={setVlan} options={vlans.map(v => ({ value: String(v.vlan_id), label: `${v.vlan_id} - ${v.name}` }))} placeholder={t('vo.selectVlan')} /></div>
+          <div className="flex-1 min-w-[140px]"><SearchableSelect label="" value={vlan} onChange={setVlan} options={vlans.map(v => ({ value: String(v.vlan_id), label: `${v.vlan_id} - ${v.name}` }))} placeholder={t('vo.selectVlan')} /></div>
           <div className="flex items-center gap-2"><input type="checkbox" checked={cosEnabled} onChange={e => setCosEnabled(e.target.checked)} className="cursor-pointer" /><span className="text-xs">CoS</span>
             {cosEnabled && <select value={cos} onChange={e => setCos(e.target.value)} className="input-field w-20"><option value="">CoS</option>{[0,1,2,3,4,5,6,7,8].map(c => <option key={c} value={c}>{c}</option>)}</select>}
           </div>
@@ -1191,9 +1187,9 @@ function WanEditModal({ data, onuId, oltId, serialNumber, onClose, onSuccess }: 
         {/* Service Limit Profile */}
         <div><label className="label-sm mb-1">Service Limit Profile</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <SelectField label="Download (Traffic)" value={dlProfile} onChange={setDlProfile}
+            <SearchableSelect label="Download (Traffic)" value={dlProfile} onChange={setDlProfile}
               options={[...new Set([...profiles.traffic, dlProfile].filter(Boolean))].map(p => ({ value: p, label: p }))} placeholder={t('vo.selectTraffic')} />
-            <SelectField label="Upload (TCONT)" value={ulProfile} onChange={setUlProfile}
+            <SearchableSelect label="Upload (TCONT)" value={ulProfile} onChange={setUlProfile}
               options={[...new Set([...profiles.tcont, ulProfile].filter(Boolean))].map(p => ({ value: p, label: p }))} placeholder={t('vo.selectTcont')} />
           </div>
         </div>
@@ -1209,8 +1205,8 @@ function WanEditModal({ data, onuId, oltId, serialNumber, onClose, onSuccess }: 
 
         {/* Wan-IP sub-options */}
         {mode === 'Wan-IP' && <div className="space-y-3 pl-1 border-l-2 border-accent/30">
-          <SelectField label="Mode WAN-IP" value={wanIpMode} onChange={setWanIpMode} options={useVeip ? [{value:'dhcp',label:'DHCP'},{value:'static',label:'Static'}] : [{value:'dhcp',label:'DHCP'},{value:'pppoe',label:'PPPoE'},{value:'static',label:'Static'}]} />
-          <SelectField label="Vlan Profile" value={vlanProfile} onChange={setVlanProfile}
+          <SearchableSelect label="Mode WAN-IP" value={wanIpMode} onChange={setWanIpMode} options={useVeip ? [{value:'dhcp',label:'DHCP'},{value:'static',label:'Static'}] : [{value:'dhcp',label:'DHCP'},{value:'pppoe',label:'PPPoE'},{value:'static',label:'Static'}]} />
+          <SearchableSelect label="Vlan Profile" value={vlanProfile} onChange={setVlanProfile}
             options={profiles.wan_ip_profiles.map(wp => ({ value: wp.name, label: wp.cvlan ? `${wp.cvlan} - ${wp.name}` : wp.name }))}
             placeholder={t('vo.selectVlanProfile')} />
           {wanIpMode === 'pppoe' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1322,7 +1318,10 @@ function SectionEditModal({ data, onuId, oltId, onClose, onSuccess }: { data: Re
     veip: [{v:'Hybrid',l:'Hybrid'},{v:'Access',l:'Access'},{v:'Trunk',l:'Trunk'}],
   };
 
-  const VlanSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+  // Fungsi render biasa, BUKAN komponen: komponen yang didefinisikan di dalam komponen lain
+  // berganti identitas tiap render (halaman render ulang tiap 3 dtk karena polling traffic),
+  // sehingga <select> ikut di-remount dan daftar pilihannya menutup sendiri.
+  const renderVlanSelect = (value: string, onChange: (v: string) => void) => (
     <select value={value} onChange={e => onChange(e.target.value)} className="input-field">
       <option value="">{t('vo.selectVlanDash')}</option>
       {vlans.map(v => <option key={v.vlan_id} value={v.vlan_id}>{v.vlan_id} - {v.name}</option>)}
@@ -1389,7 +1388,7 @@ function SectionEditModal({ data, onuId, oltId, onClose, onSuccess }: { data: Re
           </div>}
 
           {/* VLAN */}
-          {section !== 'veip' && <div><label className="label-sm mb-1">Access Vlan</label><VlanSelect value={vlan} onChange={setVlan} /></div>}
+          {section !== 'veip' && <div><label className="label-sm mb-1">Access Vlan</label>{renderVlanSelect(vlan, setVlan)}</div>}
           {section === 'veip' && <div><label className="label-sm mb-1">Access Vlan</label><input type="text" value={vlan} onChange={e => setVlan(e.target.value)} className="input-field" /></div>}
 
           {/* WiFi SSID Number selector */}
