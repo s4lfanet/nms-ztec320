@@ -7158,6 +7158,27 @@ class TelnetCollector:
                         'last_dereg_reason': '', 'oper_state': 0, 'reg_status': 0,
                         'card_type': 'epon',
                     })
+            # Daya optik ONU online (1 perintah/ONU) — tanpa ini sync ringan
+            # menimpa RX/TX EPON dengan kosong tiap 5 menit.
+            for onu in epon_onus:
+                if onu['status'] != 'online':
+                    continue
+                iface = f"epon-onu_{onu['frame']}/{onu['slot']}/{onu['port']}:{onu['onu_id']}"
+                try:
+                    pw = tc._send_command(tn, f'show pon power attenuation {iface}', timeout=8)
+                    if pw and '%Error' not in pw and 'Invalid' not in pw:
+                        for ln in pw.split('\n'):
+                            ls = ln.strip()
+                            ll = ls.lower()
+                            rx_m = re.search(r'Rx\s*:\s*(-?\d+\.?\d*)', ls)
+                            tx_m = re.search(r'Tx\s*:\s*(-?\d+\.?\d*)', ls)
+                            if ll.startswith('up'):
+                                if rx_m: onu['rx_power'] = float(rx_m.group(1))
+                                if tx_m: onu['tx_power'] = float(tx_m.group(1))
+                            elif ll.startswith('down') and rx_m:
+                                onu['onu_rx_power'] = float(rx_m.group(1))
+                except Exception as e:
+                    logger.debug(f"epon fast power {iface}: {e}")
             tn.write('exit\n')
             tn.close()
         except Exception as e:

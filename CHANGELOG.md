@@ -2,6 +2,9 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan — Daya optik ONU EPON (C300 ETGOB) hilang setelah sync ringan
+- Penyebab: sync ringan (tiap 5 mnt) untuk EPON hanya membaca status, lalu `rx_power` ONU online ditimpa kosong, dan TX tidak pernah terisi. Kini sync ringan juga menjalankan `show pon power attenuation` per ONU EPON online (TX ONU, RX OLT, RX ONU), dan RX OLT lama tidak ditimpa kosong bila tidak ada bacaan baru. Tipe/model ONU EPON memang tidak disediakan OLT (hanya `EPON` + MAC), jadi tetap kosong. "no signal" dari OLT tetap tampil N/A.
+
 
 
 
