@@ -476,7 +476,9 @@ def _save_sync_result(olt, result, sync, light=False):
             onu.tx_power = None
             onu.onu_rx_power = None
         else:
-            onu.rx_power = onu_data.get('rx_power')
+            _rx_new = onu_data.get('rx_power')
+            if _rx_new is not None or onu_data.get('card_type') != 'epon':
+                onu.rx_power = _rx_new
             _tx = onu_data.get('tx_power')
             if _tx is not None:
                 onu.tx_power = _tx
