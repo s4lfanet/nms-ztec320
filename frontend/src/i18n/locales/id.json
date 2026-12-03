@@ -3120,7 +3120,7 @@
   "trapRx": {
     "title": "Penerima trap SNMP",
     "hint": "Menerima trap SNMP dari OLT. Tiap trap dari OLT terdaftar memicu sinkron ringan OLT itu (maks sekali per jeda di bawah), sehingga status ONU diperbarui lebih cepat dari siklus 5 menit. Sinkron 5 menit tetap jalan sebagai cadangan.",
-    "limit": "Isi trap enterprise ZTE (LOS/DyingGasp) belum didekode karena formatnya belum terverifikasi dari OLT nyata; trap tercatat apa adanya di bawah. OLT harus diatur mengirim trap ke IP server NMS pada port ini; port di bawah 1024 butuh pengalihan port di server.",
+    "limit": "Trap enterprise ZTE C320 yang sudah dikenali diberi nama (alarm ONU muncul/dipulihkan, port LAN ONU putus); yang lain dicatat apa adanya. Di OLT ZTE, arahkan trap ke IP server NMS dengan opsi udp-port sesuai port ini (tanpa perlu membuka port di bawah 1024).",
     "enable": "Aktifkan penerima trap",
     "listening": "Mendengarkan",
     "off": "Nonaktif",
@@ -3135,6 +3135,8 @@
     "communitySet": "Sudah diatur — isi untuk mengganti",
     "communityNone": "Kosong = tidak diperiksa",
     "save": "Simpan",
+    "duplicates": "Pengulangan dilewati",
+    "duplicatesHint": "OLT mengulang alarm yang belum dikonfirmasi tiap ±20 detik; pengulangan dalam 10 menit tidak dicatat lagi",
     "saved": "Pengaturan trap disimpan",
     "received": "Diterima",
     "stored": "Tercatat",

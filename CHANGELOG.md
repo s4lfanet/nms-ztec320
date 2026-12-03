@@ -29,6 +29,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Trap ZTE: alarm "port LAN ONU putus" terverifikasi dari OLT
+- `...500.20.3.1.1` (minor) = alarm kode `36610` **"Onu Uni lan los"**: port LAN di ONU kehilangan link (ONU tetap online). Terverifikasi dengan membaca OLT (hanya baca): eventId trap = "Alarm ID" di `show alarm pool alarm-id <id>` (737100/737102/737104/737106 → `<gpon-onu_1/1/2:46> port:1..4 Onu Uni lan los`), dan indeks varbind `...<ifIndex>.<onuId>.<port LAN>` cocok dengan nomor port di deskripsi alarm. Dinamai `onu_lan_los` dan **tidak memicu sinkron** (status ONU tidak berubah).
+- Kartu penerima trap: teks bantuan diperbarui dan hitungan "Pengulangan dilewati" ditampilkan.
+- Cara membaca arti trap ZTE berikutnya (aman, hanya baca): `show alarm crtv-active` (alarm aktif) dan `show alarm pool alarm-id <eventId>` di CLI OLT; `eventId` di log trap = Alarm ID.
+
 ### 2026-12-03 — Trap ZTE C320: alarm ONU diberi nama (terverifikasi satu siklus penuh)
 - `...500.10.3.1.23` (major) = **alarm ONU muncul** dan `...500.10.3.1.24` (cleared) = **alarm ONU dipulihkan**, eventId sama untuk ONU yang sama; status di database mengikuti (dyinggasp 05:27:11 → online 05:30:17 UTC). Log trap kini menandainya `onu_alarm` / `onu_alarm_clear`. Jenis persis (LOS / dying-gasp / offline) belum dibedakan, jadi labelnya umum. `...500.20.3.1.1` (minor) masih belum diketahui artinya.
 - OLT C320-PASKA kini dikonfigurasi mengirim trap ke NMS (`snmp-server host 192.168.54.131 ... udp-port 1162`, running-config; belum `write`). Efeknya nyata: status ONU di database berubah ±14 dtk setelah trap, bukan menunggu siklus 5 menit.

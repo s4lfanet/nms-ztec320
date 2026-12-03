@@ -3120,7 +3120,7 @@
   "trapRx": {
     "title": "SNMP trap receiver",
     "hint": "Receives SNMP traps from OLTs. Each trap from a registered OLT triggers a light sync of that OLT (at most once per the interval below), so ONU status updates faster than the 5-minute cycle. The 5-minute sync keeps running as a fallback.",
-    "limit": "ZTE enterprise trap contents (LOS/DyingGasp) are not decoded yet because their format is not verified on a real OLT; traps are logged as received below. The OLT must be set to send traps to the NMS server IP on this port; ports below 1024 need port redirection on the server.",
+    "limit": "Known ZTE C320 enterprise traps are named (ONU alarm raised/cleared, ONU LAN port down); others are logged as received. On a ZTE OLT, point traps at the NMS server IP using the udp-port option matching this port (no need for ports below 1024).",
     "enable": "Enable trap receiver",
     "listening": "Listening",
     "off": "Off",
@@ -3135,6 +3135,8 @@
     "communitySet": "Already set — type to replace",
     "communityNone": "Empty = not checked",
     "save": "Save",
+    "duplicates": "Repeats skipped",
+    "duplicatesHint": "The OLT repeats unconfirmed alarms about every 20 s; repeats within 10 minutes are not logged again",
     "saved": "Trap settings saved",
     "received": "Received",
     "stored": "Logged",

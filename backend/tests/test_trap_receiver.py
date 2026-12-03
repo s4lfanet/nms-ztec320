@@ -254,7 +254,7 @@ def test_loop_menerima_udp_sungguhan(ctx, monkeypatch):
 # ── trap nyata C320 (3 Des 2026): metadata alarm ZTE ditempel di community ─────
 
 ZTE_COMM_META = '@eventId=737060@eventLevel=minor@confirm@20261203123148'
-ZTE_TRAP_OID = '1.3.6.1.4.1.3902.1082.500.20.3.1.1'
+ZTE_TRAP_OID = '1.3.6.1.4.1.3902.1082.500.20.3.1.99'      # sengaja OID yang BELUM dinamai (tes metadata & duplikat)
 ZTE_VARBIND = '1.3.6.1.4.1.3902.1082.500.20.2.3.2.1.1.285278465.16.1'
 
 
@@ -312,7 +312,7 @@ def test_trap_tanpa_eventid_tidak_pernah_duplikat(rx):
 def test_trap_enterprise_zte_terverifikasi_diberi_nama():
     assert tr.classify('1.3.6.1.4.1.3902.1082.500.10.3.1.23')[0] == 'onu_alarm'
     assert tr.classify('.1.3.6.1.4.1.3902.1082.500.10.3.1.24')[0] == 'onu_alarm_clear'
-    assert tr.classify('1.3.6.1.4.1.3902.1082.500.20.3.1.1') == ('unknown', '')      # belum diketahui artinya
+    assert tr.classify('1.3.6.1.4.1.3902.1082.500.20.3.1.1')[0] == 'onu_lan_los'     # alarm 36610 "Onu Uni lan los" (dari OLT)
     assert tr.classify('1.3.6.1.4.1.3902.1082.500.10.3.1.99') == ('unknown', '')
 
 
@@ -326,3 +326,13 @@ def test_alarm_onu_zte_dicatat_dengan_nama_peristiwa(rx):
     assert row.event == 'onu_alarm' and row.resync is True and 'ONU mati' in row.label
     vb = dict(json.loads(row.varbinds))
     assert vb['@eventLevel'] == 'major' and vb['1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.3.285278467.25'] == 'ONU-3:25'
+
+
+def test_alarm_lan_los_dicatat_tanpa_memicu_sinkron(rx):
+    """Trap nyata 737100: port LAN ONU 1/1/2:46 putus; ONU tetap online → sinkron tidak berguna."""
+    _olt, calls, _ = rx
+    t = v2c_trap('1.3.6.1.4.1.3902.1082.500.20.3.1.1', community='nmsabc@eventId=737100@eventLevel=minor@confirm@1',
+                 extra=[('1.3.6.1.4.1.3902.1082.500.20.2.3.2.1.1.285278466.46.1', rfc1902.Integer32(1))])
+    assert _handle(rx, t) == 'stored'
+    row = SnmpTrapLog.query.one()
+    assert row.event == 'onu_lan_los' and row.resync is False and not calls and 'LAN' in row.label

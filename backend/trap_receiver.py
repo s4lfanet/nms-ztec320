@@ -58,13 +58,17 @@ STANDARD_TRAPS = {
 # alarm ONU muncul (.23, eventLevel=major) lalu dipulihkan (.24, eventLevel=cleared) dengan eventId yang
 # sama; status ONU di database ikut berubah dyinggasp → online. Jenis persisnya (LOS / dying-gasp /
 # offline) belum dibedakan, jadi labelnya sengaja umum. Varbind: ...500.10.2.3.3.1.{2 deskripsi, 1 model,
-# 3 nama, 18 serial}.<ifIndex>.<onuId>. `...500.20.3.1.1` (minor, varbind ...500.20.2.3.2.1.1.<ifIndex>.<onuId>.1 = 1)
-# belum diketahui artinya (dugaan: alarm optik) → tidak dipetakan.
+# 3 nama, 18 serial}.<ifIndex>.<onuId>.
+# `...500.20.3.1.1` (minor) = alarm kode 36610 "Onu Uni lan los": port LAN di ONU kehilangan link (ONU tetap
+# online). Terverifikasi dari OLT: eventId trap = "Alarm ID" di `show alarm pool alarm-id <id>` (737100/2/4/6 →
+# `<gpon-onu_1/1/2:46> port:1..4 Onu Uni lan los`); varbind ...500.20.2.3.2.1.1.<ifIndex>.<onuId>.<port LAN> = 1.
 ENTERPRISE_TRAPS = {
     '1.3.6.1.4.1.3902.1082.500.10.3.1.23': ('onu_alarm', 'alarm ONU (ONU mati)'),
     '1.3.6.1.4.1.3902.1082.500.10.3.1.24': ('onu_alarm_clear', 'alarm ONU dipulihkan (ONU kembali)'),
+    '1.3.6.1.4.1.3902.1082.500.20.3.1.1': ('onu_lan_los', 'port LAN ONU kehilangan link (Onu Uni lan los)'),
 }
-NO_RESYNC_EVENTS = {'auth_failure'}
+# auth_failure: bukan perubahan status; onu_lan_los: ONU tetap online, sinkron tidak akan mengubah apa pun
+NO_RESYNC_EVENTS = {'auth_failure', 'onu_lan_los'}
 
 
 # ── dekode paket ────────────────────────────────────────────────────────────

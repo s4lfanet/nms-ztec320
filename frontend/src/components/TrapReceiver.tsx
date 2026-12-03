@@ -83,6 +83,7 @@ export function TrapReceiver() {
         <span>{t('trapRx.received')}: <strong className="text-tx1">{st.received}</strong></span>
         <span>{t('trapRx.stored')}: <strong className="text-tx1">{st.stored}</strong></span>
         <span>{t('trapRx.resyncs')}: <strong className="text-tx1">{st.resyncs}</strong></span>
+        <span title={t('trapRx.duplicatesHint')}>{t('trapRx.duplicates')}: <strong className="text-tx1">{st.duplicates ?? 0}</strong></span>
         <span>{t('trapRx.dropped')}: <strong className="text-tx1">{st.dropped_unknown + st.dropped_rate + st.dropped_invalid + st.dropped_community}</strong></span>
       </div>
       {st.unknown_sources.length > 0 && (

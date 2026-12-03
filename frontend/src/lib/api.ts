@@ -1568,7 +1568,7 @@ export interface TrapLogRow {
 }
 export interface TrapStatus {
   success: boolean;
-  status: { bound: number | null; received: number; stored: number; dropped_unknown: number; dropped_rate: number;
+  status: { bound: number | null; received: number; stored: number; duplicates: number; dropped_unknown: number; dropped_rate: number;
     dropped_community: number; dropped_invalid: number; resyncs: number; last_at: number | null; unknown_sources: string[]; error: string | null };
   settings: { trap_enabled: number; trap_port: number; trap_resync_seconds: number; trap_rate_limit: number; trap_keep_days: number;
     trap_allowed_sources: string; has_community: boolean };
