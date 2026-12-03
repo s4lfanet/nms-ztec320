@@ -29,6 +29,10 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Kesehatan server: CPU memakai rata-rata jendela, bukan sampel sesaat
+- **Perbaikan:** kartu Server NMS menampilkan "Peringatan" (CPU 82%) padahal server sehat. Sampel CPU 0,25 dtk sangat berisik (di VPS 4 inti: 40–92%, rata-rata 64%, sementara rata-rata 5 dtk 16–52%, per inti ±16%, beban ±50%) dan permintaan API itu sendiri ikut mengisi sampel. Alert CPU yang memakai sampel 1 dtk bisa tersulut palsu dengan cara yang sama.
+- Kini CPU = rata-rata sejak pembacaan sebelumnya (jendela ≥ 10 dtk; UI memuat tiap 60 dtk, siklus alert tiap beberapa menit); bila belum ada data segar (> 3 menit) diambil satu sampel dasar 3 dtk. Tes: `tests/test_server_health.py` (hitungan Linux/Windows, cache jendela, data basi).
+
 ### 2026-12-03 — Trap ZTE: alarm "port LAN ONU putus" terverifikasi dari OLT
 - `...500.20.3.1.1` (minor) = alarm kode `36610` **"Onu Uni lan los"**: port LAN di ONU kehilangan link (ONU tetap online). Terverifikasi dengan membaca OLT (hanya baca): eventId trap = "Alarm ID" di `show alarm pool alarm-id <id>` (737100/737102/737104/737106 → `<gpon-onu_1/1/2:46> port:1..4 Onu Uni lan los`), dan indeks varbind `...<ifIndex>.<onuId>.<port LAN>` cocok dengan nomor port di deskripsi alarm. Dinamai `onu_lan_los` dan **tidak memicu sinkron** (status ONU tidak berubah).
 - Kartu penerima trap: teks bantuan diperbarui dan hitungan "Pengulangan dilewati" ditampilkan.

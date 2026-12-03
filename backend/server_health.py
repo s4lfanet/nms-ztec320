@@ -16,6 +16,7 @@ srv_load_warn/crit (load 5 menit PER INTI), srv_alert_enabled (1), srv_cycles (3
 import logging
 import os
 import shutil
+import threading
 import time
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,54 @@ _FIXED_CYCLES = {'mem': 2, 'disk': 2}
 CATEGORY = 'server_health'
 
 _boot = time.time()
+
+# ── CPU: rata-rata atas jendela waktu, BUKAN sampel sesaat ──────────────────
+# Sampel 0,25–1 dtk sangat berisik (di VPS 4 inti: 40–92% padahal rata-rata 5 dtk 16–52% dan beban ±50%),
+# dan permintaan API itu sendiri ikut mengisi sampel → status "Peringatan" palsu & alert CPU palsu.
+# Kini CPU = rata-rata sejak pembacaan sebelumnya (jendela ≥ CPU_MIN_WINDOW dtk). Bila belum pernah dibaca /
+# data > CPU_STALE dtk, ambil satu sampel `interval` dtk (blokir sebentar) sebagai dasar.
+CPU_MIN_WINDOW = 10
+CPU_STALE = 180
+_cpu_lock = threading.Lock()
+_cpu_state = {'ts': 0.0, 'times': None, 'pct': None}
+
+
+def _cpu_busy_total(t):
+    """(sibuk, total) dari psutil.cpu_times(); guest sudah termasuk di user → jangan dihitung dua kali."""
+    d = t._asdict()
+    total = sum(v for k, v in d.items() if k not in ('guest', 'guest_nice'))
+    idle = d.get('idle', 0) + d.get('iowait', 0)
+    return total - idle, total
+
+
+def cpu_pct_between(t0, t1):
+    """% CPU sibuk di antara dua cuplikan cpu_times (None bila tak ada selisih)."""
+    b0, tot0 = _cpu_busy_total(t0)
+    b1, tot1 = _cpu_busy_total(t1)
+    if tot1 - tot0 <= 0:
+        return None
+    return round(max(0.0, min(100.0, (b1 - b0) * 100.0 / (tot1 - tot0))), 1)
+
+
+def cpu_percent(interval=3.0, now=None):
+    """Rata-rata % CPU atas jendela waktu (lihat komentar di atas). None bila psutil tak ada."""
+    if psutil is None:
+        return None
+    now = now if now is not None else time.time()
+    with _cpu_lock:
+        st = _cpu_state
+        if st['times'] is not None and now - st['ts'] < CPU_MIN_WINDOW and st['pct'] is not None:
+            return st['pct']                                   # terlalu dekat: pakai nilai terakhir
+        if st['times'] is None or now - st['ts'] > CPU_STALE:
+            t0 = psutil.cpu_times()
+            time.sleep(max(0.05, interval))
+            t1 = psutil.cpu_times()
+            st.update(ts=time.time(), times=t1, pct=cpu_pct_between(t0, t1))
+            return st['pct']
+        t1 = psutil.cpu_times()
+        pct = cpu_pct_between(st['times'], t1)
+        st.update(ts=now, times=t1, pct=pct if pct is not None else st['pct'])
+        return st['pct']
 
 
 # ── pembacaan ───────────────────────────────────────────────────────────────
@@ -82,13 +131,13 @@ def _mounts():
     return out
 
 
-def snapshot(cpu_interval=0.25):
-    """Kondisi server sekarang. `cpu_interval` = lama sampling CPU (detik, blokir)."""
+def snapshot(cpu_interval=3.0):
+    """Kondisi server sekarang. `cpu_interval` = lama sampel dasar CPU bila belum ada data segar (detik, blokir)."""
     snap = {'psutil': psutil is not None, 'cpus': os.cpu_count() or 1,
             'cpu_pct': None, 'mem': None, 'swap_pct': None, 'load': None, 'disks': [], 'uptime_seconds': None}
     if psutil is not None:
         try:
-            snap['cpu_pct'] = round(psutil.cpu_percent(interval=cpu_interval), 1)
+            snap['cpu_pct'] = cpu_percent(cpu_interval)
         except Exception as e:
             logger.debug('cpu_percent failed: %s', e)
         try:
@@ -234,7 +283,7 @@ def check_server_health(now, notifications_to_create, alerts_to_send, snap=None)
     cfg = _cfg_all()
     if not cfg['srv_alert_enabled']:
         return
-    snap = snap or snapshot(cpu_interval=1.0)
+    snap = snap or snapshot()
     ev = evaluate(snap, cfg)
     need = {'cpu': int(cfg['srv_cycles']), 'load': int(cfg['srv_cycles']), **_FIXED_CYCLES}
     for idx, m in enumerate(METRICS, start=1):

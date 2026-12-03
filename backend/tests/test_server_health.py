@@ -121,3 +121,73 @@ def test_non_super_admin_ditolak(ctx):
     for method, path in (('get', '/api/system/health'), ('put', '/api/system/server-thresholds')):
         r = getattr(c, method)(path, headers={'X-Requested-With': 'XMLHttpRequest'})
         assert r.status_code in (401, 403), (path, r.status_code)
+
+
+# ── CPU: rata-rata atas jendela waktu (bukan sampel sesaat) ──────────────────
+
+from collections import namedtuple
+
+LinuxTimes = namedtuple('scputimes', 'user nice system idle iowait irq softirq steal guest guest_nice')
+WinTimes = namedtuple('scputimes', 'user system idle interrupt dpc')
+
+
+def test_cpu_pct_between_linux_dan_windows():
+    a = LinuxTimes(100, 0, 50, 800, 50, 0, 0, 0, 20, 0)
+    b = LinuxTimes(160, 0, 70, 880, 50, 0, 0, 0, 50, 0)       # +60 user, +20 system, +80 idle; guest ikut user
+    assert sh.cpu_pct_between(a, b) == 50.0                    # 80 sibuk dari 160 total; guest tidak dihitung dua kali
+    assert sh.cpu_pct_between(a, a) is None                    # tanpa selisih
+    w0, w1 = WinTimes(10, 10, 80, 0, 0), WinTimes(40, 20, 130, 0, 0)
+    assert sh.cpu_pct_between(w0, w1) == 44.4                  # 40 sibuk dari 90 total
+    iow0, iow1 = LinuxTimes(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), LinuxTimes(0, 0, 0, 50, 50, 0, 0, 0, 0, 0)
+    assert sh.cpu_pct_between(iow0, iow1) == 0.0               # iowait = menganggur, bukan sibuk
+
+
+class FakePsutil:
+    """cpu_times() yang bisa diatur: tiap panggilan mengembalikan nilai berikutnya; `calls` mencatat jumlahnya."""
+    def __init__(self, seq):
+        self.seq, self.calls = list(seq), 0
+
+    def cpu_times(self):
+        self.calls += 1
+        return self.seq.pop(0)
+
+
+def _reset_cpu():
+    sh._cpu_state.update(ts=0.0, times=None, pct=None)
+
+
+def test_cpu_rata_rata_jendela_dan_cache(monkeypatch):
+    _reset_cpu()
+    monkeypatch.setattr(sh.time, 'sleep', lambda s: None)
+    t = lambda busy, idle: LinuxTimes(busy, 0, 0, idle, 0, 0, 0, 0, 0, 0)
+    fake = FakePsutil([t(0, 0), t(25, 75),          # pembacaan pertama: dua cuplikan → 25%
+                       t(25 + 10, 75 + 90)])        # 60 dtk kemudian: +10 sibuk dari 100 → 10%
+    monkeypatch.setattr(sh, 'psutil', fake)
+    first = sh.cpu_percent(3.0, now=1000.0)
+    assert first == 25.0 and fake.calls == 2
+    base = sh._cpu_state['ts']
+    assert sh.cpu_percent(3.0, now=base + 5) == 25.0 and fake.calls == 2          # < 10 dtk: pakai nilai terakhir, tanpa pembacaan
+    assert sh.cpu_percent(3.0, now=base + 60) == 10.0 and fake.calls == 3         # jendela 60 dtk
+    _reset_cpu()
+
+
+def test_cpu_data_basi_diambil_ulang_dan_psutil_tak_ada(monkeypatch):
+    _reset_cpu()
+    monkeypatch.setattr(sh.time, 'sleep', lambda s: None)
+    t = lambda busy, idle: LinuxTimes(busy, 0, 0, idle, 0, 0, 0, 0, 0, 0)
+    fake = FakePsutil([t(0, 0), t(50, 50), t(60, 140), t(60 + 5, 140 + 5)])
+    monkeypatch.setattr(sh, 'psutil', fake)
+    assert sh.cpu_percent(3.0, now=1000.0) == 50.0
+    base = sh._cpu_state['ts']
+    assert sh.cpu_percent(3.0, now=base + sh.CPU_STALE + 50) == 50.0                # basi → dua cuplikan baru (5/10)
+    assert fake.calls == 4
+    monkeypatch.setattr(sh, 'psutil', None)
+    assert sh.cpu_percent(3.0) is None
+    _reset_cpu()
+
+
+def test_lonjakan_sesaat_tidak_membuat_peringatan_cpu(monkeypatch):
+    """Sebelumnya sampel 0,25 dtk (40–92%) langsung memberi 'Peringatan'; kini yang dinilai rata-rata jendela."""
+    cfg = dict(sh.DEFAULTS)
+    assert sh.evaluate(_snap(cpu=16.3), cfg)['cpu']['level'] == 'ok'
+    assert sh.evaluate(_snap(cpu=None), cfg)['cpu']['level'] is None
