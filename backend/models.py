@@ -1380,6 +1380,28 @@ class OnuRxHourly(db.Model):
     )
 
 
+class OnuAnomaly(db.Model):
+    """Anomali RX ONU: sinyal turun tajam dibanding kebiasaan ONU itu sendiri (rx_anomaly.py).
+    Satu baris terbuka (resolved_at NULL) per ONU. Dihitung job terpisah, bukan jalur sync."""
+    __tablename__ = 'onu_anomaly'
+    id = db.Column(db.Integer, primary_key=True)
+    onu_id = db.Column(db.Integer, db.ForeignKey('onus.id'), nullable=False)
+    olt_id = db.Column(db.Integer, db.ForeignKey('olts.id'), nullable=False)
+    metric = db.Column(db.String(10), default='onu_rx')   # 'onu_rx' (ONU RX, downstream) | 'rx' (OLT RX)
+    baseline = db.Column(db.Float, nullable=False)        # median dBm (7 hari)
+    mad = db.Column(db.Float, nullable=True)
+    current = db.Column(db.Float, nullable=False)         # rata-rata 3 sampel terakhir
+    delta = db.Column(db.Float, nullable=False)           # baseline - current (positif = turun)
+    detected_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=True)
+    resolved_at = db.Column(db.DateTime, nullable=True)
+    notified_at = db.Column(db.DateTime, nullable=True)   # dasar cooldown alert per ONU
+
+    __table_args__ = (
+        db.Index('ix_onu_anomaly_onu', 'onu_id', 'resolved_at'),
+    )
+
+
 class GenieacsDeviceMap(db.Model):
     """Maps NMS ONU ↔ GenieACS TR-069 device.
     Match methods: 'serial' (exact SN), 'mac' (MAC PON ±1), 'manual' (UI pin)."""

@@ -826,6 +826,11 @@ def _check_onus_for_tenant(force_send=False):
         check_security(now, notifications_to_create, alerts_to_send)
     except Exception as e:
         logger.warning(f"[ALERT] mikrotik security check failed: {e}")
+    try:
+        from rx_anomaly import check_rx_anomalies
+        check_rx_anomalies(now, notifications_to_create, alerts_to_send)
+    except Exception as e:
+        logger.warning(f"[ALERT] rx anomaly check failed: {e}")
 
     # ─── Check unregistered ONUs via Telnet (show pon onu uncfg — ZTE CLI only) ───
     for olt in olts:

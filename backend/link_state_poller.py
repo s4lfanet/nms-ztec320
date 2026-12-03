@@ -471,6 +471,23 @@ def _rx_maintenance_async(app):
     threading.Thread(target=run, daemon=True, name='rx-maint').start()
 
 
+_anomaly_lock = threading.Lock()
+
+
+def _rx_anomaly_async(app):
+    """Deteksi anomali RX ONU tiap 15 menit di thread sendiri (bukan jalur sync, tidak menahan poller)."""
+    if not _anomaly_lock.acquire(blocking=False):
+        return
+
+    def run():
+        try:
+            import rx_anomaly
+            rx_anomaly.run_cycle(app)
+        finally:
+            _anomaly_lock.release()
+    threading.Thread(target=run, daemon=True, name='rx-anomaly').start()
+
+
 def run_link_poller(app):
     """Daemon loop — started from run_server.py alongside the alert monitor."""
     with app.app_context():
@@ -485,6 +502,7 @@ def run_link_poller(app):
             logger.warning('vps routes re-apply failed: %s', e)
         last_prune = 0.0
         last_rx_maint = 0.0
+        last_rx_anomaly = 0.0
         last_acs_sync = time.time() - 25 * 60  # sinkron ACS pertama ±5 menit setelah start
         while True:
             interval = _cfg_int('link_check_interval', 45, 15, 600)
@@ -494,6 +512,9 @@ def run_link_poller(app):
                 if time.time() - last_rx_maint > 3600:
                     last_rx_maint = time.time()
                     _rx_maintenance_async(app)
+                if time.time() - last_rx_anomaly > 15 * 60:
+                    last_rx_anomaly = time.time()
+                    _rx_anomaly_async(app)
                 if _poll_lock.acquire(blocking=False):
                     try:
                         devs = MikrotikDevice.query.filter_by(enabled=True).all()

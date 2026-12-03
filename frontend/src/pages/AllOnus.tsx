@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, type ONUData, type AllOnusData, type TechnicianData, type RxColorRange, type MacMatchResult } from '../lib/api';
+import { api, type ONUData, type RxAnomaly, type AllOnusData, type TechnicianData, type RxColorRange, type MacMatchResult } from '../lib/api';
 import { collectOdpPortOptions } from '../lib/ftthTree';
 import { cn, formatSn } from '../lib/utils';
 import { toast } from '../components/Toast';
@@ -335,6 +335,12 @@ export function AllOnus() {
               tone: 'idle' as const,
               title: `${signal_stats.los_na_pct ?? signal_stats.na_pct}%`,
             },
+            {
+              key: 'anomaly', label: t('allOnus.anomaly'),
+              count: signal_stats.anomaly ?? 0,
+              tone: 'warn' as const,
+              title: t('allOnus.anomalyHint'),
+            },
           ]}
         />
       </div>
@@ -459,6 +465,7 @@ export function AllOnus() {
                   </td>
                   <td className="px-3 py-3">
                     <PowerBadge value={onu.status === 'online' ? onu.onu_rx_power : null} ranges={rxColorRanges} />
+                    {onu.status === 'online' && onu.rx_anomaly && <AnomalyDelta a={onu.rx_anomaly} />}
                   </td>
                   <td className="px-3 py-3">
                     <code className="text-sm font-mono text-tx2">{formatSn(onu.serial_number)}</code>
@@ -563,6 +570,7 @@ export function AllOnus() {
                     {onu.status === 'online' && onu.onu_rx_power !== null ? (
                       <span className={cn('font-mono font-medium', getRxColorClass(onu.onu_rx_power, rxColorRanges))}>{onu.onu_rx_power.toFixed(2)} dBm</span>
                     ) : <span className="text-tx3">N/A</span>}
+                    {onu.status === 'online' && onu.rx_anomaly && <AnomalyDelta a={onu.rx_anomaly} />}
                   </div>
                   <div>
                     <span className="text-tx3">{t('allOnus.colSn')}:</span>{' '}
@@ -818,6 +826,17 @@ function PowerBadge({ value, ranges }: { value: number | null; ranges: RxColorRa
     <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sm font-mono font-medium', colorClass)}>
       {value.toFixed(2)} dBm
     </span>
+  );
+}
+
+/** Penurunan RX dibanding kebiasaan ONU itu sendiri (median 7 hari). */
+function AnomalyDelta({ a }: { a: RxAnomaly }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-1 text-[11px] font-mono font-medium text-warning"
+      title={t('allOnus.anomalyTitle', { base: a.baseline.toFixed(1), now: a.current.toFixed(1) })}>
+      ▼ {a.delta.toFixed(1)} dB
+    </div>
   );
 }
 

@@ -22,6 +22,7 @@ JOBS = {
     'auto-sync': ('Sinkron OLT (cron 5 menit)', 20 * 60, 'olt_sync'),
     'link-poller': ('Poller MikroTik/PPPoE', 15 * 60, 'mikrotik'),
     'snmp-poller': ('Poller perangkat SNMP', 30 * 60, 'snmp'),
+    'rx-anomaly': ('Deteksi anomali RX ONU (tiap 15 menit)', 60 * 60, 'olt'),
     'traffic-poller': ('Poller trafik (cron 5 menit)', 45 * 60, 'olt'),
     'db-backup': ('Backup database (cron per jam)', 4 * 3600, None),
     'auto-backup': ('Backup konfigurasi OLT (cron per jam)', 4 * 3600, 'olt_backup'),

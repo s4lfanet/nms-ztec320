@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '../lib/api';
+import { api, type RxAnomaly } from '../lib/api';
 import { cn, formatDate } from '../lib/utils';
 import { toast } from '../components/Toast';
 import { confirm } from '../components/ConfirmDialog';
@@ -18,7 +18,7 @@ import { useHasPerm } from '../hooks/useHasPerm';
 import { useTranslation } from 'react-i18next';
 import { LossBudget } from '../components/ftth/LossBudget';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
-import { Card, EmptyState, Modal, Button, ActionMenu } from '../components/ui';
+import { Card, EmptyState, Modal, Button, ActionMenu, Notice, Sparkline } from '../components/ui';
 
 interface ModalState { type: string; data?: Record<string, unknown>; }
 
@@ -745,6 +745,7 @@ export function ViewOnu() {
           <div className="p-3 rounded-lg bg-glass text-center"><div className="text-xs text-tx3 mb-1">{t('vo.distance')}</div><div className="text-lg font-bold font-mono">{String(ld.distance_m || onu.distance || '-')}</div><div className="text-xs text-tx3">m</div></div>
           <div className="p-3 rounded-lg bg-glass text-center"><div className="text-xs text-tx3 mb-1">{t('vo.onlineDuration')}</div><div className="text-lg font-bold">{onlineDuration || String(ld.online_duration || '-')}</div></div>
         </div>
+        {isOnline && onu.rx_anomaly && <RxAnomalyNotice onuId={onuId} a={onu.rx_anomaly} />}
         <RxHistoryChart onuId={onuId} />
       </Card>
 
@@ -1972,6 +1973,28 @@ function LocationEditModal({ latitude, longitude, onSave, onClose, loading, mapL
         </Button>
       </div>
     </Modal>
+  );
+}
+
+/* ─── Anomali RX: turun dari kebiasaan ONU ini + sparkline 7 hari ─── */
+function RxAnomalyNotice({ onuId, a }: { onuId: number; a: RxAnomaly }) {
+  const { t } = useTranslation();
+  const { data } = useQuery({
+    queryKey: ['onu-rx-history', onuId, '7d'],
+    queryFn: () => api.onuRxHistory(onuId, '7d'),
+    enabled: !!onuId,
+    staleTime: 60_000,
+  });
+  const values = (data?.points || [])
+    .map(p => (a.metric === 'onu_rx' ? p.onu_rx_avg ?? p.onu_rx : p.rx_avg ?? p.rx))
+    .filter((v): v is number => typeof v === 'number');
+  return (
+    <Notice tone="warn" className="mt-4" title={t('viewOnu.rxAnomalyTitle', { delta: a.delta.toFixed(1) })}>
+      <p>{t('viewOnu.rxAnomalyBody', { now: a.current.toFixed(1), base: a.baseline.toFixed(1) })}</p>
+      {values.length > 1 && (
+        <Sparkline values={values} height={36} tone="warning" className="mt-2 w-full max-w-sm" label={t('viewOnu.rxAnomalySpark')} />
+      )}
+    </Notice>
   );
 }
 

@@ -811,8 +811,19 @@ export interface DashboardData {
   } | null;
 }
 
+/** Anomali RX: sinyal turun tajam dibanding kebiasaan ONU itu sendiri (backend rx_anomaly.py). */
+export interface RxAnomaly {
+  baseline: number;
+  current: number;
+  /** baseline − current; positif = turun */
+  delta: number;
+  metric: 'onu_rx' | 'rx';
+  detected_at: string | null;
+}
+
 export interface ONUData {
   id: number;
+  rx_anomaly?: RxAnomaly | null;
   olt_id: number;
   olt_name: string;
   olt_vendor: string;
@@ -858,6 +869,8 @@ export interface SignalStats {
   /** jumlah unik LOS atau tanpa RX (kartu "LOS / N/A"); server lama tidak mengirim */
   los_na?: number;
   los_na_pct?: number;
+  /** jumlah ONU dengan anomali RX terbuka */
+  anomaly?: number;
   online: number;
   offline: number;
   dyinggasp: number;

@@ -104,6 +104,7 @@ def api_onu_detail(onu_id):
         return jsonify({'success': False, 'message': 'ONU not found'}), 404
     olt_map = {o.id: o.name for o in OLT.query.all()}
     olt_vendor_map = {o.id: (o.vendor or '').lower() for o in OLT.query.all()}
+    from rx_anomaly import open_map as _anomaly_map
     return jsonify({
         'onu': {
             'id': onu.id, 'olt_id': onu.olt_id, 'olt_name': olt_map.get(onu.olt_id, ''),
@@ -123,6 +124,7 @@ def api_onu_detail(onu_id):
             'last_online': utc_iso(onu.last_online),
             'last_offline': utc_iso(onu.last_offline),
             'wifi_config': (onu.wifi_config or '') if _can_see_secrets() else _mask_json_text(onu.wifi_config or ''),
+            'rx_anomaly': _anomaly_map([onu.id]).get(onu.id),
         },
         'live_detail': None,
         'history': [],

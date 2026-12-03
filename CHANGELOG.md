@@ -29,6 +29,15 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Deteksi anomali RX ONU (turun dari kebiasaan sendiri)
+- ONU yang RX-nya turun tajam dibanding **median 7 harinya sendiri** kini ditandai, walau masih di atas batas tetap. Anomali = rata-rata 3 sampel terakhir turun > max(3 dB, 3×MAD) dari median, ONU online, dan data cukup (≥ 50 sampel, ≥ 24 jam berbeda). Pulih bila selisih ≤ ½ ambang atau ONU tak lagi online.
+- Baseline memakai sampel mentah 48 jam terakhir (dikelompokkan per jam) + agregat `onu_rx_hourly` (lebih lama), karena sampel mentah hanya disimpan 48 jam. Metrik: RX ONU, jatuh ke RX OLT bila datanya kurang.
+- Dihitung job terpisah tiap 15 menit (tidak di jalur sync), hasil di tabel baru `onu_anomaly`. Alert `rx_anomaly` (Telegram/WA/lonceng) lewat siklus alert yang ada, cooldown 6 jam per ONU. Job punya detak `rx-anomaly` di Status Job.
+- UI: chip **Turun sinyal** di Semua ONU, selisih `▼ x dB` di sel RX, dan banner + sparkline 7 hari di Detail ONU.
+- Diuji pada data produksi (baca-saja): 756 ONU punya data cukup, 1 terdeteksi; perhitungan ±2 detik.
+- Pengaturan (SystemConfig): `rx_anomaly_enabled`, `rx_anomaly_min_db`, `rx_anomaly_mad_mult`, `rx_anomaly_cooldown_hours`, `rx_anomaly_baseline_days`. Tes: `tests/test_rx_anomaly.py`.
+- Tidak diubah: jalur sync/SNMP, alert `rx_power_low` dan `rx_power_drop` yang sudah ada.
+
 ### 2026-11-30 — Fix: topbar HP sesak
 - Di HP (< 640 px) tombol ✨ tidak lagi di topbar (pindah ke footer menu samping), dan nama merek baru tampil di layar ≥ 480 px; ikon notifikasi tidak lagi berdesakan dengan judul.
 

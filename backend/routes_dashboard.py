@@ -16,7 +16,7 @@ from models import (
     WanIpProfile, OLTPort, AVAILABLE_PERMISSIONS, Notification, AlertRule,
     AlertHistory, BotConfig, FTTHOTB, FTTHODC, FTTHODP, FTTHODPPort,
     FTTHPonPort, FTTHFiberPath, SystemConfig, ActionLog, MetricHistory,
-    TrafficLog, TrafficLogHourly, OLTConfigBackup,
+    TrafficLog, TrafficLogHourly, OLTConfigBackup, OnuAnomaly,
 )
 from extensions import logger
 import olt_images
@@ -153,6 +153,9 @@ def _apply_signal_filter(query, signal):
         return query.filter(ONU.onu_rx_power.is_(None))
     if signal == 'los_na':
         return query.filter(or_(ONU.status == 'los', ONU.onu_rx_power.is_(None)))
+    if signal == 'anomaly':   # sinyal turun dari kebiasaan ONU itu sendiri (rx_anomaly.py)
+        return query.filter(ONU.id.in_(
+            db.session.query(OnuAnomaly.onu_id).filter(OnuAnomaly.resolved_at.is_(None))))
     rx_ranges = _get_rx_ranges()
     sorted_r = sorted(rx_ranges, key=lambda r: r['min'], reverse=True)
     conds = [and_(ONU.onu_rx_power >= r['min'], ONU.onu_rx_power < r['max'])
@@ -321,6 +324,8 @@ def api_all_onus():
     los_na_count = sum(1 for r in stats_rows if r[2] == 'los' or r[1] is None)
     signal_stats['los_na'] = los_na_count
     signal_stats['los_na_pct'] = round(los_na_count / stats_total * 100, 1)
+    signal_stats['anomaly'] = query.filter(ONU.id.in_(
+        db.session.query(OnuAnomaly.onu_id).filter(OnuAnomaly.resolved_at.is_(None)))).count()
     signal_stats['online'] = online_count
     signal_stats['offline'] = offline_count
     signal_stats['dyinggasp'] = dyinggasp_count
@@ -328,6 +333,8 @@ def api_all_onus():
 
     # Paginated results
     paginated = query.limit(page_size).offset((page - 1) * page_size).all()
+    from rx_anomaly import open_map as _anomaly_map
+    anomalies = _anomaly_map([o.id for o in paginated])
 
     olts = OLT.query.all()
     olt_list = [{'id': o.id, 'name': o.name} for o in olts]
@@ -445,6 +452,7 @@ def api_all_onus():
         'last_seen': utc_iso(o.last_seen),
         'last_online': utc_iso(o.last_online),
         'last_offline': utc_iso(o.last_offline),
+        'rx_anomaly': anomalies.get(o.id),
     } for o in paginated]
     return jsonify({
         'onus': onu_list, 'signal_stats': signal_stats,
