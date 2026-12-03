@@ -1402,6 +1402,22 @@ class OnuAnomaly(db.Model):
     )
 
 
+class SnmpTrapLog(db.Model):
+    """Trap SNMP yang diterima dari OLT (trap_receiver.py). Retensi `trap_keep_days` + maks 20000 baris."""
+    __tablename__ = 'snmp_trap_log'
+    id = db.Column(db.Integer, primary_key=True)
+    received_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+                            nullable=False, index=True)
+    source_ip = db.Column(db.String(45), nullable=False)
+    olt_id = db.Column(db.Integer, db.ForeignKey('olts.id'), nullable=True)
+    version = db.Column(db.String(4))
+    trap_oid = db.Column(db.String(200))
+    event = db.Column(db.String(30), default='unknown')    # cold_start, link_down, ... | unknown
+    label = db.Column(db.String(120), default='')
+    resync = db.Column(db.Boolean, default=False)          # memicu sinkron ringan OLT
+    varbinds = db.Column(db.Text)                          # JSON [[oid, nilai], ...]
+
+
 class GenieacsDeviceMap(db.Model):
     """Maps NMS ONU ↔ GenieACS TR-069 device.
     Match methods: 'serial' (exact SN), 'mac' (MAC PON ±1), 'manual' (UI pin)."""

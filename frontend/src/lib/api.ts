@@ -349,6 +349,8 @@ export const api = {
   snmpMaintenanceDelete: (id: number) => request<{ success: boolean }>(`/api/snmp/maintenance/${id}`, { method: 'DELETE' }),
   systemHealth: () => request<SystemHealth>('/api/system/health'),
   systemServerThresholds: (body: Record<string, number>) => request<{ success: boolean; thresholds: Record<string, number> }>('/api/system/server-thresholds', { method: 'PUT', body: JSON.stringify(body) }),
+  trapStatus: () => request<TrapStatus>('/api/traps/status'),
+  trapSettings: (body: Record<string, string | number>) => request<{ success: boolean }>('/api/traps/settings', { method: 'PUT', body: JSON.stringify(body) }),
   systemBackupAuto: (enabled: boolean) => request<{ success: boolean; auto_enabled: boolean }>('/api/system/backup-auto', { method: 'PUT', body: JSON.stringify({ enabled }) }),
   systemBackupDb: () => request<{ success: boolean; filename: string; size_bytes: number; remote_uploaded: boolean; remote_error: string }>('/api/system/backup-db', { method: 'POST' }),
   systemRestoreFromBackup: (filename: string) =>
@@ -1558,6 +1560,19 @@ export interface ServerHealth {
   };
   metrics?: Record<'cpu' | 'mem' | 'disk' | 'load', ServerMetric>;
   thresholds?: Record<string, number>;
+}
+
+export interface TrapLogRow {
+  id: number; at: string | null; source_ip: string; olt: string | null; version: string; trap_oid: string;
+  event: string; label: string; resync: boolean; varbinds: [string, string][];
+}
+export interface TrapStatus {
+  success: boolean;
+  status: { bound: number | null; received: number; stored: number; dropped_unknown: number; dropped_rate: number;
+    dropped_community: number; dropped_invalid: number; resyncs: number; last_at: number | null; unknown_sources: string[]; error: string | null };
+  settings: { trap_enabled: number; trap_port: number; trap_resync_seconds: number; trap_rate_limit: number; trap_keep_days: number;
+    trap_allowed_sources: string; has_community: boolean };
+  log: TrapLogRow[];
 }
 
 export interface SystemHealth {

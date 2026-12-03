@@ -3117,6 +3117,33 @@
       "out_err": "Error keluar"
     }
   },
+  "trapRx": {
+    "title": "Penerima trap SNMP",
+    "hint": "Menerima trap SNMP dari OLT. Tiap trap dari OLT terdaftar memicu sinkron ringan OLT itu (maks sekali per jeda di bawah), sehingga status ONU diperbarui lebih cepat dari siklus 5 menit. Sinkron 5 menit tetap jalan sebagai cadangan.",
+    "limit": "Isi trap enterprise ZTE (LOS/DyingGasp) belum didekode karena formatnya belum terverifikasi dari OLT nyata; trap tercatat apa adanya di bawah. OLT harus diatur mengirim trap ke IP server NMS pada port ini; port di bawah 1024 butuh pengalihan port di server.",
+    "enable": "Aktifkan penerima trap",
+    "listening": "Mendengarkan",
+    "off": "Nonaktif",
+    "error": "Gagal membuka port",
+    "port": "Port UDP",
+    "resync": "Jeda sinkron (dtk)",
+    "rate": "Batas trap/dtk per sumber",
+    "keep": "Simpan log (hari)",
+    "sources": "Sumber tambahan yang diizinkan",
+    "sourcesHint": "IP OLT yang terdaftar otomatis diizinkan. Tambahkan IP/CIDR lain (pisah koma) bila OLT mengirim dari alamat berbeda. Trap dari sumber lain dibuang. Batasi juga port UDP ini di firewall hanya untuk IP OLT.",
+    "community": "Community trap (opsional)",
+    "communitySet": "Sudah diatur — isi untuk mengganti",
+    "communityNone": "Kosong = tidak diperiksa",
+    "save": "Simpan",
+    "saved": "Pengaturan trap disimpan",
+    "received": "Diterima",
+    "stored": "Tercatat",
+    "resyncs": "Sinkron dipicu",
+    "dropped": "Dibuang",
+    "unknown": "Sumber tak dikenal terbaru",
+    "empty": "Belum ada trap diterima.",
+    "syncTriggered": "sinkron dipicu"
+  },
   "syshealth": {
     "server": "Server NMS",
     "serverHint": "CPU, RAM, disk, dan beban server yang menjalankan NMS. Bila melewati ambang beberapa pemeriksaan berturut-turut, alert dikirim.",

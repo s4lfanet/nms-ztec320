@@ -10,6 +10,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card } from '../components/ui';
 import { refreshAfterServerUpdate, uiIsStale, type RefreshPhase } from '../lib/swUpdate';
 import { SystemHealth } from '../components/SystemHealth';
+import { TrapReceiver } from '../components/TrapReceiver';
 import { confirm as confirmDialog } from '../components/ConfirmDialog';
 
 interface UpdateCheckResult {
@@ -231,6 +232,7 @@ export function SystemUpdate() {
       )}
 
       <SystemHealth />
+      <TrapReceiver />
 
       {/* Info card */}
       <Card className="border-accent/20 bg-accent/5">

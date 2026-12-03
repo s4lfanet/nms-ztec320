@@ -3117,6 +3117,33 @@
       "out_err": "Errors out"
     }
   },
+  "trapRx": {
+    "title": "SNMP trap receiver",
+    "hint": "Receives SNMP traps from OLTs. Each trap from a registered OLT triggers a light sync of that OLT (at most once per the interval below), so ONU status updates faster than the 5-minute cycle. The 5-minute sync keeps running as a fallback.",
+    "limit": "ZTE enterprise trap contents (LOS/DyingGasp) are not decoded yet because their format is not verified on a real OLT; traps are logged as received below. The OLT must be set to send traps to the NMS server IP on this port; ports below 1024 need port redirection on the server.",
+    "enable": "Enable trap receiver",
+    "listening": "Listening",
+    "off": "Off",
+    "error": "Cannot open port",
+    "port": "UDP port",
+    "resync": "Sync interval (s)",
+    "rate": "Traps/s limit per source",
+    "keep": "Keep log (days)",
+    "sources": "Extra allowed sources",
+    "sourcesHint": "Registered OLT IPs are allowed automatically. Add other IPs/CIDRs (comma separated) if an OLT sends from another address. Traps from other sources are dropped. Also restrict this UDP port in the firewall to the OLT IPs.",
+    "community": "Trap community (optional)",
+    "communitySet": "Already set — type to replace",
+    "communityNone": "Empty = not checked",
+    "save": "Save",
+    "saved": "Trap settings saved",
+    "received": "Received",
+    "stored": "Logged",
+    "resyncs": "Syncs triggered",
+    "dropped": "Dropped",
+    "unknown": "Latest unknown sources",
+    "empty": "No traps received yet.",
+    "syncTriggered": "sync triggered"
+  },
   "syshealth": {
     "server": "NMS server",
     "serverHint": "CPU, RAM, disk and load of the server running NMS. An alert is sent when a threshold is exceeded on several consecutive checks.",
