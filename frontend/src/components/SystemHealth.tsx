@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, DatabaseBackup, Download, RotateCcw, TriangleAlert, Upload } from 'lucide-react';
+import { Activity, DatabaseBackup, Download, RotateCcw, Server, TriangleAlert, Upload } from 'lucide-react';
 import { Badge, Button, Card, Modal } from './ui';
 import { toast } from './Toast';
-import { api } from '../lib/api';
+import { api, type ServerHealth, type ServerMetric } from '../lib/api';
 
 function age(sec: number | null | undefined, t: (k: string) => string) {
   if (sec == null) return '—';
@@ -50,6 +50,98 @@ function RestoreDialog({ target, onClose }: { target: Target | null; onClose: ()
   );
 }
 
+const LEVEL_BAR: Record<string, string> = { ok: 'bg-success', warn: 'bg-warning', crit: 'bg-danger' };
+const LEVEL_TXT: Record<string, string> = { ok: 'text-success', warn: 'text-warning', crit: 'text-danger' };
+const METRIC_KEYS = ['cpu', 'mem', 'disk', 'load'] as const;
+
+function Meter({ label, m, detail }: { label: string; m: ServerMetric; detail?: string }) {
+  const { t } = useTranslation();
+  const isPct = m.unit === '%';
+  const pct = m.value == null ? 0 : isPct ? Math.min(100, m.value) : Math.min(100, (m.value / m.crit) * 100);
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="text-tx2">{label}</span>
+        <span className={`font-mono font-semibold ${m.level ? LEVEL_TXT[m.level] : 'text-tx3'}`}>
+          {m.value == null ? t('syshealth.unread') : isPct ? `${m.value.toFixed(0)}%` : `${m.value.toFixed(2)}×`}
+        </span>
+      </div>
+      <div className="h-2 mt-1 rounded-full bg-glass overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+        <div className={`h-full rounded-full transition-all ${m.level ? LEVEL_BAR[m.level] : 'bg-brd'}`} style={{ width: `${Math.max(pct, 2)}%` }} />
+      </div>
+      <div className="text-[11px] text-tx3 mt-1 truncate">
+        {detail ? `${detail} · ` : ''}{t('syshealth.warnAt')} {m.warn}{isPct ? '%' : '×'} · {t('syshealth.critAt')} {m.crit}{isPct ? '%' : '×'}
+      </div>
+    </div>
+  );
+}
+
+/** Kesehatan server NMS (CPU/RAM/disk/load) + ambang peringatan yang bisa diatur. */
+function ServerCard({ server }: { server: ServerHealth }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [edit, setEdit] = useState(false);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const save = useMutation({
+    mutationFn: () => api.systemServerThresholds(Object.fromEntries(Object.entries(form).map(([k, v]) => [k, Number(v)]))),
+    onSuccess: () => { toast.success(t('syshealth.thSaved')); setEdit(false); qc.invalidateQueries({ queryKey: ['system-health'] }); },
+    onError: (e) => toast.error((e as Error).message),
+  });
+  if (server.error || !server.metrics || !server.snapshot) {
+    return <Card title={t('syshealth.server')} icon={<Server size={16} />}><p className="text-sm text-danger">{server.error || t('syshealth.unread')}</p></Card>;
+  }
+  const { metrics: mt, snapshot: sn, thresholds: th = {} } = server;
+  const gb = (b: number) => `${(b / 1073741824).toFixed(1)} GB`;
+  const open = () => { setForm(Object.fromEntries(Object.entries(th).map(([k, v]) => [k, String(v)]))); setEdit(true); };
+  const worst = METRIC_KEYS.map(k => mt[k].level).includes('crit') ? 'crit' : METRIC_KEYS.map(k => mt[k].level).includes('warn') ? 'warn' : 'ok';
+  const field = (k: string, label: string, step = 1) => (
+    <label key={k} className="block min-w-0">
+      <span className="label-sm">{label}</span>
+      <input className="input-field" type="number" inputMode="decimal" step={step} value={form[k] ?? ''} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
+    </label>
+  );
+  return (
+    <Card title={t('syshealth.server')} icon={<Server size={16} />}
+      action={<Badge variant={worst === 'ok' ? 'success' : worst === 'warn' ? 'warning' : 'danger'}>{t(`syshealth.lv_${worst}`)}</Badge>}>
+      <p className="text-xs text-tx3 mb-3">{t('syshealth.serverHint')}</p>
+      {!sn.psutil && <p className="text-xs text-warning mb-3">{t('syshealth.noPsutil')}</p>}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+        <Meter label="CPU" m={mt.cpu} detail={`${sn.cpus} ${t('syshealth.cores')}`} />
+        <Meter label="RAM" m={mt.mem} detail={sn.mem ? `${gb(sn.mem.used)} / ${gb(sn.mem.total)}` : undefined} />
+        <Meter label={t('syshealth.disk')} m={mt.disk} detail={mt.disk.path ?? undefined} />
+        <Meter label={t('syshealth.load')} m={mt.load} detail={sn.load ? `${sn.load.l1} / ${sn.load.l5} / ${sn.load.l15}` : undefined} />
+      </div>
+      {sn.disks.length > 1 && (
+        <div className="mt-3 text-xs text-tx3 flex flex-wrap gap-x-4 gap-y-1">
+          {sn.disks.map(d => <span key={d.path} className="font-mono">{d.path}: {d.pct ?? '—'}% ({gb(d.free)} {t('syshealth.free')})</span>)}
+        </div>
+      )}
+      {!edit ? (
+        <div className="mt-3"><Button variant="secondary" onClick={open}>{t('syshealth.thEdit')}</Button></div>
+      ) : (
+        <div className="mt-4 pt-4 border-t border-brd space-y-3">
+          <p className="text-xs text-tx3">{t('syshealth.thHint')}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {field('srv_cpu_warn', `CPU ${t('syshealth.warnShort')} %`)}{field('srv_cpu_crit', `CPU ${t('syshealth.critShort')} %`)}
+            {field('srv_mem_warn', `RAM ${t('syshealth.warnShort')} %`)}{field('srv_mem_crit', `RAM ${t('syshealth.critShort')} %`)}
+            {field('srv_disk_warn', `${t('syshealth.disk')} ${t('syshealth.warnShort')} %`)}{field('srv_disk_crit', `${t('syshealth.disk')} ${t('syshealth.critShort')} %`)}
+            {field('srv_load_warn', `${t('syshealth.load')} ${t('syshealth.warnShort')} ×`, 0.1)}{field('srv_load_crit', `${t('syshealth.load')} ${t('syshealth.critShort')} ×`, 0.1)}
+            {field('srv_cycles', t('syshealth.cycles'))}
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.srv_alert_enabled === '1'} onChange={e => setForm(f => ({ ...f, srv_alert_enabled: e.target.checked ? '1' : '0' }))} />
+            {t('syshealth.alertOn')}
+          </label>
+          <div className="flex gap-2 justify-end">
+            <Button variant="secondary" onClick={() => setEdit(false)} disabled={save.isPending}>{t('common.cancel')}</Button>
+            <Button variant="primary" onClick={() => save.mutate()} loading={save.isPending}>{t('syshealth.thSave')}</Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /** Status job latar belakang + backup (DB, salinan luar server, konfigurasi OLT). Hanya super admin. */
 export function SystemHealth() {
   const { t } = useTranslation();
@@ -78,6 +170,7 @@ export function SystemHealth() {
   const remote = b.remote;
   return (
     <>
+      {data.server && <ServerCard server={data.server} />}
       <Card title={t('syshealth.jobs')} icon={<Activity size={16} />}>
         <p className="text-xs text-tx3 mb-3">{t('syshealth.jobsHint')}</p>
         <div className="divide-y divide-brd">

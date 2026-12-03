@@ -831,6 +831,11 @@ def _check_onus_for_tenant(force_send=False):
         check_rx_anomalies(now, notifications_to_create, alerts_to_send)
     except Exception as e:
         logger.warning(f"[ALERT] rx anomaly check failed: {e}")
+    try:
+        from server_health import check_server_health
+        check_server_health(now, notifications_to_create, alerts_to_send)
+    except Exception as e:
+        logger.warning(f"[ALERT] server health check failed: {e}")
 
     # ─── Check unregistered ONUs via Telnet (show pon onu uncfg — ZTE CLI only) ───
     for olt in olts:
