@@ -34,6 +34,7 @@ rq>=1.16
 
 # === Monitoring ===
 prometheus-client>=0.20.0
+psutil>=5.9      # kesehatan server NMS (CPU/RAM/disk/load); ada cadangan /proc bila belum terpasang
 
 # === Testing ===
 pytest>=8.0

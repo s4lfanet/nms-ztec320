@@ -348,6 +348,7 @@ export const api = {
     request<{ success: boolean; item: SnmpMaintenance }>('/api/snmp/maintenance', { method: 'POST', body: JSON.stringify(data) }),
   snmpMaintenanceDelete: (id: number) => request<{ success: boolean }>(`/api/snmp/maintenance/${id}`, { method: 'DELETE' }),
   systemHealth: () => request<SystemHealth>('/api/system/health'),
+  systemServerThresholds: (body: Record<string, number>) => request<{ success: boolean; thresholds: Record<string, number> }>('/api/system/server-thresholds', { method: 'PUT', body: JSON.stringify(body) }),
   systemBackupAuto: (enabled: boolean) => request<{ success: boolean; auto_enabled: boolean }>('/api/system/backup-auto', { method: 'PUT', body: JSON.stringify({ enabled }) }),
   systemBackupDb: () => request<{ success: boolean; filename: string; size_bytes: number; remote_uploaded: boolean; remote_error: string }>('/api/system/backup-db', { method: 'POST' }),
   systemRestoreFromBackup: (filename: string) =>
@@ -1532,8 +1533,23 @@ export interface SnmpPortMac {
 }
 
 
+export type ServerLevel = 'ok' | 'warn' | 'crit' | null;
+export interface ServerMetric { value: number | null; unit: string; level: ServerLevel; warn: number; crit: number; path?: string | null }
+export interface ServerHealth {
+  error?: string;
+  snapshot?: {
+    psutil: boolean; cpus: number; cpu_pct: number | null; swap_pct: number | null; uptime_seconds: number | null;
+    mem: { total: number; used: number; pct: number } | null;
+    load: { l1: number; l5: number; l15: number; per_core: number } | null;
+    disks: { path: string; total: number; used: number; free: number; pct: number | null }[];
+  };
+  metrics?: Record<'cpu' | 'mem' | 'disk' | 'load', ServerMetric>;
+  thresholds?: Record<string, number>;
+}
+
 export interface SystemHealth {
   success: boolean;
+  server?: ServerHealth;
   jobs: { name: string; title: string; age_seconds: number | null; limit_seconds: number; ok: boolean }[];
   backup: {
     auto_enabled: boolean;

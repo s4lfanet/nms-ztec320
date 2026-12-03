@@ -562,8 +562,26 @@ def backup_database():
 @super_admin_required
 def system_health():
     """Status job latar belakang + backup (DB, salinan luar, konfigurasi OLT)."""
-    import job_health, backup_health
-    return jsonify({'success': True, 'jobs': job_health.status(), 'backup': backup_health.status()})
+    import job_health, backup_health, server_health
+    try:
+        server = server_health.status()
+    except Exception as e:   # pembacaan server tidak boleh merusak kartu job/backup
+        server = {'error': str(e)}
+    return jsonify({'success': True, 'jobs': job_health.status(), 'backup': backup_health.status(),
+                    'server': server})
+
+
+@bp.route('/api/system/server-thresholds', methods=['PUT'])
+@super_admin_required
+def set_server_thresholds():
+    """Atur ambang peringatan/kritis CPU, RAM, disk, load server + alert (dijepit ke batas aman)."""
+    import server_health
+    data = request.get_json(silent=True) or {}
+    ok, msg, cfg = server_health.save_thresholds(data)
+    if not ok:
+        return jsonify({'success': False, 'message': msg}), 400
+    log_action('server_thresholds', 'system', target='server', detail=str({k: data[k] for k in data if k in cfg}))
+    return jsonify({'success': True, 'thresholds': cfg})
 
 
 @bp.route('/api/system/backup-auto', methods=['PUT'])

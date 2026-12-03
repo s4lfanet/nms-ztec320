@@ -29,6 +29,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Kesehatan server NMS (CPU, RAM, disk, beban)
+- Halaman Update Sistem punya kartu **Server NMS** di atas Status job: CPU, RAM, disk (partisi terpenuh), dan beban 5 menit per inti, dengan meter berwarna (normal/peringatan/kritis) dan ambang yang bisa diatur dari UI (peringatan < kritis, dijepit ke batas aman).
+- Alert `server_health` lewat siklus alert: CPU/beban harus melewati ambang beberapa pemeriksaan berturut-turut (bawaan 3, lonjakan sesaat diabaikan), RAM/disk 2 pemeriksaan; pesan pulih saat normal. Bisa dimatikan.
+- Memakai psutil; tanpa psutil memakai cadangan /proc dan shutil (CPU menjadi "tidak terbaca" dengan petunjuk di UI). `psutil>=5.9` ditambahkan ke requirements. API: `GET /api/system/health` (+ `server`), `PUT /api/system/server-thresholds` (super admin). Tes: `tests/test_server_health.py`.
+
 ### 2026-11-30 — Fix: topbar HP sesak
 - Di HP (< 640 px) tombol ✨ tidak lagi di topbar (pindah ke footer menu samping), dan nama merek baru tampil di layar ≥ 480 px; ikon notifikasi tidak lagi berdesakan dengan judul.
 
