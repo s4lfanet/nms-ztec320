@@ -29,6 +29,13 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Penerima SNMP trap dari OLT
+- Thread baru `trap-receiver` (UDP, bawaan port 1162, **nonaktif sampai diaktifkan** di Update Sistem → Penerima trap SNMP) menerima trap SNMPv1/v2c, memfilter sumber (IP OLT terdaftar + daftar tambahan), membatasi laju per sumber dan ukuran paket (8 KB), lalu mencatatnya ke tabel `snmp_trap_log` (OID, varbind, nama untuk trap standar: coldStart/warmStart/linkDown/linkUp/authenticationFailure).
+- Trap dari OLT terdaftar memicu **sinkron ringan OLT itu** (di-debounce 60 dtk), sehingga status ONU dan riwayat status diperbarui lewat jalur sync yang sudah terbukti, lebih cepat dari siklus 5 menit. Sinkron 5 menit tetap jalan sebagai cadangan.
+- **Belum dilakukan:** dekode trap enterprise ZTE LOS/DyingGasp untuk mengubah status ONU langsung dari isi trap — OID/format-nya belum terverifikasi dari OLT nyata, jadi tidak ditebak; trap tak dikenal dicatat apa adanya (isi `ENTERPRISE_TRAPS` di `trap_receiver.py` setelah ada trap nyata di log).
+- Pengecekan konfigurasi OLT (Des 2026): C320 tidak punya `snmp-server host`; C300 mengirim trap ke host lain (bukan server NMS). Fitur ini baru menerima trap setelah OLT diarahkan ke IP server NMS + port ini dan UDP dibuka di firewall.
+- API: `GET /api/traps/status`, `PUT /api/traps/settings` (izin `settings_ip_olts`; community opsional terenkripsi, tak pernah dikirim balik). Tes: `tests/test_trap_receiver.py` (paket BER nyata v1/v2c + UDP loopback).
+
 ### 2026-11-30 — Fix: topbar HP sesak
 - Di HP (< 640 px) tombol ✨ tidak lagi di topbar (pindah ke footer menu samping), dan nama merek baru tampil di layar ≥ 480 px; ikon notifikasi tidak lagi berdesakan dengan judul.
 

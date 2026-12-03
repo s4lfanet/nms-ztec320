@@ -772,3 +772,45 @@ def ws_token():
     sig = hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
     token = f"{payload}.{sig}"
     return jsonify({'token': token})
+
+
+# ─── Penerima SNMP trap (trap_receiver.py) ───────────────────────────────────
+
+@bp.route('/api/traps/status', methods=['GET'])
+@permission_required('settings_ip_olts')
+def traps_status():
+    """Status penerima trap + pengaturan + 50 trap terakhir. Community tidak pernah dikirim."""
+    import json as _json
+    import trap_receiver
+    from models import SnmpTrapLog, OLT
+    cfg = trap_receiver.get_settings()
+    names = {o.id: o.name for o in OLT.query.with_entities(OLT.id, OLT.name).all()}
+    rows = SnmpTrapLog.query.order_by(SnmpTrapLog.id.desc()).limit(50).all()
+    log = []
+    for r in rows:
+        try:
+            vb = _json.loads(r.varbinds or '[]')
+        except ValueError:
+            vb = []
+        log.append({'id': r.id, 'at': utc_iso(r.received_at), 'source_ip': r.source_ip,
+                    'olt': names.get(r.olt_id) if r.olt_id else None, 'version': r.version,
+                    'trap_oid': r.trap_oid, 'event': r.event, 'label': r.label, 'resync': bool(r.resync),
+                    'varbinds': vb})
+    return jsonify({'success': True, 'status': trap_receiver.status(), 'log': log,
+                    'settings': {**{k: cfg[k] for k in trap_receiver.DEFAULTS},
+                                 'trap_allowed_sources': cfg['trap_allowed_sources'],
+                                 'has_community': bool(cfg['trap_community'])},
+                    'limits': trap_receiver.LIMITS})
+
+
+@bp.route('/api/traps/settings', methods=['PUT'])
+@permission_required('settings_ip_olts')
+def traps_settings():
+    import trap_receiver
+    data = request.get_json(silent=True) or {}
+    ok, msg = trap_receiver.save_settings(data)
+    if not ok:
+        return jsonify({'success': False, 'message': msg}), 400
+    log_action('trap_settings', 'system', target='trap-receiver',
+               detail=str({k: ('***' if k == 'trap_community' else v) for k, v in data.items()}))
+    return jsonify({'success': True})

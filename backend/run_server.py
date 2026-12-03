@@ -155,6 +155,15 @@ def start_servers(flask_port: int = 5000, ws_port: int = 8765,
     flow_thread.start()
     logger.info("Flow collector thread started")
 
+    # Penerima SNMP trap dari OLT (idle sampai diaktifkan di Update Sistem → Penerima trap SNMP;
+    # baru membuka port UDP saat diaktifkan)
+    from trap_receiver import run_trap_receiver
+    trap_thread = threading.Thread(
+        target=run_trap_receiver, args=(flask_app,), daemon=True, name="trap-receiver"
+    )
+    trap_thread.start()
+    logger.info("SNMP trap receiver thread started")
+
     # AI agent: balas pertanyaan dari bot Telegram (idle sampai diaktifkan
     # di Pengaturan AI Agent + kanal Telegram dinyalakan)
     from ai_agent import start_telegram_poller
