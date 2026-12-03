@@ -299,11 +299,11 @@ def _maybe_resync(app, olt_id, cfg, now):
 
 def _is_duplicate_event(ip, trap, now):
     """Pengulangan alarm ZTE yang sama (eventId dalam metadata community) dalam EVENT_DEDUPE_SECONDS:
-    tidak dicatat ulang dan tidak memicu sinkron lagi. Trap tanpa eventId tidak pernah dianggap duplikat."""
+    tidak dicatat ulang dan tidak memicu sinkron lagi. Trap tanpa eventId tidak pernah dianggap duplikat. Kunci menyertakan OID trap: alarm muncul (.23) dan pulih (.24) memakai eventId sama."""
     eid = dict(trap['varbinds']).get('@eventId')
     if not eid:
         return False
-    key = (ip, eid)
+    key = (ip, eid, trap.get('trap_oid', ''))   # 'muncul' & 'pulih' berbagi eventId → bedakan lewat OID
     last = _seen_events.get(key)
     if last is not None and now - last < EVENT_DEDUPE_SECONDS:
         return True
