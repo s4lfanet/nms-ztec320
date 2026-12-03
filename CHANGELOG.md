@@ -29,6 +29,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Tema Aurora: teks panel notifikasi terbaca, kontras varian siang
+- **Perbaikan:** panel notifikasi/alarm di topbar tembus pandang dan teksnya tidak terbaca. Penyebab: topbar & sidebar Aurora memakai kaca (`--bg-surface: transparent`, teks terang lokal) dan panel di dalamnya mewarisinya. Kini panel notifikasi dan menu pengguna memakai kelas `au-popover` dengan latar solid dan palet sendiri (malam: navy; siang: putih bertulisan gelap).
+- Modal dan menu "solid" memakai latar yang benar-benar solid (sebelumnya `--bg-card` hanya 62% buram di Aurora). Topbar/sidebar/bilah bawah HP dibuat hampir solid agar teks halaman tidak tembus di belakangnya.
+- Varian siang: warna status (amber/merah/hijau) dan teks keterangan digelapkan (kontras ≥ 4,4:1 di panel terang; sebelumnya 1,4–2,5:1); chrome navy tetap memakai warna status cerah. Audit kontras otomatis di 18 halaman: malam 0 temuan, siang tersisa hanya artefak pengukuran.
+
 ### 2026-12-03 — Deteksi anomali RX ONU (turun dari kebiasaan sendiri)
 - ONU yang RX-nya turun tajam dibanding **median 7 harinya sendiri** kini ditandai, walau masih di atas batas tetap. Anomali = rata-rata 3 sampel terakhir turun > max(3 dB, 3×MAD) dari median, ONU online, dan data cukup (≥ 50 sampel, ≥ 24 jam berbeda). Pulih bila selisih ≤ ½ ambang atau ONU tak lagi online.
 - Baseline memakai sampel mentah 48 jam terakhir (dikelompokkan per jam) + agregat `onu_rx_hourly` (lebih lama), karena sampel mentah hanya disimpan 48 jam. Metrik: RX ONU, jatuh ke RX OLT bila datanya kurang.

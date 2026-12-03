@@ -46,10 +46,26 @@ html.aurora {
   --glass-edge: inset 0 1px 0 rgba(200, 215, 255, 0.14);
   --glass-shadow: 0 18px 40px -22px rgba(0, 6, 40, 0.85), 0 2px 8px rgba(0, 6, 40, 0.35);
   --glass-solid: rgba(12, 20, 62, 0.86);
-  --glass-chrome: rgba(10, 17, 56, 0.72);
+  --glass-chrome: rgba(10, 17, 56, 0.97);   /* topbar/sidebar/bottom nav menimpa konten yang di-scroll → hampir solid */
   --glass-modal: rgba(12, 20, 62, 0.88);
   --glass-field: rgba(255, 255, 255, 0.07);
   --glass-field-hover: rgba(255, 255, 255, 0.11);
+
+  /* warna status untuk teks/isian di atas panel: cerah di malam, digelapkan di siang */
+  --au-warn: #F59E0B;
+  --au-danger: #EF4444;
+  --au-success: #10B981;
+  --au-info: #7FA2FF;
+
+  /* permukaan solid yang menimpa konten (popover topbar, modal, menu) */
+  --au-solid: #101A54;
+  --au-pop-bg: #101A54;
+  --au-pop-border: rgba(160, 182, 255, 0.30);
+  --au-pop-1: #EEF2FF;
+  --au-pop-2: #BCC8F0;
+  --au-pop-3: #9AA8D8;
+  --au-pop-glass: rgba(255, 255, 255, 0.07);
+  --au-pop-glass-hover: rgba(255, 255, 255, 0.12);
 
   /* khusus Aurora */
   --au-panel: rgba(14, 24, 70, 0.46);
@@ -63,8 +79,18 @@ html.aurora {
 html.aurora.light {
   --color-accent: #3B6CF5;
   --color-accent-hover: #2F58D8;
-  --color-info: #3B6CF5;
+  --color-info: #2F58D8;
   --color-rx-blue: #3B6CF5;
+
+  /* status: nilai terang tema gelap (#F59E0B dst.) hanya ~1,4–2,5:1 di atas panel terang.
+     Nilai di bawah ≥ 4,4:1 di panel, kartu, dan ubin status. */
+  --au-warn: #8A4B00;
+  --au-danger: #B42318;
+  --au-success: #0A6B4B;
+  --au-info: #2F58D8;
+  --color-warning: var(--au-warn);
+  --color-danger: var(--au-danger);
+  --color-success: var(--au-success);
 
   --bg-primary: #5C74D6;
   --bg-surface: #F4F6FF;
@@ -77,8 +103,8 @@ html.aurora.light {
   --line-color: rgba(100, 120, 200, 0.22);
   --chart-grid: rgba(100, 120, 200, 0.30);
   --text-1: #161E4A;
-  --text-2: #3D4A7E;
-  --text-3: #5A6896;
+  --text-2: #2F3B72;
+  --text-3: #4B5887;
   --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 3.5px #3B6CF5;
 
   --glass-bg: rgba(255, 255, 255, 0.70);
@@ -89,12 +115,21 @@ html.aurora.light {
   --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --glass-shadow: 0 16px 36px -20px rgba(28, 44, 130, 0.45), 0 1px 4px rgba(28, 44, 130, 0.10);
   --glass-solid: rgba(255, 255, 255, 0.92);
-  --glass-chrome: rgba(14, 24, 84, 0.78);
+  --glass-chrome: rgba(14, 24, 84, 0.97);
   --glass-modal: rgba(255, 255, 255, 0.90);
   --glass-field: rgba(255, 255, 255, 0.70);
   --glass-field-hover: rgba(255, 255, 255, 0.92);
 
-  --au-panel: rgba(255, 255, 255, 0.42);
+  --au-solid: #FAFBFF;
+  --au-pop-bg: #FFFFFF;
+  --au-pop-border: rgba(110, 130, 205, 0.38);
+  --au-pop-1: #161E4A;
+  --au-pop-2: #2F3B72;
+  --au-pop-3: #4B5887;
+  --au-pop-glass: rgba(40, 60, 170, 0.07);
+  --au-pop-glass-hover: rgba(40, 60, 170, 0.12);
+
+  --au-panel: rgba(255, 255, 255, 0.58);
   --au-panel-border: rgba(255, 255, 255, 0.70);
   --au-stage-1: #2B45C8;
   --au-stage-2: #6F89E6;
@@ -158,6 +193,11 @@ html.aurora header.sticky {
   --color-glass: var(--bg-glass);
   --color-glass-hover: var(--bg-glass-hover);
   --color-surface: transparent;
+  /* chrome tetap navy gelap di siang & malam → status cerah (bukan versi gelap panel siang) */
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-success: #10B981;
+  --color-info: #7FA2FF;
   color: var(--text-1);
   background: var(--glass-chrome);
   background-image: linear-gradient(180deg, rgba(140, 170, 255, 0.10), rgba(140, 170, 255, 0) 40%);
@@ -231,6 +271,10 @@ html.aurora .sidebar-panel a[aria-current="page"]::before { display: none; }
     --text-3: #98A7DA;
     --color-tx3: #98A7DA;
     --color-brd: rgba(170, 190, 255, 0.18);
+    --color-warning: #F59E0B;
+    --color-danger: #EF4444;
+    --color-success: #10B981;
+    --color-info: #7FA2FF;
   }
 }
 
@@ -345,4 +389,57 @@ html.aurora .sidebar-panel .nav-ind { display: none; }
 /* HP (< 640px): tombol gaya pindah ke menu samping agar topbar tidak sesak */
 @media (max-width: 639px) {
   html.aurora header.sticky button.au-style-btn { display: none; }
+}
+
+
+/* ═══ Permukaan yang menimpa konten: SOLID, terbaca di malam & siang ═══
+   Akar masalah sebelumnya: topbar & sidebar Aurora memakai kaca dengan
+   `--bg-surface: transparent` dan teks terang LOKAL. Popover di dalam topbar
+   (panel notifikasi, menu pengguna) mewarisi nilai itu → latar tembus dan, di
+   varian siang, teks terang di atas panel putih.
+   `.au-popover` mengembalikan token ke palet popover (solid) untuk dirinya
+   dan seluruh isinya. Pasang pada setiap menu/panel yang dibuka dari topbar
+   atau sidebar. */
+html.aurora .au-popover {
+  --bg-surface: var(--au-pop-bg);
+  --color-surface: var(--au-pop-bg);
+  --text-1: var(--au-pop-1);
+  --text-2: var(--au-pop-2);
+  --text-3: var(--au-pop-3);
+  --color-tx1: var(--au-pop-1);
+  --color-tx2: var(--au-pop-2);
+  --color-tx3: var(--au-pop-3);
+  --border-color: var(--au-pop-border);
+  --color-brd: var(--au-pop-border);
+  --line-color: var(--au-pop-border);
+  --color-line: var(--au-pop-border);
+  --bg-glass: var(--au-pop-glass);
+  --bg-glass-hover: var(--au-pop-glass-hover);
+  --color-glass: var(--au-pop-glass);
+  --color-glass-hover: var(--au-pop-glass-hover);
+  --color-warning: var(--au-warn);
+  --color-danger: var(--au-danger);
+  --color-success: var(--au-success);
+  --color-info: var(--au-info);
+  color: var(--au-pop-1);
+  background: var(--au-pop-bg) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--au-pop-border);
+  box-shadow: 0 24px 48px -16px rgba(0, 6, 40, 0.65), 0 2px 8px rgba(0, 6, 40, 0.30);
+}
+
+/* glass.css memakai --bg-card (di Aurora hanya 62% buram) untuk modal & menu "solid" */
+html.aurora .surface-solid,
+html.aurora .modal-wrapper > .glass-card,
+html.aurora .modal-overlay ~ .glass-card {
+  background-color: var(--au-solid) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.aurora .modal-wrapper .section-header,
+html.aurora .modal-overlay ~ .glass-card .section-header {
+  background: var(--au-solid);
 }
