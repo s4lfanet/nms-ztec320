@@ -48,7 +48,7 @@ export function TrapReceiver() {
   );
   return (
     <Card title={t('trapRx.title')} icon={<RadioTower size={16} />}
-      action={<Badge variant={st.error ? 'danger' : listening ? 'success' : 'default'}>
+      action={<Badge variant={st.error ? 'danger' : listening ? 'success' : 'neutral'}>
         {st.error ? t('trapRx.error') : listening ? `${t('trapRx.listening')} udp/${st.bound}` : t('trapRx.off')}</Badge>}>
       <p className="text-xs text-tx3 mb-2">{t('trapRx.hint')}</p>
       <p className="text-xs text-tx3 mb-3">{t('trapRx.limit')}</p>
