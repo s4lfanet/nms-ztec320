@@ -36,6 +36,7 @@ MAX_PACKET = 8192
 MAX_VARBINDS = 24
 MAX_VALUE_LEN = 240
 KEEP_ROWS = 20000
+EVENT_DEDUPE_SECONDS = 600   # OLT mengulang alarm yang belum dikonfirmasi tiap ±20 dtk (eventId sama)
 
 DEFAULTS = {'trap_enabled': 0, 'trap_port': int(os.environ.get('NMS_TRAP_PORT', '1162') or 1162),
             'trap_resync_seconds': 60, 'trap_rate_limit': 50, 'trap_keep_days': 7}
@@ -245,10 +246,11 @@ def save_settings(data):
 
 # ── pemrosesan ──────────────────────────────────────────────────────────────
 
-_state = {'bound': None, 'received': 0, 'stored': 0, 'dropped_unknown': 0, 'dropped_rate': 0,
+_state = {'bound': None, 'received': 0, 'stored': 0, 'duplicates': 0, 'dropped_unknown': 0, 'dropped_rate': 0,
           'dropped_community': 0, 'dropped_invalid': 0, 'resyncs': 0, 'last_at': None,
           'unknown_sources': deque(maxlen=8), 'error': None}
 _last_resync = {}
+_seen_events = {}
 _limiter = RateLimiter()
 _lock = threading.Lock()
 _stop = threading.Event()      # hanya untuk tes: menghentikan loop run_trap_receiver
@@ -284,8 +286,25 @@ def _maybe_resync(app, olt_id, cfg, now):
         return False
 
 
+def _is_duplicate_event(ip, trap, now):
+    """Pengulangan alarm ZTE yang sama (eventId dalam metadata community) dalam EVENT_DEDUPE_SECONDS:
+    tidak dicatat ulang dan tidak memicu sinkron lagi. Trap tanpa eventId tidak pernah dianggap duplikat."""
+    eid = dict(trap['varbinds']).get('@eventId')
+    if not eid:
+        return False
+    key = (ip, eid)
+    last = _seen_events.get(key)
+    if last is not None and now - last < EVENT_DEDUPE_SECONDS:
+        return True
+    if len(_seen_events) > 2000:
+        for k in [k for k, t in _seen_events.items() if now - t >= EVENT_DEDUPE_SECONDS]:
+            del _seen_events[k]
+    _seen_events[key] = now
+    return False
+
+
 def handle_packet(app, data, ip, cfg, olt_map, nets, now=None):
-    """Proses satu paket dari `ip`. Return 'stored' | 'unknown_source' | 'rate' | 'invalid' | 'community'."""
+    """Proses satu paket dari `ip`. Return 'stored' | 'duplicate' | 'unknown_source' | 'rate' | 'invalid' | 'community'."""
     from models import db, SnmpTrapLog
     now = now if now is not None else time.time()
     with _lock:
@@ -309,6 +328,10 @@ def handle_packet(app, data, ip, cfg, olt_map, nets, now=None):
         with _lock:
             _state['dropped_community'] += 1
         return 'community'
+    if _is_duplicate_event(ip, trap, now):
+        with _lock:
+            _state['duplicates'] += 1
+        return 'duplicate'
     event, label = classify(trap['trap_oid'])
     olt_id = olt_map.get(ip)
     resync = False

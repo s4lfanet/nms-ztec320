@@ -121,6 +121,7 @@ def rx(ctx, monkeypatch):
     calls = []
     monkeypatch.setattr('services_sync.start_single_sync', lambda app_, oid, light=False: calls.append((oid, light)))
     tr._last_resync.clear()
+    tr._seen_events.clear()
     tr._limiter = tr.RateLimiter()
     for k in ('received', 'stored', 'dropped_unknown', 'dropped_rate', 'dropped_community', 'dropped_invalid', 'resyncs'):
         tr._state[k] = 0
@@ -287,3 +288,22 @@ def test_community_zte_diperiksa_pada_bagian_aslinya(rx):
     vb = dict(json.loads(row.varbinds))
     assert vb['@eventLevel'] == 'minor' and vb['@eventId'] == '737060' and 'nmsabc' not in json.dumps(vb)
     assert _handle(rx, zte_trap('salah'), now=2000.0) == 'community'
+
+
+def test_pengulangan_alarm_zte_yang_sama_tidak_dicatat_ulang(rx):
+    """OLT mengulang alarm yang belum dikonfirmasi tiap ±20 dtk dengan eventId sama (terlihat di trap nyata)."""
+    _olt, calls, _ = rx
+    res = [_handle(rx, zte_trap(), now=1000.0 + i * 20) for i in range(5)]      # 5 pengulangan dalam 80 dtk
+    assert res == ['stored', 'duplicate', 'duplicate', 'duplicate', 'duplicate']
+    assert SnmpTrapLog.query.count() == 1 and len(calls) == 1 and tr.status()['duplicates'] == 4
+    assert _handle(rx, zte_trap(), now=1000.0 + 700) == 'stored'                 # lewat 10 menit: dicatat lagi
+    assert SnmpTrapLog.query.count() == 2
+    # eventId berbeda = alarm berbeda: dicatat
+    other = v2c_trap(ZTE_TRAP_OID, community='nmsabc@eventId=999999@eventLevel=major@confirm@1',
+                     extra=[(ZTE_VARBIND, rfc1902.Integer32(1))])
+    assert _handle(rx, other, now=1000.0 + 710) == 'stored'
+
+
+def test_trap_tanpa_eventid_tidak_pernah_duplikat(rx):
+    for i in range(3):
+        assert _handle(rx, v2c_trap(), now=5000.0 + i) == 'stored'
