@@ -1,0 +1,47 @@
+# ZTE ZXA10 C300 (GPON: kartu GTGH/GTGHK/GTGO/GTGOG/GTC*), firmware V2.1.0.
+# Tree .3902.1082 (data ONU, index ifIndex.onuId) dan .3902.1015 (optik sisi OLT, index ponIndex.onuId).
+# sysDescr diverifikasi di OLT nyata: "C300 Version V2.1.0 ..."; sysObjectID 1.3.6.1.4.1.3902.1082.1001.300.2.1
+id: zte_c300_gpon
+vendor: zte
+family: c300
+kind: gpon
+priority: 10                           # dicocokkan lebih dulu: "C300" menang bila model memuat keduanya (perilaku lama)
+description: "ZTE C300 GPON — tree .3902.1082 / .3902.1015"
+match:
+  models: ["C300"]
+  sys_descr: ['^C300\b']
+  sys_object_id: ["1.3.6.1.4.1.3902.1082.1001.300."]
+card_types: ["GTG", "GTC"]             # awalan tipe kartu layanan GPON (juga dipakai C320: GTGH/GTGHG)
+ifname_prefixes: ["gpon"]              # nama port ifName: gpon_1/S/P
+maps:
+  run_status:                          # decode_c300_run_status()
+    default: "offline"
+    values: {1: "init", 2: "los", 3: "ranging", 4: "online", 5: "dyinggasp", 6: "offline", 7: "authfail"}
+power:
+  onu_rx:                              # decode_c300_onu_rx_power(): dBm = signed16(raw) * scale + offset
+    scale: 0.002
+    offset: -30.0
+    invalid_raw: [0, 65535]            # 0xFFFF = offline / tidak tersedia
+  olt_rx:                              # decode_c300_olt_rx(): dBm = signed32(raw) / divisor
+    divisor: 1000.0
+oids:
+  C300_OID_ONU_SERIAL_FMT: '1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.18'  # Serial (formatted string)
+  C300_OID_ONU_SERIAL_HEX: '1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.6'  # Serial (hex OctetString)
+  C300_OID_ONU_DESC: '1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.2'  # Description
+  C300_OID_ONU_NAME: '1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.3'  # ONU Name
+  C300_OID_ONU_MODEL: '1.3.6.1.4.1.3902.1082.500.20.2.1.2.1.8'  # Actual ONU Type/Model
+  C300_OID_RUN_STATUS: '1.3.6.1.4.1.3902.1082.500.10.2.3.8.1.4'  # Run Status (1=init,2=los,3=ranging,4=online,5=dyinggasp,6=offline,7=authfail)
+  C300_OID_DISTANCE: '1.3.6.1.4.1.3902.1082.500.10.2.3.10.1.2'  # Distance (meters)
+  C300_OID_PON_PORT_NAME: '1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.1'  # PON Port Name (index: ifIndex)
+  C300_OID_ONU_RX_POWER: '1.3.6.1.4.1.3902.1082.500.20.2.2.2.1.10'  # ONU Downstream RX (dBuW, (signed × 0.002) - 30 = dBm)
+  C300_OID_ONU_TX_POWER: '1.3.6.1.4.1.3902.1082.500.20.2.2.2.1.14'  # ONU Upstream TX (same formula)
+  C300_OID_OLT_RX: '1.3.6.1.4.1.3902.1015.1010.11.2.1.2'  # OLT RX from ONT (raw / 1000 = dBm)
+  C300_OID_ONT_TX: '1.3.6.1.4.1.3902.1015.1010.11.2.1.3'  # ONT TX Power (raw / 1000 = dBm)
+  C300_OID_CARD_TYPE: '1.3.6.1.4.1.3902.1082.10.1.2.4.1.4.1.1'  # Card Type Name
+  C300_OID_CARD_STATUS: '1.3.6.1.4.1.3902.1082.10.1.2.4.1.5.1.1'  # Card Status (1=inservice)
+  C300_OID_CARD_CPU: '1.3.6.1.4.1.3902.1082.10.1.2.4.1.9.1.1'  # CPU Load %
+  C300_OID_CARD_MEM: '1.3.6.1.4.1.3902.1082.10.1.2.4.1.11.1.1'  # Memory Usage %
+  C300_OID_CARD_ROLE: '1.3.6.1.4.1.3902.1082.10.1.2.4.1.13.1.1'  # Role (1=main, 2=standby)
+  C300_OID_CARD_TEMP: '1.3.6.1.4.1.3902.1082.10.10.2.1.6.1.2.1.1'  # Temperature °C
+  C300_OID_FAN_SPEED: '1.3.6.1.4.1.3902.1082.10.10.2.1.6.1.5.1.1'  # Fan Speed RPM
+  C300_OID_PSU_VOLTAGE: '1.3.6.1.4.1.3902.1082.10.10.2.3.11.1.2.1.1'  # PSU Input Voltage

@@ -20,6 +20,7 @@ from models import (
 )
 from extensions import logger
 import olt_images
+from olt_profiles import is_service_card, is_epon_card
 from helpers import (
     utc_iso, log_action, permission_required, super_admin_required,
     check_rate_limit as _check_rate_limit,
@@ -341,7 +342,7 @@ def api_all_onus():
             olt_id_int = int(olt_filter)
             # 1. Get service cards (GTG/GTC/ETG) from OLTCard table
             cards = OLTCard.query.filter_by(olt_id=olt_id_int).order_by(OLTCard.slot).all()
-            service_cards = [c for c in cards if (c.card_type or '').upper().startswith(('GTG', 'GTC', 'ETG'))]
+            service_cards = [c for c in cards if is_service_card(c.card_type)]
             # 2. Get all OLTPort entries for this OLT
             oltp_rows = OLTPort.query.filter_by(olt_id=olt_id_int).all()
             # 3. Get distinct frame/slot/port from ONU table (fallback for ports not in OLTPort)
@@ -357,7 +358,7 @@ def api_all_onus():
                 for card in service_cards:
                     slot = card.slot
                     ct = (card.card_type or '').upper()
-                    is_epon = ct.startswith('ETG')
+                    is_epon = is_epon_card(ct)
                     olt_pfx = 'epon-olt' if is_epon else 'gpon-olt'
                     frame = 1  # ZTE C320 frame is always 1
                     # Collect ports for this slot from OLTPort

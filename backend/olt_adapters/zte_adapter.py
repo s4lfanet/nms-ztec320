@@ -8,6 +8,7 @@ C300 uses different SNMP OID trees (.3902.1082 / .3902.1015) vs C320 (.3902.1012
 import logging
 from models import OLT, OLTCard, OLTUplink, ONU, Fan, OLTPort
 from extensions import db
+from olt_profiles import is_service_card
 from .base import BaseOLTAdapter
 from .normalized import RackData, NormalizedSlot, NormalizedPort, NormalizedFan, NormalizedPsu
 
@@ -138,7 +139,7 @@ class ZteAdapter(BaseOLTAdapter):
                     pon_by_slot: dict, uplink_by_slot: dict) -> NormalizedSlot:
         """Build a NormalizedSlot from OLTCard + port stats."""
         ct = (card.card_type or '').upper()
-        is_service = ct.startswith(('GTG', 'GTC', 'ETG'))   # ETG = kartu EPON (C300 ETGOB); dulu terlewat -> rak kosong
+        is_service = is_service_card(ct)   # GTG*/GTC* = GPON, ETG* = EPON (C300 ETGOB) — dari profil
         # C320 uplink: SMXA, GICF, GISF  |  C300 uplink/control: SCXN, SCXM, SCXO
         is_uplink = ct.startswith('SMXA') or ct in ('GICF', 'GISF', 'SMXA-A', 'SMXA-B', 'SCXN', 'SCXM', 'SCXO', 'HUVQ')
 

@@ -5,6 +5,7 @@ SNMP core collector for ZTE C320 OLT.
 - Contains: OIDs, decode/parse functions, SNMPCollector class
 """
 from onu_index import compute_onu_index
+from olt_profiles import get_profile, pon_ifname_pattern
 import logging
 import os
 import re
@@ -15,65 +16,71 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
+# OID, tabel status, parameter pengindeksan & daya dibaca dari backend/profiles/*.yaml
+# (lihat olt_profiles.py). Nama konstanta di bawah TIDAK berubah, jadi semua pemanggil lama tetap jalan.
+_COMMON = get_profile('common')
+_C320 = get_profile('zte_c320')
+_C300 = get_profile('zte_c300_gpon')
+
 # ==================== ZTE C320 SNMP OIDs ====================
-OID_SYS_DESCR = '1.3.6.1.2.1.1.1.0'
-OID_SYS_UPTIME = '1.3.6.1.2.1.1.3.0'
-OID_SYS_NAME = '1.3.6.1.2.1.1.5.0'
+OID_SYS_DESCR = _COMMON.oid('OID_SYS_DESCR')
+OID_SYS_UPTIME = _COMMON.oid('OID_SYS_UPTIME')
+OID_SYS_NAME = _COMMON.oid('OID_SYS_NAME')
 
 # cfgTable (.3.28) - index: .ponIndex.onuId (2 components)
-OID_ONU_NAME = '1.3.6.1.4.1.3902.1012.3.28.1.1.2'
-OID_ONU_DESCRIPTION = '1.3.6.1.4.1.3902.1012.3.28.1.1.3'
-OID_ONU_SERIAL = '1.3.6.1.4.1.3902.1012.3.28.1.1.5'
+OID_ONU_NAME = _C320.oid('OID_ONU_NAME')
+OID_ONU_DESCRIPTION = _C320.oid('OID_ONU_DESCRIPTION')
+OID_ONU_SERIAL = _C320.oid('OID_ONU_SERIAL')
 
 # regTable (.3.50.12) - index: .ponIndex.onuSlot.onuId (3 components)
-OID_REG_STATUS = '1.3.6.1.4.1.3902.1012.3.50.12.1.1.1'
-OID_OPER_STATE = '1.3.6.1.4.1.3902.1012.3.50.12.1.1.6'
-OID_DEREG_REASON = '1.3.6.1.4.1.3902.1012.3.50.12.1.1.7'
-OID_RX_POWER = '1.3.6.1.4.1.3902.1012.3.50.12.1.1.10'    # ONU RX (from OLT to ONU)
-OID_TX_POWER = '1.3.6.1.4.1.3902.1012.3.50.12.1.1.11'    # TX power
-OID_DISTANCE = '1.3.6.1.4.1.3902.1012.3.50.12.1.1.14'   # ONU distance (raw, decode with decode_distance)
-OID_OLT_RX = '1.3.6.1.4.1.3902.1012.3.50.12.1.1.18'      # OLT RX (from ONU to OLT)
+OID_REG_STATUS = _C320.oid('OID_REG_STATUS')
+OID_OPER_STATE = _C320.oid('OID_OPER_STATE')
+OID_DEREG_REASON = _C320.oid('OID_DEREG_REASON')
+OID_RX_POWER = _C320.oid('OID_RX_POWER') # ONU RX (from OLT to ONU)
+OID_TX_POWER = _C320.oid('OID_TX_POWER') # TX power
+OID_DISTANCE = _C320.oid('OID_DISTANCE') # ONU distance (raw, decode with decode_distance)
+OID_OLT_RX = _C320.oid('OID_OLT_RX') # OLT RX (from ONU to OLT)
 
-BOARD1_BASE = 268500992
-BOARD2_BASE = 268509184
-PON_INCREMENT = 256
+BOARD1_BASE = _C320.pon_index['board1_base']
+BOARD2_BASE = _C320.pon_index['board2_base']
+PON_INCREMENT = _C320.pon_index['increment']
 
 # ==================== ZTE C320 SNMP Registration OIDs ====================
 # zxGponOntDevMgmtTable (.3.28.1.1) — index: .ponIndex.onuId
-OID_REG_TYPE_NAME = '1.3.6.1.4.1.3902.1012.3.28.1.1.1'       # ONU type/profile (OctetString)
-OID_REG_NAME = '1.3.6.1.4.1.3902.1012.3.28.1.1.2'            # ONU name (OctetString)
-OID_REG_DESCRIPTION = '1.3.6.1.4.1.3902.1012.3.28.1.1.3'     # ONU description (OctetString)
-OID_REG_SERIAL = '1.3.6.1.4.1.3902.1012.3.28.1.1.5'          # Serial number (OctetString hex)
-OID_REG_ENTRY_STATUS = '1.3.6.1.4.1.3902.1012.3.28.1.1.9'    # RowStatus (4=createAndGo, 6=destroy)
-OID_REG_MODE = '1.3.6.1.4.1.3902.1012.3.28.1.1.12'           # Auth mode (1=SN, 2=loid, 3=loid+password, 4=SN+password)
+OID_REG_TYPE_NAME = _C320.oid('OID_REG_TYPE_NAME') # ONU type/profile (OctetString)
+OID_REG_NAME = _C320.oid('OID_REG_NAME') # ONU name (OctetString)
+OID_REG_DESCRIPTION = _C320.oid('OID_REG_DESCRIPTION') # ONU description (OctetString)
+OID_REG_SERIAL = _C320.oid('OID_REG_SERIAL') # Serial number (OctetString hex)
+OID_REG_ENTRY_STATUS = _C320.oid('OID_REG_ENTRY_STATUS') # RowStatus (4=createAndGo, 6=destroy)
+OID_REG_MODE = _C320.oid('OID_REG_MODE') # Auth mode (1=SN, 2=loid, 3=loid+password, 4=SN+password)
 
 # Unconfigured ONU discovery — zxGponUnCfgSnOntInfoTable (.3.13.3.1) — index: .ponIndex.onuId
-OID_UNCFG_SERIAL = '1.3.6.1.4.1.3902.1012.3.13.3.1.2'       # zxGponUnCfgSnOntSN — serial (OctetString hex)
-OID_UNCFG_PASSWORD = '1.3.6.1.4.1.3902.1012.3.13.3.1.5'     # zxGponUnCfgSnOntPsw — password
-OID_UNCFG_RID = '1.3.6.1.4.1.3902.1012.3.13.3.1.3'          # zxGponUnCfgSnOntRID — register ID
-OID_UNCFG_STATE = '1.3.6.1.4.1.3902.1012.3.13.3.1.6'        # zxGponUnCfgSnOntState — state
-OID_UNCFG_MODEL = '1.3.6.1.4.1.3902.1012.3.13.3.1.10'       # ONU type/model (extended column)
+OID_UNCFG_SERIAL = _C320.oid('OID_UNCFG_SERIAL') # zxGponUnCfgSnOntSN — serial (OctetString hex)
+OID_UNCFG_PASSWORD = _C320.oid('OID_UNCFG_PASSWORD') # zxGponUnCfgSnOntPsw — password
+OID_UNCFG_RID = _C320.oid('OID_UNCFG_RID') # zxGponUnCfgSnOntRID — register ID
+OID_UNCFG_STATE = _C320.oid('OID_UNCFG_STATE') # zxGponUnCfgSnOntState — state
+OID_UNCFG_MODEL = _C320.oid('OID_UNCFG_MODEL') # ONU type/model (extended column)
 
 # ==================== ZTE C320 SNMP Profile OIDs ====================
 # zxGponBandwidthProfileTable (.3.26.1) — TCONT profile (DBA bandwidth allocation)
 # Index: profile index (Type 7 composite: 0x7{shelf:4}{0:8}{profileNo:16})
-OID_BW_PROFILE_NAME = '1.3.6.1.4.1.3902.1012.3.26.1.1.2'       # zxGponBWProfileName (OctetString)
-OID_BW_PROFILE_FIXED = '1.3.6.1.4.1.3902.1012.3.26.1.1.3'      # Fixed BW (kbps)
-OID_BW_PROFILE_ASSURED = '1.3.6.1.4.1.3902.1012.3.26.1.1.4'    # Assured BW (kbps)
-OID_BW_PROFILE_MAXIMUM = '1.3.6.1.4.1.3902.1012.3.26.1.1.5'    # Maximum BW (kbps)
-OID_BW_PROFILE_TYPE = '1.3.6.1.4.1.3902.1012.3.26.1.1.6'       # TCONT type (1-5)
+OID_BW_PROFILE_NAME = _C320.oid('OID_BW_PROFILE_NAME') # zxGponBWProfileName (OctetString)
+OID_BW_PROFILE_FIXED = _C320.oid('OID_BW_PROFILE_FIXED') # Fixed BW (kbps)
+OID_BW_PROFILE_ASSURED = _C320.oid('OID_BW_PROFILE_ASSURED') # Assured BW (kbps)
+OID_BW_PROFILE_MAXIMUM = _C320.oid('OID_BW_PROFILE_MAXIMUM') # Maximum BW (kbps)
+OID_BW_PROFILE_TYPE = _C320.oid('OID_BW_PROFILE_TYPE') # TCONT type (1-5)
 
 # zxGponTrafficProfileTable (.3.26.2) — GEM port traffic profile (SIR/PIR rate)
-OID_TRAFFIC_PROFILE_NAME = '1.3.6.1.4.1.3902.1012.3.26.2.1.2'  # zxGponTrafficProfileName (OctetString)
-OID_TRAFFIC_PROFILE_SIR = '1.3.6.1.4.1.3902.1012.3.26.2.1.3'   # SIR (kbps)
-OID_TRAFFIC_PROFILE_PIR = '1.3.6.1.4.1.3902.1012.3.26.2.1.4'   # PIR (kbps)
+OID_TRAFFIC_PROFILE_NAME = _C320.oid('OID_TRAFFIC_PROFILE_NAME') # zxGponTrafficProfileName (OctetString)
+OID_TRAFFIC_PROFILE_SIR = _C320.oid('OID_TRAFFIC_PROFILE_SIR') # SIR (kbps)
+OID_TRAFFIC_PROFILE_PIR = _C320.oid('OID_TRAFFIC_PROFILE_PIR') # PIR (kbps)
 
 # IEEE 802.1Q VLAN — dot1qVlanStaticTable (standard MIB, supported by ZTE)
-OID_DOT1Q_VLAN_STATIC_NAME = '1.3.6.1.2.1.17.7.1.4.3.1.1'      # VLAN name (OctetString)
-OID_DOT1Q_VLAN_STATIC_EGRESS = '1.3.6.1.2.1.17.7.1.4.3.1.2'    # Egress ports (HexString)
-OID_DOT1Q_VLAN_STATIC_ROW_STATUS = '1.3.6.1.2.1.17.7.1.4.3.1.5' # RowStatus
-OID_DOT1Q_VLAN_CURRENT_EGRESS = '1.3.6.1.2.1.17.7.1.4.2.1.1'   # Current egress ports
-OID_DOT1Q_FDB_ID = '1.3.6.1.2.1.17.7.1.4.3.1.3'                # FDB ID
+OID_DOT1Q_VLAN_STATIC_NAME = _COMMON.oid('OID_DOT1Q_VLAN_STATIC_NAME') # VLAN name (OctetString)
+OID_DOT1Q_VLAN_STATIC_EGRESS = _COMMON.oid('OID_DOT1Q_VLAN_STATIC_EGRESS') # Egress ports (HexString)
+OID_DOT1Q_VLAN_STATIC_ROW_STATUS = _COMMON.oid('OID_DOT1Q_VLAN_STATIC_ROW_STATUS') # RowStatus
+OID_DOT1Q_VLAN_CURRENT_EGRESS = _COMMON.oid('OID_DOT1Q_VLAN_CURRENT_EGRESS') # Current egress ports
+OID_DOT1Q_FDB_ID = _COMMON.oid('OID_DOT1Q_FDB_ID') # FDB ID
 
 
 def encode_pon_index(slot, port, layout='legacy'):
@@ -117,51 +124,50 @@ def encode_sn_to_hex(serial_number):
 # - Tree .3902.1082.500.20 — ONU-side optical (index: ifIndex.onuId.1)
 
 # ONU data (index: ifIndex.onuId)
-C300_OID_ONU_SERIAL_FMT = '1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.18'    # Serial (formatted string)
-C300_OID_ONU_SERIAL_HEX = '1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.6'     # Serial (hex OctetString)
-C300_OID_ONU_DESC = '1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.2'           # Description
-C300_OID_ONU_NAME = '1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.3'           # ONU Name
-C300_OID_ONU_MODEL = '1.3.6.1.4.1.3902.1082.500.20.2.1.2.1.8'          # Actual ONU Type/Model
-C300_OID_RUN_STATUS = '1.3.6.1.4.1.3902.1082.500.10.2.3.8.1.4'         # Run Status (1=init,2=los,3=ranging,4=online,5=dyinggasp,6=offline,7=authfail)
-C300_OID_DISTANCE = '1.3.6.1.4.1.3902.1082.500.10.2.3.10.1.2'          # Distance (meters)
-C300_OID_PON_PORT_NAME = '1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.1'      # PON Port Name (index: ifIndex)
+C300_OID_ONU_SERIAL_FMT = _C300.oid('C300_OID_ONU_SERIAL_FMT') # Serial (formatted string)
+C300_OID_ONU_SERIAL_HEX = _C300.oid('C300_OID_ONU_SERIAL_HEX') # Serial (hex OctetString)
+C300_OID_ONU_DESC = _C300.oid('C300_OID_ONU_DESC') # Description
+C300_OID_ONU_NAME = _C300.oid('C300_OID_ONU_NAME') # ONU Name
+C300_OID_ONU_MODEL = _C300.oid('C300_OID_ONU_MODEL') # Actual ONU Type/Model
+C300_OID_RUN_STATUS = _C300.oid('C300_OID_RUN_STATUS') # Run Status (1=init,2=los,3=ranging,4=online,5=dyinggasp,6=offline,7=authfail)
+C300_OID_DISTANCE = _C300.oid('C300_OID_DISTANCE') # Distance (meters)
+C300_OID_PON_PORT_NAME = _C300.oid('C300_OID_PON_PORT_NAME') # PON Port Name (index: ifIndex)
 
 # ONU-side optical power (index: ifIndex.onuId.1)
-C300_OID_ONU_RX_POWER = '1.3.6.1.4.1.3902.1082.500.20.2.2.2.1.10'      # ONU Downstream RX (dBuW, (signed × 0.002) - 30 = dBm)
-C300_OID_ONU_TX_POWER = '1.3.6.1.4.1.3902.1082.500.20.2.2.2.1.14'      # ONU Upstream TX (same formula)
+C300_OID_ONU_RX_POWER = _C300.oid('C300_OID_ONU_RX_POWER') # ONU Downstream RX (dBuW, (signed × 0.002) - 30 = dBm)
+C300_OID_ONU_TX_POWER = _C300.oid('C300_OID_ONU_TX_POWER') # ONU Upstream TX (same formula)
 
 # OLT-side optical power (index: ponIndex.onuId)
-C300_OID_OLT_RX = '1.3.6.1.4.1.3902.1015.1010.11.2.1.2'                # OLT RX from ONT (raw / 1000 = dBm)
-C300_OID_ONT_TX = '1.3.6.1.4.1.3902.1015.1010.11.2.1.3'                # ONT TX Power (raw / 1000 = dBm)
+C300_OID_OLT_RX = _C300.oid('C300_OID_OLT_RX') # OLT RX from ONT (raw / 1000 = dBm)
+C300_OID_ONT_TX = _C300.oid('C300_OID_ONT_TX') # ONT TX Power (raw / 1000 = dBm)
 
 # Card / Board health (index: slot)
-C300_OID_CARD_TYPE = '1.3.6.1.4.1.3902.1082.10.1.2.4.1.4.1.1'          # Card Type Name
-C300_OID_CARD_STATUS = '1.3.6.1.4.1.3902.1082.10.1.2.4.1.5.1.1'        # Card Status (1=inservice)
-C300_OID_CARD_CPU = '1.3.6.1.4.1.3902.1082.10.1.2.4.1.9.1.1'           # CPU Load %
-C300_OID_CARD_MEM = '1.3.6.1.4.1.3902.1082.10.1.2.4.1.11.1.1'          # Memory Usage %
-C300_OID_CARD_ROLE = '1.3.6.1.4.1.3902.1082.10.1.2.4.1.13.1.1'         # Role (1=main, 2=standby)
-C300_OID_CARD_TEMP = '1.3.6.1.4.1.3902.1082.10.10.2.1.6.1.2.1.1'       # Temperature °C
-C300_OID_FAN_SPEED = '1.3.6.1.4.1.3902.1082.10.10.2.1.6.1.5.1.1'       # Fan Speed RPM
-C300_OID_PSU_VOLTAGE = '1.3.6.1.4.1.3902.1082.10.10.2.3.11.1.2.1.1'    # PSU Input Voltage
+C300_OID_CARD_TYPE = _C300.oid('C300_OID_CARD_TYPE') # Card Type Name
+C300_OID_CARD_STATUS = _C300.oid('C300_OID_CARD_STATUS') # Card Status (1=inservice)
+C300_OID_CARD_CPU = _C300.oid('C300_OID_CARD_CPU') # CPU Load %
+C300_OID_CARD_MEM = _C300.oid('C300_OID_CARD_MEM') # Memory Usage %
+C300_OID_CARD_ROLE = _C300.oid('C300_OID_CARD_ROLE') # Role (1=main, 2=standby)
+C300_OID_CARD_TEMP = _C300.oid('C300_OID_CARD_TEMP') # Temperature °C
+C300_OID_FAN_SPEED = _C300.oid('C300_OID_FAN_SPEED') # Fan Speed RPM
+C300_OID_PSU_VOLTAGE = _C300.oid('C300_OID_PSU_VOLTAGE') # PSU Input Voltage
 
 
 def decode_c300_run_status(value):
     """Decode C300 run status integer to status string."""
-    m = {1: 'init', 2: 'los', 3: 'ranging', 4: 'online',
-         5: 'dyinggasp', 6: 'offline', 7: 'authfail'}
-    return m.get(value, 'offline')
+    return _C300.lookup('run_status', value)
 
 
 def decode_c300_onu_rx_power(raw):
     """Decode C300 ONU-side RX/TX power (dBuW unsigned 16-bit).
     Formula: (signed_value × 0.002) - 30 = dBm
     0xFFFF (65535) = offline/not available."""
-    if raw is None or raw == 0 or raw == 0xFFFF or raw == 65535:
+    pw = _C300.power['onu_rx']
+    if raw is None or raw in pw['invalid_raw']:
         return None
     # Treat as signed 16-bit
     if raw >= 32768:
         raw = raw - 65536
-    return round(raw * 0.002 - 30.0, 2)
+    return round(raw * pw['scale'] + pw['offset'], 2)
 
 
 def decode_c300_olt_rx(raw):
@@ -171,7 +177,7 @@ def decode_c300_olt_rx(raw):
     # Treat as signed 32-bit
     if raw >= 2147483648:
         raw = raw - 4294967296
-    return round(raw / 1000.0, 2)
+    return round(raw / _C300.power['olt_rx']['divisor'], 2)
 
 
 def parse_c300_ifindex(if_index):
@@ -199,7 +205,7 @@ def parse_c300_ifindex(if_index):
     return 0, 0
 
 
-_PON_IFNAME_RE = re.compile(r'(?:gpon|epon)[_-](?:olt[_-])?(\d+)/(\d+)/(\d+)', re.I)
+_PON_IFNAME_RE = re.compile(pon_ifname_pattern(), re.I)   # gpon|epon dari profil
 
 
 def c300_pon_candidates(if_index, slot, port, shelf=1):
@@ -236,14 +242,11 @@ def decode_oper_state(value):
     Note: oper_state=5 means 'online' on C320 V2.1.0, NOT 'dyinggasp'.
     The C300 uses a different OID (C300_OID_RUN_STATUS) with different values.
     """
-    m = {1: 'not_present', 2: 'inactive', 3: 'activating', 4: 'online', 5: 'online', 6: 'dyinggasp'}
-    return m.get(value, 'offline')
+    return _C320.lookup('oper_state', value)
 
 
 def decode_dereg_reason(value):
-    m = {0: '', 1: 'Unknown', 2: 'LOS', 3: 'LOSi', 4: 'LOFi', 5: 'SFi', 6: 'LOAi', 7: 'LOAMi',
-         8: 'AuthFail', 9: 'PowerOff', 10: 'DeactiveSucc', 11: 'DeactiveFail', 12: 'Reboot', 13: 'Shutdown'}
-    return m.get(value, f'Unknown({value})')
+    return _C320.lookup('dereg_reason', value)
 
 
 def classify_onu_status(oper_state, dereg_reason=0, olt_rx=None, onu_rx=None):

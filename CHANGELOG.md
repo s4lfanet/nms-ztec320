@@ -29,6 +29,13 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Profil OLT per file (OID & aturan model pindah ke YAML)
+- OID ZTE (C320 GPON, C300 GPON), tabel status (`oper_state`, `run_status`, `dereg_reason`), parameter pengindeksan PON dan rumus daya C300 pindah dari `snmp_core.py` ke `backend/profiles/*.yaml` (`common`, `zte_c320`, `zte_c300_gpon`, `zte_c300_epon`). Nama konstanta di `snmp_core` tidak berubah, jadi semua pemanggil lama tetap jalan. Panduan: `backend/profiles/README.md`.
+- Pemilihan profil otomatis (`olt_profiles.select_olt_profile`): model → sysObjectID → sysDescr (nilai nyata dari C320 & C300: `...1082.1001.320.2.1` / `...300.2.1`). Klasifikasi tipe kartu (GTG/GTC = GPON, ETG = EPON) kini satu fungsi (`is_service_card`/`is_epon_card`) menggantikan literal `startswith(...)` yang tersebar di 6 tempat.
+- **Perilaku identik, dibuktikan:** tes snapshot terhadap foto yang dibuat dari kode lama (60 konstanta + keluaran 10 fungsi decode), plus kesetaraan dengan ekspresi lama (`'C300' in model`, klasifikasi kartu, regex ifName). Tidak ada SNMP GET tambahan di jalur sync.
+- Dependensi baru: PyYAML (`requirements.txt`; sudah terpasang di VPS). Profil rusak menghentikan start dengan pesan jelas. Tes: `tests/test_olt_profiles.py`.
+- Tidak diubah: perintah CLI/telnet (termasuk EPON), jalur adapter non-ZTE (`olt_adapters/snmp_oids.py`), algoritma walk/parse.
+
 ### 2026-11-30 — Fix: topbar HP sesak
 - Di HP (< 640 px) tombol ✨ tidak lagi di topbar (pindah ke footer menu samping), dan nama merek baru tampil di layar ≥ 480 px; ikon notifikasi tidak lagi berdesakan dengan judul.
 

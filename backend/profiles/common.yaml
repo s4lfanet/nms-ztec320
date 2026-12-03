@@ -1,0 +1,15 @@
+# Profil OID bersama (MIB standar: SNMPv2-MIB sistem, Q-BRIDGE VLAN). Dipakai semua profil ZTE.
+# Format dan aturan penambahan profil baru: lihat profiles/README.md
+id: common
+vendor: generic
+family: common
+description: "OID MIB standar (sysDescr/sysUpTime/sysName, dot1q VLAN)"
+oids:
+  OID_SYS_DESCR: '1.3.6.1.2.1.1.1.0'
+  OID_SYS_UPTIME: '1.3.6.1.2.1.1.3.0'
+  OID_SYS_NAME: '1.3.6.1.2.1.1.5.0'
+  OID_DOT1Q_VLAN_STATIC_NAME: '1.3.6.1.2.1.17.7.1.4.3.1.1'  # VLAN name (OctetString)
+  OID_DOT1Q_VLAN_STATIC_EGRESS: '1.3.6.1.2.1.17.7.1.4.3.1.2'  # Egress ports (HexString)
+  OID_DOT1Q_VLAN_STATIC_ROW_STATUS: '1.3.6.1.2.1.17.7.1.4.3.1.5'  # RowStatus
+  OID_DOT1Q_VLAN_CURRENT_EGRESS: '1.3.6.1.2.1.17.7.1.4.2.1.1'  # Current egress ports
+  OID_DOT1Q_FDB_ID: '1.3.6.1.2.1.17.7.1.4.3.1.3'  # FDB ID
