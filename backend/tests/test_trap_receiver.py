@@ -336,3 +336,16 @@ def test_alarm_lan_los_dicatat_tanpa_memicu_sinkron(rx):
     assert _handle(rx, t) == 'stored'
     row = SnmpTrapLog.query.one()
     assert row.event == 'onu_lan_los' and row.resync is False and not calls and 'LAN' in row.label
+
+
+def test_dedupe_membedakan_muncul_dan_pulih_eventid_sama():
+    """Alarm 'muncul' (.23) & 'pulih' (.24) berbagi eventId: pulih tidak boleh dianggap duplikat."""
+    import trap_receiver as tr
+    tr._seen_events.clear()
+    mk = lambda oid: {'varbinds': [('@eventId', '737060')], 'trap_oid': oid}
+    muncul = mk('1.3.6.1.4.1.3902.1082.500.10.3.1.23')
+    pulih = mk('1.3.6.1.4.1.3902.1082.500.10.3.1.24')
+    assert tr._is_duplicate_event('10.0.0.1', muncul, 1000) is False
+    assert tr._is_duplicate_event('10.0.0.1', pulih, 1030) is False
+    assert tr._is_duplicate_event('10.0.0.1', muncul, 1040) is True
+    assert tr._is_duplicate_event('10.0.0.1', pulih, 1050) is True
