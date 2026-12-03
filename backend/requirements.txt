@@ -10,6 +10,9 @@ Jinja2>=3.1
 # === Security ===
 cryptography>=42.0
 
+# === Profil OLT per file (profiles/*.yaml) ===
+PyYAML>=6.0
+
 # === Timezone data (zoneinfo) ===
 # Most Linux servers get IANA tzdata from the OS, so this is a harmless no-op
 # there — but without it, ZoneInfo() raises ZoneInfoNotFoundError on Windows

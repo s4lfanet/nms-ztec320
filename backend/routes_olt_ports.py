@@ -25,6 +25,7 @@ from helpers import (
     record_failed_login as _record_failed_login,
     clear_failed_logins as _clear_failed_logins,
 )
+from olt_profiles import is_service_card, is_epon_card as is_epon_card_type
 from services_wa import get_nms_branding as _get_nms_branding
 from services_sync import start_single_sync, start_sync_all
 
@@ -468,7 +469,7 @@ def get_olt_chassis(olt_id):
 
     def slot_type_for(card_type):
         ct = (card_type or '').upper()
-        if ct.startswith('GTG') or ct.startswith('GTC') or ct.startswith('ETG'):
+        if is_service_card(ct):
             return 'service'
         # C320 uplink: SMXA, GICF, GISF  |  C300 uplink/control: SCXN, SCXM, SCXO, HUVQ
         if ct.startswith('SMXA') or ct in ('GICF', 'GISF', 'SMXA-A', 'SMXA-B') or ct.startswith('SCX') or ct.startswith('HUVQ'):
@@ -483,7 +484,7 @@ def get_olt_chassis(olt_id):
         sidx = card.slot
         if stype == 'service':
             port_count = card.total_ports or 16
-            is_epon_card = (card.card_type or '').upper().startswith('ETG')
+            is_epon_card = is_epon_card_type(card.card_type)
             olt_pfx = 'epon-olt' if is_epon_card else 'gpon-olt'
             # Collect actual port numbers (1-indexed on ZTE C320)
             slot_pon = pon_by_slot.get(sidx, {})
@@ -769,8 +770,8 @@ def get_pon_ports(olt_id):
     placeholder_ports = []
     for card in cards:
         ct = (card.card_type or '').upper()
-        if ct.startswith('GTG') or ct.startswith('GTC') or ct.startswith('ETG'):
-            is_epon = ct.startswith('ETG')
+        if is_service_card(ct):
+            is_epon = is_epon_card_type(ct)
             olt_pfx = 'epon-olt' if is_epon else 'gpon-olt'
             port_count = card.total_ports or 16
             for pnum in range(1, port_count + 1):

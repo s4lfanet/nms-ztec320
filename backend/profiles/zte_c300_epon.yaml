@@ -1,0 +1,11 @@
+# ZTE ZXA10 C300 — kartu EPON (ETGO / ETGOB), firmware V2.1.0.
+# ONU EPON dibaca lewat CLI (`show epon onu state epon-olt_F/S/P`, lihat telnet_client.py), bukan lewat
+# tree OID .1082 GPON, jadi profil ini tidak punya `oids`. Isinya: pengenal kartu dan nama port.
+id: zte_c300_epon
+vendor: zte
+family: c300
+kind: epon
+description: "ZTE C300 EPON (ETGO/ETGOB) — dibaca via CLI"
+card_types: ["ETG"]                    # awalan tipe kartu EPON (ETGO, ETGOB)
+ifname_prefixes: ["epon"]              # nama port ifName: epon_1/S/P
+oids: {}

@@ -9,6 +9,7 @@ This module re-exports everything for backward compatibility.
 All existing `from snmp_collector import X` will continue to work.
 """
 from onu_index import compute_onu_index
+from olt_profiles import is_c300 as _profile_is_c300
 import logging
 
 # Re-export all public names from snmp_core
@@ -130,7 +131,7 @@ def poll_olt(olt, progress_cb=None, light=False):
 
     # Detect model
     model = (olt.model or 'C320').upper()
-    is_c300 = 'C300' in model
+    is_c300 = _profile_is_c300(model)   # profil OLT (profiles/*.yaml); model kosong = C320
 
     # ─── LIGHT SYNC: SNMP only, no CLI ───
     if light:
