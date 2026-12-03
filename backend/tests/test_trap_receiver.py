@@ -307,3 +307,22 @@ def test_pengulangan_alarm_zte_yang_sama_tidak_dicatat_ulang(rx):
 def test_trap_tanpa_eventid_tidak_pernah_duplikat(rx):
     for i in range(3):
         assert _handle(rx, v2c_trap(), now=5000.0 + i) == 'stored'
+
+
+def test_trap_enterprise_zte_terverifikasi_diberi_nama():
+    assert tr.classify('1.3.6.1.4.1.3902.1082.500.10.3.1.23')[0] == 'onu_alarm'
+    assert tr.classify('.1.3.6.1.4.1.3902.1082.500.10.3.1.24')[0] == 'onu_alarm_clear'
+    assert tr.classify('1.3.6.1.4.1.3902.1082.500.20.3.1.1') == ('unknown', '')      # belum diketahui artinya
+    assert tr.classify('1.3.6.1.4.1.3902.1082.500.10.3.1.99') == ('unknown', '')
+
+
+def test_alarm_onu_zte_dicatat_dengan_nama_peristiwa(rx):
+    _olt, calls, _ = rx
+    raise_ = v2c_trap('1.3.6.1.4.1.3902.1082.500.10.3.1.23', community='nmsabc@eventId=737079@eventLevel=major@confirm@1',
+                      extra=[('1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.3.285278467.25', rfc1902.OctetString('ONU-3:25')),
+                             ('1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.18.285278467.25', rfc1902.OctetString('1,ZTEGD9D10717'))])
+    assert _handle(rx, raise_) == 'stored'
+    row = SnmpTrapLog.query.one()
+    assert row.event == 'onu_alarm' and row.resync is True and 'ONU mati' in row.label
+    vb = dict(json.loads(row.varbinds))
+    assert vb['@eventLevel'] == 'major' and vb['1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.3.285278467.25'] == 'ONU-3:25'

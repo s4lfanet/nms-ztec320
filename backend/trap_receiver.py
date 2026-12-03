@@ -54,9 +54,16 @@ STANDARD_TRAPS = {
     '1.3.6.1.6.3.1.1.5.4': ('link_up', 'linkUp (port naik)'),
     '1.3.6.1.6.3.1.1.5.5': ('auth_failure', 'authenticationFailure (community salah)'),
 }
-# Trap enterprise ZTE: isi SETELAH terverifikasi dari trap nyata di log, mis.
-#   '1.3.6.1.4.1.3902....': ('onu_los', 'ONU LOS')
-ENTERPRISE_TRAPS = {}
+# Trap enterprise ZTE C320 V2.1.0 — hanya yang terverifikasi dari trap nyata (3 Des 2026):
+# alarm ONU muncul (.23, eventLevel=major) lalu dipulihkan (.24, eventLevel=cleared) dengan eventId yang
+# sama; status ONU di database ikut berubah dyinggasp → online. Jenis persisnya (LOS / dying-gasp /
+# offline) belum dibedakan, jadi labelnya sengaja umum. Varbind: ...500.10.2.3.3.1.{2 deskripsi, 1 model,
+# 3 nama, 18 serial}.<ifIndex>.<onuId>. `...500.20.3.1.1` (minor, varbind ...500.20.2.3.2.1.1.<ifIndex>.<onuId>.1 = 1)
+# belum diketahui artinya (dugaan: alarm optik) → tidak dipetakan.
+ENTERPRISE_TRAPS = {
+    '1.3.6.1.4.1.3902.1082.500.10.3.1.23': ('onu_alarm', 'alarm ONU (ONU mati)'),
+    '1.3.6.1.4.1.3902.1082.500.10.3.1.24': ('onu_alarm_clear', 'alarm ONU dipulihkan (ONU kembali)'),
+}
 NO_RESYNC_EVENTS = {'auth_failure'}
 
 

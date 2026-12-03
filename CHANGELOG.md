@@ -29,6 +29,10 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Trap ZTE C320: alarm ONU diberi nama (terverifikasi satu siklus penuh)
+- `...500.10.3.1.23` (major) = **alarm ONU muncul** dan `...500.10.3.1.24` (cleared) = **alarm ONU dipulihkan**, eventId sama untuk ONU yang sama; status di database mengikuti (dyinggasp 05:27:11 → online 05:30:17 UTC). Log trap kini menandainya `onu_alarm` / `onu_alarm_clear`. Jenis persis (LOS / dying-gasp / offline) belum dibedakan, jadi labelnya umum. `...500.20.3.1.1` (minor) masih belum diketahui artinya.
+- OLT C320-PASKA kini dikonfigurasi mengirim trap ke NMS (`snmp-server host 192.168.54.131 ... udp-port 1162`, running-config; belum `write`). Efeknya nyata: status ONU di database berubah ±14 dtk setelah trap, bukan menunggu siklus 5 menit.
+
 ### 2026-12-03 — Penerima trap: pengulangan alarm tidak dicatat ulang + temuan trap nyata C320
 - OLT mengulang alarm yang belum dikonfirmasi tiap ±20 dtk dengan `eventId` yang sama. Pengulangan dalam 10 menit kini tidak dicatat lagi dan tidak memicu sinkron lagi (hitungan `duplicates` di status); alarm yang masih aktif dicatat ulang tiap 10 menit.
 - **Terbukti (1 kejadian nyata):** trap `1.3.6.1.4.1.3902.1082.500.10.3.1.23` (`eventLevel=major`, varbind memuat deskripsi, model, nama, dan serial ONU) tiba 05:26:57 UTC untuk ONU `1/1/3:25`; status ONU berubah menjadi `dyinggasp` di database pukul 05:27:11 — dipicu sinkron ringan dari trap itu, ±14 dtk setelah trap (sebelumnya hingga 5 menit). **Dugaan, belum terbukti:** OID itu = alarm ONU mati/dying-gasp; `500.20.3.1.1` (`minor`) = alarm optik. Belum dimasukkan ke `ENTERPRISE_TRAPS` sampai terkonfirmasi dari beberapa kejadian di log.
