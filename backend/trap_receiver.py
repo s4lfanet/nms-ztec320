@@ -61,6 +61,21 @@ NO_RESYNC_EVENTS = {'auth_failure'}
 
 # ── dekode paket ────────────────────────────────────────────────────────────
 
+def split_community(community):
+    """ZTE menempelkan metadata alarm ke community: '<community>@eventId=737060@eventLevel=minor@confirm@<waktu>'
+    (terlihat di trap nyata C320). Return (community_asli, [('@eventId','737060'), ('@eventLevel','minor'), ...]).
+    Community biasa tanpa '@' dikembalikan apa adanya."""
+    base, _, rest = (community or '').partition('@')
+    meta = []
+    for tok in rest.split('@'):
+        k, eq, v = tok.partition('=')
+        if eq and k in ('eventId', 'eventLevel'):
+            meta.append(('@' + k, v[:40]))
+        elif tok == 'confirm':
+            meta.append(('@confirm', '1'))
+    return base, meta
+
+
 def _val(v):
     try:
         s = v.prettyPrint()
@@ -85,8 +100,9 @@ def parse_trap(data):
         community = str(mod.apiMessage.get_community(msg)) if hasattr(mod.apiMessage, 'get_community') \
             else str(mod.apiMessage.getCommunity(msg))
         pdu = mod.apiMessage.get_pdu(msg) if hasattr(mod.apiMessage, 'get_pdu') else mod.apiMessage.getPDU(msg)
+        community, meta = split_community(community)
         out = {'version': 'v1' if ver == api.SNMP_VERSION_1 else 'v2c', 'community': community,
-               'trap_oid': '', 'varbinds': []}
+               'trap_oid': '', 'varbinds': list(meta)}
         if ver == api.SNMP_VERSION_1:
             if not pdu.isSameTypeWith(mod.TrapPDU()):
                 return None
@@ -107,7 +123,7 @@ def parse_trap(data):
             o, v = str(oid), _val(val)
             if o == SNMP_TRAP_OID:
                 out['trap_oid'] = v
-            elif len(out['varbinds']) < MAX_VARBINDS:
+            elif len(out['varbinds']) < MAX_VARBINDS + len(meta):
                 out['varbinds'].append((o, v))
         return out if out['trap_oid'] else None
     except Exception as e:

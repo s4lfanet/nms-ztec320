@@ -248,3 +248,42 @@ def test_loop_menerima_udp_sungguhan(ctx, monkeypatch):
         tr._stop.set()
         th.join(timeout=5)
         tr._stop.clear()
+
+
+# ── trap nyata C320 (3 Des 2026): metadata alarm ZTE ditempel di community ─────
+
+ZTE_COMM_META = '@eventId=737060@eventLevel=minor@confirm@20261203123148'
+ZTE_TRAP_OID = '1.3.6.1.4.1.3902.1082.500.20.3.1.1'
+ZTE_VARBIND = '1.3.6.1.4.1.3902.1082.500.20.2.3.2.1.1.285278465.16.1'
+
+
+def zte_trap(base='nmsabc'):
+    return v2c_trap(ZTE_TRAP_OID, community=base + ZTE_COMM_META,
+                    extra=[(ZTE_VARBIND, rfc1902.Integer32(1))])
+
+
+def test_split_community_zte_dan_biasa():
+    assert tr.split_community('public') == ('public', [])
+    base, meta = tr.split_community('nmsabc' + ZTE_COMM_META)
+    assert base == 'nmsabc'
+    assert meta == [('@eventId', '737060'), ('@eventLevel', 'minor'), ('@confirm', '1')]
+    assert tr.split_community('') == ('', []) and tr.split_community(None) == ('', [])
+
+
+def test_dekode_trap_zte_memisahkan_community_dan_metadata():
+    t = tr.parse_trap(zte_trap())
+    assert t['community'] == 'nmsabc' and t['trap_oid'] == ZTE_TRAP_OID
+    assert ('@eventId', '737060') in t['varbinds'] and ('@eventLevel', 'minor') in t['varbinds']
+    assert (ZTE_VARBIND, '1') in t['varbinds']
+    assert tr.classify(t['trap_oid']) == ('unknown', '')          # semantik belum terverifikasi: tidak ditebak
+
+
+def test_community_zte_diperiksa_pada_bagian_aslinya(rx):
+    _olt, calls, cfg = rx
+    cfg['trap_community'] = 'nmsabc'
+    assert _handle(rx, zte_trap('nmsabc')) == 'stored'            # dulu ditolak: string utuh != 'nmsabc'
+    row = SnmpTrapLog.query.one()
+    assert row.event == 'unknown' and row.trap_oid == ZTE_TRAP_OID and row.resync is True
+    vb = dict(json.loads(row.varbinds))
+    assert vb['@eventLevel'] == 'minor' and vb['@eventId'] == '737060' and 'nmsabc' not in json.dumps(vb)
+    assert _handle(rx, zte_trap('salah'), now=2000.0) == 'community'

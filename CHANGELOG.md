@@ -29,6 +29,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-03 — Penerima trap: community ZTE bermetadata (diperbaiki dari trap nyata)
+- Trap nyata dari C320-PASKA (UDP 1162, sumber 172.16.88.2) ternyata menempelkan metadata alarm di community: `<community>@eventId=737060@eventLevel=minor@confirm@<waktu>`. Pemeriksaan community yang membandingkan string utuh menolak semuanya. Kini bagian sebelum `@` dibandingkan, dan `eventId`/`eventLevel`/`confirm` disimpan di log trap (kolom varbind, awalan `@`).
+- Trap nyata pertama: OID `1.3.6.1.4.1.3902.1082.500.20.3.1.1`, varbind `1.3.6.1.4.1.3902.1082.500.20.2.3.2.1.1.285278465.16.1 = 1`, `eventLevel=minor` (ifIndex 285278465 = 0x11010201 = gpon_1/2/1, ONU 16). Semantiknya (alarm optik? nilai 1 = naik/pulih?) belum dipastikan, jadi belum dipetakan ke `ENTERPRISE_TRAPS`.
+- Konfigurasi OLT yang dipakai (C320, firmware V2.1.0; diverifikasi): `snmp-server host <ip NMS> version 2c <community> enable warnings target-addr-name <nama> udp-port 1162`. Hapus: `no snmp-server host target-addr-name <nama>`. Firmware ini TIDAK mengeksekusi `?` dengan aman pada perintah yang sudah lengkap (bantuan `?` pada perintah lengkap ikut menjalankannya).
+
 ### 2026-12-03 — Tema Aurora: teks panel notifikasi terbaca, kontras varian siang
 - **Perbaikan:** panel notifikasi/alarm di topbar tembus pandang dan teksnya tidak terbaca. Penyebab: topbar & sidebar Aurora memakai kaca (`--bg-surface: transparent`, teks terang lokal) dan panel di dalamnya mewarisinya. Kini panel notifikasi dan menu pengguna memakai kelas `au-popover` dengan latar solid dan palet sendiri (malam: navy; siang: putih bertulisan gelap).
 - Modal dan menu "solid" memakai latar yang benar-benar solid (sebelumnya `--bg-card` hanya 62% buram di Aurora). Topbar/sidebar/bilah bawah HP dibuat hampir solid agar teks halaman tidak tembus di belakangnya.
