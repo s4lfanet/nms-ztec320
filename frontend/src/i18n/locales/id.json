@@ -3310,5 +3310,20 @@
     "add": "Tambah",
     "added": "{{name}} ditambahkan",
     "via": "terlihat dari {{name}}"
+  },
+  "odpPicker": {
+    "title": "Pilih titik ODP",
+    "choose": "Pilih ODP / port",
+    "search": "Cari ODP / ODC…",
+    "hideFull": "Sembunyikan ODP penuh",
+    "clear": "Kosongkan pilihan",
+    "noOdp": "Belum ada ODP.",
+    "noResult": "Tidak ada ODP yang cocok.",
+    "full": "Penuh",
+    "freeOf": "{{free}} kosong dari {{total}}",
+    "used": "terisi",
+    "takenByOther": "dipilih ONU lain",
+    "firstFree": "Pakai port kosong pertama (Port {{n}})",
+    "nearestHint": "Diurutkan dari yang terdekat dengan lokasi pelanggan"
   }
 }

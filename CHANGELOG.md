@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Peningkatan — Pemilih ODP/port yang lebih mudah (Semua ONU, Register, Provision)
+- Dropdown datar berisi ratusan "ODP — Port N" diganti panel pemilih: cari nama ODP/ODC, tiap ODP tampil sebagai kartu dengan jalur (OTB › ODC), sisa slot ("3 kosong dari 8"), dan kisi port — hijau = kosong (ketuk untuk memilih), abu-abu = terisi (nama pelanggan/ONU tampil), biru = terpilih. Tombol "Pakai port kosong pertama" per ODP, "Kosongkan pilihan", dan ODP penuh disembunyikan/ditaruh di bawah.
+- Bila ONU punya koordinat, ODP diurutkan dari yang terdekat dan menampilkan jarak. Di wizard Register/Provision, port yang sudah dipilih untuk ONU lain tampil terisi sehingga tidak bisa dobel. Berlaku juga untuk edit di tempat pada tabel Semua ONU.
+
 ## Fitur — Aplikasi Windows mandiri (`SalfanetNMS.exe`) + penjadwal internal
 - NMS bisa dijalankan langsung di PC/laptop Windows tanpa Docker: klik `SalfanetNMS.exe`, server lokal naik dan browser terbuka (SQLite, data di `%LOCALAPPDATA%\SalfanetNMS`). Dibangun dengan PyInstaller (`packaging/windows/salfanet_nms.spec`); workflow *Windows build* membangun, menjalankan, dan menguji exe di runner Windows, lalu melampirkannya ke rilis. Panduan: `docs/WINDOWS.md`.
 - Penjadwal internal (`job_scheduler.py`, aktif bila `NMS_INTERNAL_SCHEDULER=1`) menggantikan cron: sync & trafik tiap 5 menit, backup tiap jam; tiap pekerjaan proses terpisah, tidak tumpang tindih, dihentikan bila melewati batas waktu. Dipakai oleh exe Windows dan kini juga oleh **Docker**, yang sebelumnya tidak menjalankan sync terjadwal sama sekali. VPS Linux tetap memakai cron (tidak berubah).

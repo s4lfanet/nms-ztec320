@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, type ONUData, type RxAnomaly, type AllOnusData, type TechnicianData, type RxColorRange, type MacMatchResult } from '../lib/api';
 import { collectOdpPortOptions } from '../lib/ftthTree';
+import { OdpPortPicker } from '../components/OdpPortPicker';
 import { cn, formatSn } from '../lib/utils';
 import { toast } from '../components/Toast';
 import { confirm } from '../components/ConfirmDialog';
@@ -504,18 +505,16 @@ export function AllOnus() {
                   </td>
                   <td className="px-3 py-3 cursor-pointer hover:bg-accent/5" onClick={() => setInlineEdit({ onuId: onu.id, field: 'odp' })}>
                     {inlineEdit?.onuId === onu.id && inlineEdit.field === 'odp' ? (
-                      <select
-                        value={onu.odp_port_id ?? ''}
-                        onChange={e => { e.stopPropagation(); saveInlineEdit(onu.id, 'odp', e.target.value ? Number(e.target.value) : null); }}
-                        onClick={e => e.stopPropagation()}
-                        autoFocus
-                        className="w-full h-8 px-2 rounded-lg bg-glass border border-accent/50 text-sm text-tx1 focus:outline-none"
-                      >
-                        <option value="">{t('allOnus.noOdp')}</option>
-                        {odpPorts.map(p => (
-                          <option key={p.id} value={p.id}>{p.label}</option>
-                        ))}
-                      </select>
+                      <div onClick={e => e.stopPropagation()}>
+                        <OdpPortPicker
+                          tree={treeArr}
+                          value={onu.odp_port_id ?? null}
+                          origin={onu.latitude != null && onu.longitude != null ? { lat: Number(onu.latitude), lng: Number(onu.longitude) } : null}
+                          defaultOpen
+                          onClose={() => setInlineEdit(null)}
+                          onChange={id => saveInlineEdit(onu.id, 'odp', id)}
+                        />
+                      </div>
                     ) : onu.odp_name ? (
                       <div className="flex items-center gap-1">
                         <Split size={12} className="text-accent" />
@@ -727,15 +726,15 @@ export function AllOnus() {
                 />
               )}
               {odpPorts.length > 0 && (
-                <Select
-                  label={<><Split size={12} className="inline mr-1.5" />{t('allOnus.odpPort')}</>}
-                  value={editOdpPortId ?? ''}
-                  onChange={e => setEditOdpPortId(e.target.value ? Number(e.target.value) : null)}
-                  options={[
-                    { value: '', label: t('allOnus.noOdp') },
-                    ...odpPorts.map(p => ({ value: String(p.id), label: p.label })),
-                  ]}
-                />
+                <div>
+                  <label className="block text-sm font-medium text-tx2 mb-1.5"><Split size={12} className="inline mr-1.5" />{t('allOnus.odpPort')}</label>
+                  <OdpPortPicker
+                    tree={treeArr}
+                    value={editOdpPortId}
+                    onChange={setEditOdpPortId}
+                    origin={editLatitude && editLongitude && !isNaN(Number(editLatitude)) && !isNaN(Number(editLongitude)) ? { lat: Number(editLatitude), lng: Number(editLongitude) } : null}
+                  />
+                </div>
               )}
               {/* Location Picker */}
               <div className="border-t border-brd pt-4 mt-2">
