@@ -14,6 +14,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       WA_GATEWAY_URL: http://wa_gateway:3001
       FLASK_ENV: production
+      # Docker tidak punya cron: jalankan sync/trafik/backup lewat penjadwal bawaan aplikasi
+      NMS_INTERNAL_SCHEDULER: "1"
     volumes:
       # SQLite fallback path + backups + audit-log archives (still used when
       # DATABASE_URL is commented out in .env.docker)

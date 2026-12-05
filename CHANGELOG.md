@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur — Aplikasi Windows mandiri (`SalfanetNMS.exe`) + penjadwal internal
+- NMS bisa dijalankan langsung di PC/laptop Windows tanpa Docker: klik `SalfanetNMS.exe`, server lokal naik dan browser terbuka (SQLite, data di `%LOCALAPPDATA%\SalfanetNMS`). Dibangun dengan PyInstaller (`packaging/windows/salfanet_nms.spec`); workflow *Windows build* membangun, menjalankan, dan menguji exe di runner Windows, lalu melampirkannya ke rilis. Panduan: `docs/WINDOWS.md`.
+- Penjadwal internal (`job_scheduler.py`, aktif bila `NMS_INTERNAL_SCHEDULER=1`) menggantikan cron: sync & trafik tiap 5 menit, backup tiap jam; tiap pekerjaan proses terpisah, tidak tumpang tindih, dihentikan bila melewati batas waktu. Dipakai oleh exe Windows dan kini juga oleh **Docker**, yang sebelumnya tidak menjalankan sync terjadwal sama sekali. VPS Linux tetap memakai cron (tidak berubah).
+- `windows_compat.py` menyediakan pengganti `fcntl`, `os.getuid`, dan path `/tmp` untuk skrip cron di Windows (tidak aktif di Linux). Config mendukung `NMS_DATA_DIR` dan `NMS_FRONTEND_DIST` (default tidak berubah).
+
 ## Perbaikan — Trap "alarm ONU dipulihkan" tidak lagi dibuang sebagai duplikat
 - Penghapus duplikat trap memakai kunci IP + `eventId`. Alarm muncul (.23) dan dipulihkan (.24) memakai `eventId` yang sama, sehingga trap pulih dalam 10 menit dibuang: tidak tercatat dan tidak memicu sinkron. Kini kunci menyertakan OID trap; pengulangan alarm yang sama tetap difilter.
 

@@ -31,7 +31,7 @@ from pathlib import Path
 # Without this, FLASK_ENV=production in .env is invisible here, the production
 # check never fires, and INTERNAL_API_KEY silently gets an ephemeral dev value
 # instead of the one actually configured in .env.
-_env_file = Path(__file__).resolve().parent / ".env"
+_env_file = Path(os.environ.get("NMS_DATA_DIR") or Path(__file__).resolve().parent) / ".env"
 if _env_file.exists():
     with open(_env_file) as _f:
         for _line in _f:
@@ -168,6 +168,10 @@ def start_servers(flask_port: int = 5000, ws_port: int = 8765,
     # di Pengaturan AI Agent + kanal Telegram dinyalakan)
     from ai_agent import start_telegram_poller
     start_telegram_poller(flask_app)
+
+    # Penjadwal internal (pengganti cron di Windows/Docker) — idle kecuali NMS_INTERNAL_SCHEDULER=1
+    from job_scheduler import run_job_scheduler
+    threading.Thread(target=run_job_scheduler, args=(flask_app,), daemon=True, name="job-scheduler").start()
 
     # Start Flask in a background thread
     flask_thread = threading.Thread(
