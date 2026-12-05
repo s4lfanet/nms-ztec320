@@ -20,7 +20,7 @@ import tempfile
 from datetime import datetime
 from urllib.parse import urlparse
 
-DEFAULT_BACKUP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance', 'backups')
+DEFAULT_BACKUP_DIR = os.path.join(os.environ.get('NMS_DATA_DIR') or os.path.dirname(os.path.abspath(__file__)), 'instance', 'backups')
 MAX_HOURLY = 12
 MAX_DAILY = 7
 

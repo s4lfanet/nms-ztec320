@@ -715,7 +715,7 @@ def serve_spa_root():
     from flask import send_from_directory, make_response
     # frontend/ is a sibling of backend/ (this file's directory), not a child of it.
     repo_root = os.path.dirname(os.path.dirname(__file__))
-    dist = os.path.join(repo_root, 'frontend', 'dist')
+    dist = os.environ.get('NMS_FRONTEND_DIST') or os.path.join(repo_root, 'frontend', 'dist')
     if not os.path.exists(dist):
         return 'Frontend not built. Run: cd frontend && npm run build', 503
     resp = make_response(send_from_directory(dist, 'index.html'))
@@ -735,7 +735,7 @@ def serve_spa(path=''):
     from werkzeug.security import safe_join
     # frontend/ is a sibling of backend/ (this file's directory), not a child of it.
     repo_root = os.path.dirname(os.path.dirname(__file__))
-    dist = os.path.join(repo_root, 'frontend', 'dist')
+    dist = os.environ.get('NMS_FRONTEND_DIST') or os.path.join(repo_root, 'frontend', 'dist')
     if not os.path.exists(dist):
         return 'Frontend not built. Run: cd frontend && npm run build', 503
     if path:

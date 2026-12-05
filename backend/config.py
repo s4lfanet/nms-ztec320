@@ -22,7 +22,9 @@ _logger = logging.getLogger(__name__)
 
 # Load .env file if it exists (simple dotenv implementation)
 _base_dir = Path(__file__).resolve().parent
-_env_file = _base_dir / ".env"
+# Aplikasi Windows mandiri (PyInstaller) menyimpan data/.env di folder pengguna, bukan di folder program.
+_data_dir = Path(os.environ.get("NMS_DATA_DIR") or _base_dir)
+_env_file = _data_dir / ".env"
 if _env_file.exists():
     with open(_env_file) as f:
         for line in f:
@@ -58,7 +60,7 @@ class Config:
         import secrets as _secrets
         _secret = _secrets.token_hex(32)
         # Persist to .env so the key survives restarts
-        _env_path = _base_dir / ".env"
+        _env_path = _data_dir / ".env"
         try:
             with open(_env_path, 'a') as _f:
                 _f.write(f"\nSECRET_KEY={_secret}\n")
@@ -79,7 +81,7 @@ class Config:
     DATABASE_URL = os.environ.get("DATABASE_URL", "")
     if not DATABASE_URL:
         # Default to SQLite
-        _db_path = _base_dir / "instance" / "nms.db"
+        _db_path = _data_dir / "instance" / "nms.db"
         SQLALCHEMY_DATABASE_URI = f"sqlite:///{_db_path}"
     else:
         SQLALCHEMY_DATABASE_URI = DATABASE_URL
