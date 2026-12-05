@@ -3310,5 +3310,20 @@
     "add": "Add",
     "added": "{{name}} added",
     "via": "seen from {{name}}"
+  },
+  "odpPicker": {
+    "title": "Choose ODP point",
+    "choose": "Choose ODP / port",
+    "search": "Search ODP / ODC…",
+    "hideFull": "Hide full ODPs",
+    "clear": "Clear selection",
+    "noOdp": "No ODPs yet.",
+    "noResult": "No matching ODP.",
+    "full": "Full",
+    "freeOf": "{{free}} free of {{total}}",
+    "used": "in use",
+    "takenByOther": "picked for another ONU",
+    "firstFree": "Use first free port (Port {{n}})",
+    "nearestHint": "Sorted by distance to the customer location"
   }
 }

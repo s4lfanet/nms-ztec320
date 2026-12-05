@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type TechnicianData } from '../lib/api';
 import { collectOdpPortOptions } from '../lib/ftthTree';
+import { OdpPortPicker } from '../components/OdpPortPicker';
 import { cn } from '../lib/utils';
 import { toast } from '../components/Toast';
 import { PortMapEditor, type PortMapRow } from '../components/PortMapEditor';
@@ -2377,15 +2378,13 @@ export function RegisterWizard() {
                   <span className="ml-auto flex items-center gap-2 flex-shrink-0">
                     {data.namePrefix && <span className="text-accent text-[10px] md:text-xs">{data.namePrefix}</span>}
                     {odpPorts.length > 0 && (
-                      <select
-                        value={odpAssignments[onu.sn] ?? ''}
-                        onChange={e => setOdpAssignments(prev => ({ ...prev, [onu.sn]: e.target.value ? Number(e.target.value) : null }))}
-                        className="input-field !h-7 !text-[11px] max-w-[180px]"
-                        title={t('wiz.assignOdp')}
-                      >
-                        <option value="">{t('wiz.odpOptional')}</option>
-                        {odpPorts.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-                      </select>
+                      <OdpPortPicker
+                      compact
+                      tree={treeArr}
+                      value={odpAssignments[onu.sn] ?? null}
+                      takenIds={Object.values(odpAssignments).filter((v): v is number => typeof v === 'number')}
+                      onChange={id => setOdpAssignments(prev => ({ ...prev, [onu.sn]: id }))}
+                    />
                     )}
                   </span>
                 </div>
