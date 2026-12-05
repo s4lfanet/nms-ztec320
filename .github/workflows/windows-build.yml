@@ -4,6 +4,10 @@ name: Windows build
 # cek API & halaman depan. Dijalankan manual, saat tag v*, dan saat file pembungkus berubah.
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag rilis untuk dilampiri zip (opsional, mis. v3.1.0)'
+        required: false
   push:
     tags: ['v*']
   pull_request:
@@ -12,6 +16,9 @@ on:
       - 'backend/windows_*.py'
       - 'backend/job_scheduler.py'
       - '.github/workflows/windows-build.yml'
+
+permissions:
+  contents: write   # perlu untuk melampirkan zip ke rilis
 
 jobs:
   build:
@@ -60,7 +67,8 @@ jobs:
           name: SalfanetNMS-windows
           path: SalfanetNMS-windows.zip
       - name: Lampirkan ke rilis (tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: SalfanetNMS-windows.zip
