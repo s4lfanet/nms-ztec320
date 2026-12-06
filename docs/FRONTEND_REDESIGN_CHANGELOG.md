@@ -13,3 +13,14 @@
 - Login: satu panel polos di tengah (merek + form). Dihapus: medan serat animasi, headline pemasaran, titik cahaya, dan CSS pendukungnya di `lightpath.css`.
 - Latar `app-mesh-bg` dihapus dari AppShell.
 - Tidak ditambahkan: indikator "status sinkronisasi" di topbar — belum ada endpoint ringan yang mendukungnya; dicatat untuk fase 4.
+
+## Fase 3 — Halaman inti (sebagian)
+- Semua ONU: state error + tombol coba lagi (sebelumnya halaman bisa crash bila API gagal), header tabel menempel saat di-scroll (tinggi dibatasi ke viewport di desktop), judul kolom berhuruf biasa. Cek audit: pencarian, urut, paginasi, filter status/OLT/slot/PON, kolom RX ONU, N/A (bukan 0 dBm), aksi per baris, dan skeleton sudah ada dan dipertahankan.
+- `ErrorState` kini ikut terjemahan (`common.loadFailed/loadFailedHint/retry`).
+- Global (`noc.css`): judul kolom tabel di semua halaman tanpa KAPITAL; chip filter/status bersudut 6 px, bukan pil.
+- Tidak ada perubahan API, filter, atau logika provisioning.
+
+### Belum / catatan fase 3
+- Filter vendor ONU dan menu klik-kanan tidak ditambahkan (data vendor per ONU belum ada di API daftar; menu aksi per baris sudah ada).
+- Badge koneksi OLT (CLI/SNMP) dan beberapa elemen lain masih berbentuk pil karena memakai `rounded-full` langsung di TSX (±180 tempat) — dirapikan per halaman di fase berikutnya.
+- Chassis/PON/uplink/wizard hanya mendapat gaya global; belum dirombak per halaman.

@@ -179,3 +179,12 @@ header.sticky { border-bottom: 1px solid var(--border-color); }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ─── Kepala tabel: kalimat biasa, bukan KAPITAL; kolom kepala menempel ─── */
+.data-table thead th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+
+/* Judul kolom tabel di semua halaman: kalimat biasa */
+main th[class] { text-transform: none; letter-spacing: 0; }
+
+/* Chip filter/status: persegi bersudut 6px, bukan pil */
+.status-chip { border-radius: var(--radius-sm); }

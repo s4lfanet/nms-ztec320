@@ -1,5 +1,8 @@
 {
   "common": {
+    "loadFailed": "Failed to load",
+    "loadFailedHint": "Something went wrong. Try again.",
+    "retry": "Retry",
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel",
@@ -197,6 +200,8 @@
     "uptime": "Uptime"
   },
   "allOnus": {
+    "loadFailed": "Failed to load ONU list",
+    "loadFailedHint": "The server did not respond. Check the connection and try again.",
     "title": "All ONUs",
     "subtitle": "{{count}} optical network units",
     "exportCsv": "Export CSV",

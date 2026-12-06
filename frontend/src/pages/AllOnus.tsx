@@ -17,7 +17,7 @@ import { useDashboardWs } from '../hooks/useDashboardWs';
 import { LocationPicker } from '../components/LocationPicker';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
-import { Button, Card, EmptyState, Select, Input, Modal, StatusStrip, ActionMenu } from '../components/ui';
+import { Button, Card, EmptyState, ErrorState, Select, Input, Modal, StatusStrip, ActionMenu } from '../components/ui';
 import { useStatusFlash, flashClass } from '../hooks/useStatusFlash';
 import { FilterBar, SearchBar, StatusBadge } from '../components/shared';
 
@@ -66,7 +66,7 @@ export function AllOnus() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { data, isLoading, isFetching, dataUpdatedAt } = useQuery({
+  const { data, isLoading, isFetching, dataUpdatedAt, isError, refetch } = useQuery({
     queryKey: ['all-onus', oltFilter, statusFilter, signalFilter, ponFilter, slotFilter, debouncedSearch, page, pageSize, sortBy, sortDir],
     queryFn: () => api.allOnus({ olt: oltFilter, status: statusFilter, signal: signalFilter, pon: ponFilter !== 'all' ? ponFilter : (slotFilter !== 'all' ? `slot/${slotFilter}` : 'all'), search: debouncedSearch, page, page_size: pageSize, sort_by: sortBy || undefined, sort_dir: sortDir }),
     refetchInterval: 30000,
@@ -196,6 +196,7 @@ export function AllOnus() {
   const onuFlash = useStatusFlash((data as AllOnusData | undefined)?.onus, o => o.id, o => o.status);
 
   if (isLoading) return <TableSkeleton />;
+  if (isError && !data) return <ErrorState title={t('allOnus.loadFailed')} message={t('allOnus.loadFailedHint')} onRetry={() => refetch()} />;
 
   const { onus, signal_stats, olts, pon_ports, total, total_pages } = data as AllOnusData;
 
@@ -421,22 +422,22 @@ export function AllOnus() {
         bodyClassName="p-0"
         className={cn('overflow-hidden transition-opacity', isFilterFetching && 'opacity-40')}
       >
-        <div className="overflow-x-auto">
+        <div className="overflow-auto md:max-h-[calc(100vh-15rem)]">
           {/* Desktop table */}
           <table className="hidden md:table w-full whitespace-nowrap">
-            <thead>
-              <tr className="border-b border-brd bg-glass/50">
+            <thead className="sticky top-0 z-[2] bg-glass">
+              <tr className="border-b border-brd bg-glass">
                 <SortTh col="olt" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>{t('allOnus.colOlt')}</SortTh>
                 <SortTh col="name" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>{t('allOnus.colName')}</SortTh>
                 <SortTh col="status" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>{t('allOnus.colStatus')}</SortTh>
                 <SortTh col="rx_onu" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>{t('allOnus.colRxOnu')}</SortTh>
                 <SortTh col="sn" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>{t('allOnus.colSn')}</SortTh>
                 <SortTh col="type" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>{t('allOnus.colType')}</SortTh>
-                <th className="px-3 py-3 text-left text-[11px] font-semibold text-tx3 uppercase tracking-wider">{t('allOnus.colDistance')}</th>
-                <th className="px-3 py-3 text-left text-[11px] font-semibold text-tx3 uppercase tracking-wider">{t('allOnus.colTechnician')}</th>
-                <th className="px-3 py-3 text-left text-[11px] font-semibold text-tx3 uppercase tracking-wider">{t('allOnus.colOdp')}</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-tx3">{t('allOnus.colDistance')}</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-tx3">{t('allOnus.colTechnician')}</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-tx3">{t('allOnus.colOdp')}</th>
                 <SortTh col="onu_id" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>{t('allOnus.colId')}</SortTh>
-                <th className="sticky right-0 z-[1] bg-surface px-3 py-3 text-right text-[11px] font-semibold text-tx3 uppercase tracking-wider shadow-[-8px_0_12px_-10px_rgb(0_0_0/0.35)]">{t('allOnus.colActions')}</th>
+                <th className="sticky right-0 z-[1] bg-surface px-3 py-3 text-right text-xs font-semibold text-tx3 shadow-[-8px_0_12px_-10px_rgb(0_0_0/0.35)]">{t('allOnus.colActions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -908,7 +909,7 @@ function SortTh({ col, sortBy, sortDir, onSort, children }: {
   return (
     <th
       onClick={() => onSort(col)}
-      className="px-4 py-3 text-left text-[11px] font-semibold text-tx3 uppercase tracking-wider cursor-pointer hover:text-tx1 select-none transition-colors"
+      className="px-4 py-3 text-left text-xs font-semibold text-tx3 cursor-pointer hover:text-tx1 select-none transition-colors"
     >
       <span className="inline-flex items-center gap-1">
         {children}

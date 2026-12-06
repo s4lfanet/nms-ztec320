@@ -1,5 +1,8 @@
 {
   "common": {
+    "loadFailed": "Gagal memuat data",
+    "loadFailedHint": "Terjadi kesalahan. Coba lagi.",
+    "retry": "Coba lagi",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -197,6 +200,8 @@
     "uptime": "Uptime"
   },
   "allOnus": {
+    "loadFailed": "Gagal memuat daftar ONU",
+    "loadFailedHint": "Server tidak merespons. Periksa koneksi lalu coba lagi.",
     "title": "Semua ONU",
     "subtitle": "{{count}} optical network unit",
     "exportCsv": "Export CSV",
