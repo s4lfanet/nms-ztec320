@@ -109,7 +109,7 @@ export function OltConfiguration() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 md:gap-3">
                 <h2 className="text-lg md:text-xl font-bold truncate">{olt.name}</h2>
-                <span className={cn('px-2 py-0.5 md:px-2.5 md:py-1 rounded-full text-[10px] md:text-xs font-medium flex-shrink-0', olt.is_online ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>
+                <span className={cn('px-2 py-0.5 md:px-2.5 md:py-1 rounded text-[11px] md:text-xs font-medium flex-shrink-0', olt.is_online ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>
                   {olt.is_online ? 'Online' : 'Offline'}
                 </span>
               </div>
@@ -465,7 +465,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
               )}
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
+              <span className={cn('px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
                 {String(uplink.oper_status || '-').toUpperCase()}
               </span>
               <span className="text-[10px] md:text-xs text-tx3 truncate">{String(uplink.speed || 'N/A')} <span className="hidden sm:inline">{String(uplink.duplex || '').toUpperCase()} {String(uplink.medium || '')}</span></span>
@@ -859,15 +859,15 @@ function PonPortCard({ port, canManage, onToggle, onEdit, oltId }: {
             <div className="flex items-center gap-2">
               <strong className="text-sm">Port {String(port.port_number)}</strong>
               {isEpon ? (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium bg-info/15 text-info">EPON</span>
+                <span className="px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium bg-info/15 text-info">EPON</span>
               ) : (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium bg-success/15 text-success">GPON</span>
+                <span className="px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium bg-success/15 text-success">GPON</span>
               )}
               {!isPlaceholder && (
-                <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{isUp ? 'UP' : 'DOWN'}</span>
+                <span className={cn('px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{isUp ? 'UP' : 'DOWN'}</span>
               )}
               {isPlaceholder && (
-                <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{isUp ? 'UP' : 'DOWN'}</span>
+                <span className={cn('px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{isUp ? 'UP' : 'DOWN'}</span>
               )}
               {String(port.name || '') && <span className="text-xs md:text-sm font-semibold text-accent truncate">{String(port.name)}</span>}
             </div>
@@ -1141,7 +1141,7 @@ function VlansTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
               <div className="flex items-center gap-2">
                 <span className="text-xs text-tx3">{i + 1}</span>
                 <span className="font-bold text-sm">VLAN {String(v.vlan_id)}</span>
-                <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] font-medium', String(v.vlan_type || '').includes('L3') ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
+                <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-medium', String(v.vlan_type || '').includes('L3') ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
                   {String(v.vlan_type || 'L2')}
                 </span>
               </div>
@@ -1520,7 +1520,7 @@ function WanIpTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-tx3">{i + 1}</span>
                     <span className="font-bold text-sm">{String(wp.name)}</span>
-                    <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] font-medium', isDhcp ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
+                    <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-medium', isDhcp ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
                       {isDhcp ? 'DHCP' : 'Static'}
                     </span>
                   </div>
@@ -1983,7 +1983,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                 </div>
                 <div className="flex flex-col items-end gap-0.5">
                   <div className="flex items-center gap-2">
-                    <span className={cn('px-1.5 py-0.5 rounded-full text-[10px]', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span>
+                    <span className={cn('px-1.5 py-0.5 rounded text-[11px]', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span>
                     <span className="text-[10px] text-tx3">{String(c.ports_up || '0')}↑ / {String(c.ports_down || '0')}↓</span>
                   </div>
                   {Boolean(c.cpu_usage || c.memory_usage || c.temperature) && (
@@ -2038,7 +2038,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                   <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-glass/30 border border-brd">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-sm font-medium">{c.community}</span>
-                      <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] font-medium', c.access === 'rw' ? 'bg-accent/15 text-accent' : 'bg-glass text-tx3')}>
+                      <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-medium', c.access === 'rw' ? 'bg-accent/15 text-accent' : 'bg-glass text-tx3')}>
                         {c.access === 'rw' ? 'READ-WRITE' : 'READ-ONLY'}
                       </span>
                     </div>
@@ -2080,7 +2080,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                   <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-glass/30 border border-brd">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-sm font-medium">{u.username}</span>
-                      {u.level && <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-glass text-tx3">Level {u.level}</span>}
+                      {u.level && <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-glass text-tx3">Level {u.level}</span>}
                     </div>
                     <button onClick={() => deleteUser(u.username)} className="text-danger hover:text-danger/80 p-1">
                       <Trash2 size={14} />

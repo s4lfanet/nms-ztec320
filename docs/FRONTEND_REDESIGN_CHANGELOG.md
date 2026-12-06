@@ -24,3 +24,9 @@
 - Filter vendor ONU dan menu klik-kanan tidak ditambahkan (data vendor per ONU belum ada di API daftar; menu aksi per baris sudah ada).
 - Badge koneksi OLT (CLI/SNMP) dan beberapa elemen lain masih berbentuk pil karena memakai `rounded-full` langsung di TSX (±180 tempat) — dirapikan per halaman di fase berikutnya.
 - Chassis/PON/uplink/wizard hanya mendapat gaya global; belum dirombak per halaman.
+
+## Fase 4 — Monitoring, FTTH, alert
+- Topbar: indikator "Sinkron <waktu>" (sinkronisasi OLT terakhir, memakai cache `['dashboard']` — satu permintaan saat halaman dimuat, tanpa polling baru); berubah amber bila > 30 menit. Tampil mulai lebar `xl`, disembunyikan bila belum ada data sinkron.
+- Dialog/sheet: radius 12 px (`rounded-xl`) menggantikan `rounded-2xl` di 7 tempat; badge status kecil 9–10 px berbentuk pil → persegi 4 px, teks 11 px; efek `hover:scale` dekoratif pada sel core/port dihapus.
+- Audit: Insiden, Detail insiden, Riwayat alert, Trafik, dan Peta FTTH sudah memakai marker/titik fungsional tanpa glow; tidak ada perubahan struktur. Peta Leaflet tidak dapat dirender di sandbox uji (tile butuh internet), jadi tampilan peta belum diverifikasi visual.
+- Belum: bedakan status alert aktif/acknowledged/resolved di UI di luar yang sudah ada; panel lapisan peta yang dapat dilipat dan layar penuh belum diaudit.

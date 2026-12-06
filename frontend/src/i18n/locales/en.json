@@ -92,6 +92,9 @@
     "devices": "SNMP Monitoring"
   },
   "topbar": {
+    "syncAgo": "Synced {{ago}}",
+    "syncTitle": "Last OLT sync time",
+    "syncStale": "OLT sync is stale — check the sync job",
     "wsLive": "Live",
     "wsReconnecting": "Reconnecting…",
     "wsOffline": "Live updates off",

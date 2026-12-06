@@ -6,7 +6,9 @@ import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { cn } from '../../lib/utils';
+import { cn, timeAgo } from '../../lib/utils';
+import { api } from '../../lib/api';
+import { RefreshCw } from 'lucide-react';
 import { useDashboardWs, useDashboardWsStatus } from '../../hooks/useDashboardWs';
 
 type NotifType = 'alarm' | 'unregister' | 'general';
@@ -142,7 +144,7 @@ function NotifDropdown({
           <TypeIcon size={16} className={TYPE_CONFIG[type].headerClass} />
           <span className="font-semibold text-sm">{t(TYPE_CONFIG[type].labelKey)}</span>
           {unreadCount > 0 && (
-            <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-bold text-white', TYPE_CONFIG[type].badgeClass)}>{unreadCount}</span>
+            <span className={cn('px-2 py-0.5 rounded text-[11px] font-bold text-white', TYPE_CONFIG[type].badgeClass)}>{unreadCount}</span>
           )}
         </div>
         <div className="flex gap-1">
@@ -362,6 +364,18 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   // ('onu_change' also covers sync completion — see ws_bridge.py)
   const alertWsMsg = useDashboardWs();
   const wsStatus = useDashboardWsStatus();
+  // Sinkron terakhir OLT: pakai cache dashboard yang sama (tanpa polling baru).
+  const { data: dashSync } = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: () => api.dashboard(),
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
+  });
+  const lastSyncIso = useMemo(() => {
+    const times = (dashSync?.olts || []).map(o => o.last_sync).filter((x): x is string => !!x).map(x => new Date(x).getTime());
+    return times.length ? new Date(Math.max(...times)).toISOString() : null;
+  }, [dashSync]);
+  const syncStale = lastSyncIso ? Date.now() - new Date(lastSyncIso).getTime() > 30 * 60000 : false;
   useEffect(() => {
     if (alertWsMsg && (alertWsMsg.event === 'alert' || alertWsMsg.event === 'onu_change')) {
       qc.invalidateQueries({ queryKey: ['notifications'] });
@@ -460,6 +474,16 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
       </div>
 
       <div className="flex items-center gap-1">
+        {lastSyncIso && (
+          <div
+            className={cn('hidden xl:inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-xs font-medium mr-1', syncStale ? 'border-warning/40 text-warning' : 'border-brd text-tx2')}
+            role="status"
+            title={syncStale ? t('topbar.syncStale') : t('topbar.syncTitle')}
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>{t('topbar.syncAgo', { ago: timeAgo(lastSyncIso) })}</span>
+          </div>
+        )}
         <div
           className={cn(
             'hidden md:inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-xs font-medium mr-1',

@@ -92,6 +92,9 @@
     "devices": "Monitoring SNMP"
   },
   "topbar": {
+    "syncAgo": "Sinkron {{ago}}",
+    "syncTitle": "Waktu sinkronisasi OLT terakhir",
+    "syncStale": "Sinkronisasi OLT sudah lama — periksa job sinkron",
     "wsLive": "Real-time aktif",
     "wsReconnecting": "Menyambung ulang…",
     "wsOffline": "Real-time putus",

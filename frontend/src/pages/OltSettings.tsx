@@ -407,7 +407,7 @@ export function OltSettings() {
                   <div className="font-semibold text-sm truncate">{olt.name}</div>
                   <div className="text-xs text-tx3 truncate">{olt.ip_address} • {olt.model}</div>
                 </div>
-                <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium flex-shrink-0', olt.is_online ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>
+                <span className={cn('px-2 py-0.5 rounded text-[11px] font-medium flex-shrink-0', olt.is_online ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>
                   {olt.is_online ? t('common.online') : t('common.offline')}
                 </span>
               </div>

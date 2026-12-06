@@ -43,7 +43,7 @@ export function Modal({ open, onClose, title, icon, children, size = 'md', foote
       <div className="modal-wrapper">
         <div
           className={cn(
-            'relative glass-card w-full flex flex-col rounded-t-2xl md:rounded-2xl',
+            'relative glass-card w-full flex flex-col rounded-t-xl md:rounded-xl',
             'max-h-[90dvh] md:max-h-[85dvh] animate-slide-up md:animate-fade-in',
             sizeMap[size],
           )}
