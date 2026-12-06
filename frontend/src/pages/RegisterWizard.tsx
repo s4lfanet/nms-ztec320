@@ -48,6 +48,33 @@ const STEPS = [
   { id: 4, label: 'wiz.stepReview' },
 ];
 
+const SERVICE_TEMPLATES = [
+  { v: 'bridge', l: 'Bridge', desc: 'Transparent bridge mode' },
+  { v: 'pppoe', l: 'PPPoE', desc: 'PPPoE dial-up internet' },
+  { v: 'zte_single', l: 'ZTE Single', desc: 'Single SSID + VLAN' },
+  { v: 'zte_full', l: 'ZTE Dual Band', desc: 'Dual SSID, Dual VLAN, TR069' },
+  { v: 'zte_multi', l: 'ZTE Multi-Service', desc: '1-4 services, IPTV, TR069' },
+  { v: 'huawei_full', l: 'Huawei Full', desc: 'Multi VLAN, WAN DHCP' },
+  { v: 'fiberhome_veip', l: 'Fiberhome VEIP', desc: 'TR069+Internet+VoIP' },
+  { v: 'nokia', l: 'Nokia VEIP', desc: 'Named services, shared gemport, TR069' },
+];
+
+// Saran template dari awalan serial number. Hanya saran (tidak diterapkan otomatis)
+// supaya perintah yang dikirim ke OLT tetap sama kecuali teknisi memilihnya.
+function suggestTemplate(sns: string[]): string | null {
+  if (sns.length === 0) return null;
+  const pick = (sn: string) => {
+    const u = sn.toUpperCase();
+    if (u.startsWith('ZTEG')) return 'zte_single';
+    if (u.startsWith('FHTT')) return 'fiberhome_veip';
+    if (u.startsWith('HWTC')) return 'huawei_full';
+    if (u.startsWith('ALCL')) return 'nokia';
+    return null;
+  };
+  const first = pick(sns[0]);
+  return first && sns.every(sn => pick(sn) === first) ? first : null;
+}
+
 function generateRegisterScript(d: WizardData): string {
   const lines: string[] = [];
   const onu = d.selectedOnus[0];
@@ -552,6 +579,7 @@ export function RegisterWizard() {
 
   // Optional: assign each ONU straight to an ODP port at registration time
   // (per-ONU, since each modem usually goes to a different customer's port).
+  const [showTplPicker, setShowTplPicker] = useState(false);
   const [odpAssignments, setOdpAssignments] = useState<Record<string, number | null>>({});
   const { data: odpTreeData } = useQuery({
     queryKey: ['ftth-tree'],
@@ -942,30 +970,47 @@ export function RegisterWizard() {
             </Select>
           )}
 
-          {/* Service Template */}
+          {/* Service Template — ringkas; daftar lengkap ada di "Ubah" */}
           <div>
             <label className="label-sm mb-2">{t('wiz.serviceTemplate')}</label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
-              {[
-                { v: 'bridge', l: 'Bridge', desc: 'Transparent bridge mode' },
-                { v: 'pppoe', l: 'PPPoE', desc: 'PPPoE dial-up internet' },
-                { v: 'zte_single', l: 'ZTE Single', desc: 'Single SSID + VLAN' },
-                { v: 'zte_full', l: 'ZTE Dual Band', desc: 'Dual SSID, Dual VLAN, TR069' },
-                { v: 'zte_multi', l: 'ZTE Multi-Service', desc: '1-4 services, IPTV, TR069' },
-                { v: 'huawei_full', l: 'Huawei Full', desc: 'Multi VLAN, WAN DHCP' },
-                { v: 'fiberhome_veip', l: 'Fiberhome VEIP', desc: 'TR069+Internet+VoIP' },
-                { v: 'nokia', l: 'Nokia VEIP', desc: 'Named services, shared gemport, TR069' },
-              ].map(t => (
-                <button key={t.v} onClick={() => update('template', t.v)}
-                  className={cn(
-                    'p-2.5 md:p-3 rounded-xl border text-left transition-all',
-                    data.template === t.v ? 'border-accent bg-accent/10' : 'border-brd hover:border-accent/30 bg-glass',
-                  )}>
-                  <div className="text-xs md:text-sm font-medium">{t.l}</div>
-                  <div className="text-[10px] md:text-xs text-tx3">{t.desc}</div>
-                </button>
-              ))}
-            </div>
+            {(() => {
+              const cur = SERVICE_TEMPLATES.find(x => x.v === data.template);
+              const sug = suggestTemplate(data.selectedOnus.map(o => o.sn));
+              const sugTpl = sug && sug !== data.template ? SERVICE_TEMPLATES.find(x => x.v === sug) : null;
+              return (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 p-2.5 md:p-3 rounded-xl border border-accent bg-accent/10">
+                    <div className="min-w-0">
+                      <div className="text-xs md:text-sm font-medium">{cur?.l || data.template}</div>
+                      <div className="text-[10px] md:text-xs text-tx3">{cur?.desc}</div>
+                    </div>
+                    <Button variant="secondary" onClick={() => setShowTplPicker(v => !v)}>
+                      {showTplPicker ? t('wiz.tplHide') : t('wiz.tplChange')}
+                    </Button>
+                  </div>
+                  {sugTpl && (
+                    <button onClick={() => update('template', sugTpl.v)}
+                      className="text-xs text-accent underline text-left">
+                      {t('wiz.tplSuggest', { name: sugTpl.l })}
+                    </button>
+                  )}
+                  {showTplPicker && (
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
+                      {SERVICE_TEMPLATES.map(x => (
+                        <button key={x.v} onClick={() => update('template', x.v)}
+                          className={cn(
+                            'p-2.5 md:p-3 rounded-xl border text-left transition-all',
+                            data.template === x.v ? 'border-accent bg-accent/10' : 'border-brd hover:border-accent/30 bg-glass',
+                          )}>
+                          <div className="text-xs md:text-sm font-medium">{x.l}</div>
+                          <div className="text-[10px] md:text-xs text-tx3">{x.desc}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <hr className="border-brd" />
