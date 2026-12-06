@@ -231,6 +231,8 @@ _HSGQ_OLD_OPTIC = '.50224.3.3.3.1'
 def _hsgq_id(pid, col):
     return {'id': pid, 'onu_status': f'{_HSGQ_ID_TABLE}.{col}', 'onu_name': f'{_HSGQ_ID_TABLE}.2',
             'onu_distance': f'{_HSGQ_ID_TABLE}.19', 'olt_rx': f'{_HSGQ_ID_OPTIC}.4',
+            # firmware "ID": kolom 15 = serial asli ONU (mis. FHTTc1959c4c), kolom 9 = model (mis. HG6145D2)
+            'onu_sn': f'{_HSGQ_ID_TABLE}.15', 'onu_model': f'{_HSGQ_ID_TABLE}.9',
             'onu_tx': f'{_HSGQ_ID_OPTIC}.5'}
 
 

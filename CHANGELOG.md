@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan — HSGQ firmware "ID" (mis. HSGQ-G02ID): ONU hilang, serial palsu, tipe kosong
+- Dari dump SNMP HSGQ-G02ID (179 ONU): indeks ONU berbasis nol, sehingga ONU ke-0 dan ke-1 tiap PON sama-sama dibaca sebagai id 1 dan satu ONU per PON tertimpa. Kini id 0 dipertahankan (179/179 ONU unik; pada dump itu 177 sebelumnya).
+- Serial ONU kini diambil dari kolom serial asli (mis. `FHTTc1959c4c`) menggantikan placeholder `HSGQ-1-1-1`, dan Tipe/Model ONU dari kolom model (mis. `HG6145D2`, `HG6045F3`) — sebelumnya selalu kosong. Pencocokan ONU di sync memakai onu_index sehingga data ONU yang sudah ada tidak terduplikasi.
+
 ## Peningkatan — Pemilih ODP/port yang lebih mudah (Semua ONU, Register, Provision)
 - Dropdown datar berisi ratusan "ODP — Port N" diganti panel pemilih: cari nama ODP/ODC, tiap ODP tampil sebagai kartu dengan jalur (OTB › ODC), sisa slot ("3 kosong dari 8"), dan kisi port — hijau = kosong (ketuk untuk memilih), abu-abu = terisi (nama pelanggan/ONU tampil), biru = terpilih. Tombol "Pakai port kosong pertama" per ODP, "Kosongkan pilihan", dan ODP penuh disembunyikan/ditaruh di bawah.
 - Bila ONU punya koordinat, ODP diurutkan dari yang terdekat dan menampilkan jarak. Di wizard Register/Provision, port yang sudah dipilih untuk ONU lain tampil terisi sehingga tidak bisa dobel. Berlaku juga untuk edit di tempat pada tabel Semua ONU.

@@ -101,3 +101,28 @@ def test_optic_index_with_zero_suffix_and_centi_scale(monkeypatch):
     assert by[(1, 1)]['tx_power'] == 0.95          # bukan 9.5 (skala /100)
     assert by[(2, 1)]['rx_power'] == -19.99
     assert by[(1, 1)]['distance'] == 1200
+
+
+def test_firmware_id_serial_model_dan_onu_pertama_tidak_bentrok(monkeypatch):
+    """Dump HSGQ-G02ID asli: indeks berbasis nol (ONU 0 & 1 dulu sama-sama jadi id 1), serial & model nyata."""
+    k0, k1 = str(P1 + 0), str(P1 + 1)
+    data = {
+        '.50224.3.12.2.1.5': {k0: 1, k1: 1},                     # status (kolom 5 cocok penghitung OLT)
+        '.50224.3.12.2.1.3': {k0: 1, k1: 0},
+        '.50224.3.12.2.1.4': {k0: 1, k1: 1},
+        '.50224.3.2.3.1.4': {'1': 2},
+        '.50224.3.12.2.1.2': {k0: 'ONT01/000', k1: 'LIYANA'},
+        '.50224.3.12.2.1.15': {k0: 'FHTTc1959c4c', k1: 'YEKFcb6d6e32'},
+        '.50224.3.12.2.1.9': {k0: 'HG6045F3', k1: 'CL603V3.0'},
+        '.50224.3.12.3.1.4': {f'{k0}.0.0': -2700, f'{k1}.0.0': -2300, f'{k0}.65535.65535': -4000},
+        '.50224.3.12.3.1.5': {f'{k0}.0.0': 207, f'{k1}.0.0': 272},
+    }
+    import snmp_core
+    monkeypatch.setattr(snmp_core, 'SNMPCollector', _fake(data))
+    onus = _adapter('HSGQ-G02ID').collect_onus()
+    keys = {(o['port'], o['onu_id']) for o in onus}
+    assert keys == {(1, 0), (1, 1)}                               # tidak ada yang hilang
+    by = {o['onu_id']: o for o in onus}
+    assert by[0]['serial_number'] == 'FHTTc1959c4c' and by[0]['actual_type'] == 'HG6045F3'
+    assert by[1]['serial_number'] == 'YEKFcb6d6e32' and by[1]['actual_type'] == 'CL603V3.0'
+    assert by[0]['rx_power'] == -27.0 and by[0]['tx_power'] == 2.07

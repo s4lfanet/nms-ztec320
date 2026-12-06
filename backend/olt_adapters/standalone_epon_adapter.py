@@ -275,20 +275,26 @@ class StandaloneEponAdapter(BaseOLTAdapter):
             status_res = sc._run(sc._walk_async(status_oid)) if status_oid else {}
             rx_res = sc._run(sc._walk_async(rx_oid)) if rx_oid else {}
             dist_res = sc._run(sc._walk_async(dist_oid)) if dist_oid else {}
+            model_oid = oids.get('onu_model')
+            model_res = sc._run(sc._walk_async(model_oid)) if model_oid else {}
             tx_oid = oids.get('onu_tx')
             tx_res = sc._run(sc._walk_async(tx_oid)) if tx_oid else {}
             optic_scale = None
             if vendor == 'hsgq':
                 # Laporan lapangan: indeks optik HSGQ ber-ekor ('16777472.0.0')
                 # sedangkan tabel status/jarak '16777472' → redaman N/A.
-                sn_res, name_res, status_res, rx_res, dist_res, tx_res = (
-                    _norm_index_keys(r) for r in (sn_res, name_res, status_res, rx_res, dist_res, tx_res))
+                sn_res, name_res, status_res, rx_res, dist_res, tx_res, model_res = (
+                    _norm_index_keys(r) for r in (sn_res, name_res, status_res, rx_res, dist_res, tx_res, model_res))
                 tx_res = self._hsgq_tx_column(sc, oids, tx_res)
                 optic_scale = _centi_dbm   # nilai mentah = dBm × 100
 
             all_keys = list(dict.fromkeys(list(status_res.keys()) + list(sn_res.keys()) + list(name_res.keys())))
             for key in all_keys:
                 slot, port, onu_id = parse_onu_suffix(key)
+                if vendor == 'hsgq' and str(key).isdigit() and int(key) > 0x01000000:
+                    # Indeks HSGQ berbasis nol: ONU pertama tiap PON = 0. parse_onu_suffix menaikkannya
+                    # jadi 1 sehingga bentrok dengan ONU kedua (satu ONU per PON hilang dari NMS).
+                    onu_id = int(key) & 0xFF
                 serial = format_mac_or_sn(sn_res.get(key))
                 name = str(name_res.get(key, '') or '').strip()
 
@@ -330,7 +336,7 @@ class StandaloneEponAdapter(BaseOLTAdapter):
                     'onu_rx_power': rx_dbm if status == 'online' else None,
                     'tx_power': (optic_scale or parse_optical_dbm)(tx_res.get(key)) if status == 'online' else None,
                     'distance': dist_val,
-                    'actual_type': '',
+                    'actual_type': str(model_res.get(key, '') or '').strip(),
                     'last_dereg_reason': '',
                     'pppoe': '',
                 })
