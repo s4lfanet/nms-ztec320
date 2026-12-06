@@ -108,6 +108,7 @@ def start_servers(flask_port: int = 5000, ws_port: int = 8765,
             directly from the internet. Configure via WS_HOST env var or
             --ws-host CLI argument.
     """
+    os.environ['NMS_WS_PORT'] = str(ws_port)   # self_check.py memeriksa WebSocket di port ini
     # Import Flask app
     from app import app as flask_app
     from api_async import fastapi_app

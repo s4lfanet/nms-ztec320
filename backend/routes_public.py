@@ -30,6 +30,15 @@ from services_sync import start_single_sync, start_sync_all
 
 bp = Blueprint('public', __name__)
 
+@bp.route('/api/public/health', methods=['GET'])
+def public_health():
+    """Healthcheck ringan tanpa login (Docker/monitor luar): 200 bila database + WebSocket hidup, selain itu 503.
+    Hanya mengembalikan status ya/tidak — tanpa detail internal."""
+    import self_check
+    ok, detail = self_check.liveness()
+    return jsonify({'status': 'ok' if ok else 'degraded', **detail}), (200 if ok else 503)
+
+
 @bp.route('/api/public/branding', methods=['GET'])
 def public_branding():
     """Get NMS branding — public, no auth. Used by login page."""

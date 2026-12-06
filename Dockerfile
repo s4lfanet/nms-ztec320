@@ -27,6 +27,6 @@ RUN mkdir -p /app/backend/instance/backups
 EXPOSE 5000 8765
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-    CMD curl -fsS http://localhost:5000/api/public/branding || exit 1
+    CMD curl -fsS http://localhost:5000/api/public/health || exit 1
 
 CMD ["python", "run_server.py"]

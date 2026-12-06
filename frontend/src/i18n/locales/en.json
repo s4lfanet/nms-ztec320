@@ -3208,7 +3208,18 @@
     "restoreGo": "Restore now",
     "restoreDoneRestart": "Database restored. The service is restarting; this page reloads automatically in a few seconds. You may need to log in again.",
     "restoreDoneManual": "Database restored, but the service could not restart automatically. Run: sudo systemctl restart salfanet-nms",
-    "reload": "Reload"
+    "reload": "Reload",
+    "connTest": "Connection test",
+    "connHint": "Checks the database, WebSocket, background jobs, and whether each OLT is reachable from the NMS server (port check only, no OLT login).",
+    "connRun": "Test now",
+    "connOk": "OK",
+    "connFail": "Failed",
+    "connDb": "Database",
+    "connWs": "WebSocket (real-time)",
+    "connJobs": "Background jobs",
+    "connOlts": "OLTs",
+    "connReachable": "reachable",
+    "connSkipped": "no telnet/SSH"
   },
   "flow": {
     "tab": "App traffic",

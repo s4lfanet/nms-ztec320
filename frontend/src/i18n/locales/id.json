@@ -3208,7 +3208,18 @@
     "restoreGo": "Pulihkan sekarang",
     "restoreDoneRestart": "Database dipulihkan. Layanan sedang restart; halaman dimuat ulang otomatis dalam beberapa detik. Anda mungkin perlu login lagi.",
     "restoreDoneManual": "Database dipulihkan, tetapi layanan tidak bisa restart otomatis. Jalankan: sudo systemctl restart salfanet-nms",
-    "reload": "Muat ulang"
+    "reload": "Muat ulang",
+    "connTest": "Tes koneksi",
+    "connHint": "Periksa database, WebSocket, pekerjaan latar, dan apakah tiap OLT bisa dijangkau dari server NMS (hanya cek port, tanpa login ke OLT).",
+    "connRun": "Tes sekarang",
+    "connOk": "OK",
+    "connFail": "Gagal",
+    "connDb": "Database",
+    "connWs": "WebSocket (real-time)",
+    "connJobs": "Pekerjaan latar",
+    "connOlts": "OLT",
+    "connReachable": "terjangkau",
+    "connSkipped": "tanpa telnet/SSH"
   },
   "flow": {
     "tab": "Trafik Aplikasi",

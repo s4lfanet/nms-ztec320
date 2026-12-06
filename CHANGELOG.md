@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur — Tes koneksi NMS + healthcheck yang memeriksa WebSocket
+- Kartu **Tes koneksi** di Update Sistem (super admin): memeriksa database, WebSocket real-time, pekerjaan latar, dan apakah tiap OLT terjangkau dari server NMS (TCP ke port telnet/SSH — tanpa login dan tanpa perintah ke OLT). OLT yang mati tidak membuat NMS dianggap sakit. API: `GET /api/system/self-check?olts=1`.
+- `GET /api/public/health` (tanpa login, hanya ya/tidak): 200 bila database + WebSocket hidup, 503 bila tidak. Healthcheck Docker kini memakainya; sebelumnya hanya memeriksa Flask sehingga WebSocket mati tidak terdeteksi.
+
 ## Perbaikan — HSGQ firmware "ID" (mis. HSGQ-G02ID): ONU hilang, serial palsu, tipe kosong
 - Dari dump SNMP HSGQ-G02ID (179 ONU): indeks ONU berbasis nol, sehingga ONU ke-0 dan ke-1 tiap PON sama-sama dibaca sebagai id 1 dan satu ONU per PON tertimpa. Kini id 0 dipertahankan (179/179 ONU unik; pada dump itu 177 sebelumnya).
 - Serial ONU kini diambil dari kolom serial asli (mis. `FHTTc1959c4c`) menggantikan placeholder `HSGQ-1-1-1`, dan Tipe/Model ONU dari kolom model (mis. `HG6145D2`, `HG6045F3`) — sebelumnya selalu kosong. Pencocokan ONU di sync memakai onu_index sehingga data ONU yang sudah ada tidak terduplikasi.
