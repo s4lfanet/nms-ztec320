@@ -16,7 +16,11 @@ Cabang `feat/frontend-enterprise-noc-redesign` dibanding `main` (c604270).
 ## Fungsi yang dipertahankan
 Tidak ada perubahan API, rute, izin, atau perintah OLT. Perubahan hanya CSS, kelas Tailwind, shell (sidebar/topbar/login), dan teks i18n. Yang dihapus: toggle gaya tampilan (glass/aurora) beserta penyimpanannya.
 
+## Diuji setelah fase 7
+- API `all-onus?vendor=` merespons 200 untuk semua nilai; menu klik-kanan muncul 5 item dan tertutup dengan Esc; layout 32 halaman × 6 lebar tetap lolos; vitest 49 lulus.
+
 ## Belum diuji / risiko
+- Tombol lapisan & layar penuh peta (data uji tanpa koordinat).
 - Peta FTTH (tile butuh internet; tidak bisa dirender di sandbox).
 - Mode terang di halaman selain Dashboard/Semua ONU; WhatsApp/Telegram, Cloudflare, Template, TR069, Auto-provision, Profil.
 - Indikator "Sinkron" di topbar tidak terlihat dengan data uji.

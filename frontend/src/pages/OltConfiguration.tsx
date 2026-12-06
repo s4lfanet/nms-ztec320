@@ -1116,7 +1116,7 @@ function VlansTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
                   ) : String(v.vlan_name || '-')
                 }</td>
                 <td className="py-2 px-3">
-                  <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', String(v.vlan_type || '').includes('L3') ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
+                  <span className={cn('px-2 py-0.5 rounded text-xs font-medium', String(v.vlan_type || '').includes('L3') ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
                     {String(v.vlan_type || 'L2')}
                   </span>
                 </td>
@@ -1492,7 +1492,7 @@ function WanIpTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
                     <td className="py-2 px-3">{i + 1}</td>
                     <td className="py-2 px-3 font-bold">{String(wp.name)}</td>
                     <td className="py-2 px-3">
-                      <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', isDhcp ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
+                      <span className={cn('px-2 py-0.5 rounded text-xs font-medium', isDhcp ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
                         {isDhcp ? 'DHCP' : 'Static'}
                       </span>
                     </td>
@@ -1907,7 +1907,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
               return (
                 <div key={k} className="flex items-center justify-between">
                   <span className="text-tx3 text-sm">{k}</span>
-                  <span className={cn('px-2.5 py-0.5 rounded-full text-xs font-medium', isConnected ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
+                  <span className={cn('px-2.5 py-0.5 rounded text-xs font-medium', isConnected ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
                     {String(v || 'disconnected').toUpperCase()}
                   </span>
                 </div>
@@ -1961,7 +1961,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                   <tr key={i} className="border-b border-brd/50">
                     <td className="py-2 px-3 font-bold">{String(c.slot)}</td>
                     <td className="py-2 px-3">{String(c.card_type)}</td>
-                    <td className="py-2 px-3"><span className={cn('px-2 py-0.5 rounded-full text-xs', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span></td>
+                    <td className="py-2 px-3"><span className={cn('px-2 py-0.5 rounded text-xs', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span></td>
                     <td className="py-2 px-3">{c.cpu_usage ? `${Number(c.cpu_usage)}%` : '-'}</td>
                     <td className="py-2 px-3">{c.memory_usage ? `${Number(c.memory_usage)}%${c.memory_total ? ` (${Number(c.memory_total)}MB)` : ''}` : '-'}</td>
                     <td className="py-2 px-3">{c.temperature ? `${Number(c.temperature)}°C` : '-'}</td>

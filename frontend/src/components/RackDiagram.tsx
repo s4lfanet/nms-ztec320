@@ -499,7 +499,7 @@ function SlotRow({ slot, onSelectPort }: { slot: ChassisSlot; onSelectPort: (por
               <HardDrive size={13} className="hidden sm:block flex-shrink-0" style={{ color: labelColor }} />
             )}
             <div className="flex flex-col">
-              <span className="text-[10px] sm:text-xs font-bold font-mono tracking-wider" style={{ color: labelColor }}>{slot.cardType}</span>
+              <span className="text-[10px] sm:text-xs font-bold font-mono" style={{ color: labelColor }}>{slot.cardType}</span>
               {temp != null && temp >= 50 && (
                 <span className="text-[7px] sm:text-[8px] font-mono leading-none" style={{ color: temp >= 65 ? 'var(--color-danger)' : temp >= 55 ? 'var(--color-warning)' : 'var(--color-warning)' }}>{temp}°C</span>
               )}
@@ -524,7 +524,7 @@ function SlotRow({ slot, onSelectPort }: { slot: ChassisSlot; onSelectPort: (por
       {/* Port area */}
       <div className={cn('py-1.5 sm:py-2 pl-0.5 pr-1 sm:pr-2 overflow-x-auto', 'flex-1')}>
         {!isActive ? (
-          <div className="flex items-center h-full text-xs text-tx3 tracking-[0.3em] justify-center">EMPTY</div>
+          <div className="flex items-center h-full text-xs text-tx3 justify-center">EMPTY</div>
         ) : (isSmxa || isUplink) ? (
           /* Uplink ports — clickable, inline layout */
           <div className="flex items-center gap-0.5 sm:gap-1 flex-nowrap">

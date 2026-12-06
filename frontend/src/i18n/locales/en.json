@@ -204,6 +204,12 @@
     "uptime": "Uptime"
   },
   "allOnus": {
+    "ctxCopySn": "Copy SN",
+    "ctxCopyPppoe": "Copy PPPoE",
+    "copiedValue": "Copied: {{v}}",
+    "vendor": "ONU brand",
+    "vendorAll": "All brands",
+    "vendorOther": "Other",
     "loadFailed": "Failed to load ONU list",
     "loadFailedHint": "The server did not respond. Check the connection and try again.",
     "title": "All ONUs",
@@ -2208,6 +2214,10 @@
     "emptyNoExplicitPort": "Empty = no explicit port config (ports keep ONT defaults / existing auto-tag)."
   },
   "cmp_map": {
+    "showLayer": "Show layer",
+    "hideLayer": "Hide layer",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
     "linkOkPppoePing": "Link OK (PPPoE + ping)",
     "linkSlowLoss": "Link slow / loss",
     "linkDownPingTimeout": "Link down (ping timeout)",

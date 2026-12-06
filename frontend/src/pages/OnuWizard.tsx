@@ -1239,7 +1239,7 @@ export function OnuWizard({ mode }: { mode: WizardMode }) {
               {t('wiz.cliPreview')}
             </button>
             {showScript && (
-              <pre className="mt-2 p-3 rounded-lg bg-black/30 border border-brd text-xs font-mono overflow-x-auto max-h-80 overflow-y-auto text-tx2">
+              <pre className="mt-2 p-3 rounded-lg bg-glass border border-brd text-xs font-mono overflow-x-auto max-h-80 overflow-y-auto text-tx2">
                 {script}
               </pre>
             )}

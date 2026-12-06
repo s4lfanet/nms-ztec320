@@ -1955,7 +1955,7 @@ function TechnicianAreasCard() {
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('pg_alerts.areaTechnicians')}>
                 {techs.map(u => (
                   <button key={u.id} type="button" aria-pressed={userIds.includes(u.id)} onClick={() => toggleUser(u.id)}
-                    className={cn('rounded-full border px-3 py-1 text-xs transition-colors',
+                    className={cn('rounded border px-3 py-1 text-xs transition-colors',
                       userIds.includes(u.id) ? 'border-accent bg-accent/10 text-accent' : 'border-brd text-tx2 hover:border-accent hover:text-accent')}>
                     {u.full_name || u.username}
                   </button>
@@ -1969,7 +1969,7 @@ function TechnicianAreasCard() {
               <div className="chip-wrap mb-2">
                 {(['all', ...AREA_TYPES] as const).map(ty => (
                   <button key={ty} type="button" aria-pressed={typeFilter === ty} onClick={() => setTypeFilter(ty)}
-                    className={cn('shrink-0 rounded-full border px-3 py-1 text-xs',
+                    className={cn('shrink-0 rounded border px-3 py-1 text-xs',
                       typeFilter === ty ? 'border-accent bg-accent/10 text-accent' : 'border-brd text-tx2')}>
                     {ty === 'all' ? t('pg_alerts.areaAllTypes') : ty.toUpperCase()}
                   </button>

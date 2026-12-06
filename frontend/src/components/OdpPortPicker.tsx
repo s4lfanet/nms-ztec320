@@ -114,7 +114,7 @@ export function OdpPortPicker({ tree, value, onChange, origin, compact, defaultO
                     {g.path && <div className="text-[11px] text-tx3 truncate">{g.path}</div>}
                   </div>
                   <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
-                    <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-full', full ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success')}>
+                    <span className={cn('text-xs font-semibold px-2 py-0.5 rounded', full ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success')}>
                       {full ? t('odpPicker.full', 'Penuh') : t('odpPicker.freeOf', '{{free}} kosong dari {{total}}', { free: g.freeCount, total: g.total })}
                     </span>
                     {distance != null && (

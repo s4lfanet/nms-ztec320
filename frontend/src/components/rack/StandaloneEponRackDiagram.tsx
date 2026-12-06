@@ -100,7 +100,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 rounded-full bg-success" />
               <div>
-                <div className="text-xs font-bold text-tx1 tracking-wide leading-none">
+                <div className="text-xs font-bold text-tx1 leading-none">
                   {data.brand} <span className="text-tx2 font-normal ml-1">{data.model}</span>
                 </div>
                 <div className="text-[10px] text-tx3 mt-1 font-mono">

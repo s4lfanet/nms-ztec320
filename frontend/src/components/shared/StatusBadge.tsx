@@ -21,7 +21,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
   const { t } = useTranslation();
   const c = STATUS_CONFIG[status as OnuStatus] || STATUS_CONFIG.offline;
   return (
-    <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border', c.color, className)}>
+    <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold border', c.color, className)}>
       {c.icon} {t(c.labelKey)}
     </span>
   );

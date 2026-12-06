@@ -190,6 +190,7 @@ def api_all_onus():
     status_filter = request.args.get('status', 'all')
     pon_filter = request.args.get('pon', 'all')
     signal_filter = request.args.get('signal', 'all')
+    vendor_filter = request.args.get('vendor', 'all')
     search = request.args.get('search', '').strip()
     page = max(int(request.args.get('page', 1)), 1)
     page_size = min(max(int(request.args.get('page_size', 20)), 1), 200)
@@ -211,6 +212,14 @@ def api_all_onus():
         except (ValueError, IndexError):
             pass
     query = _apply_signal_filter(query, signal_filter)
+
+    # Filter vendor dari 4 huruf awal serial number (ZTEG, FHTT, HWTC, ALCL)
+    vendor_prefixes = {'zte': 'ZTEG', 'fiberhome': 'FHTT', 'huawei': 'HWTC', 'nokia': 'ALCL'}
+    if vendor_filter in vendor_prefixes:
+        query = query.filter(ONU.serial_number.ilike(vendor_prefixes[vendor_filter] + '%'))
+    elif vendor_filter == 'other':
+        for pref in vendor_prefixes.values():
+            query = query.filter(~ONU.serial_number.ilike(pref + '%'))
 
     # SQL-side search (replaces Python filtering)
     if search:

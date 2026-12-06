@@ -215,7 +215,7 @@ export function SystemUpdate() {
             </span>
           </div>
           {applyResult.pull_output && (
-            <pre className="text-xs font-mono text-tx3 bg-black/30 rounded-lg p-2 mt-2 overflow-x-auto">{applyResult.pull_output}</pre>
+            <pre className="text-xs font-mono text-tx3 bg-glass rounded-lg p-2 mt-2 overflow-x-auto">{applyResult.pull_output}</pre>
           )}
           {applyResult.success && applyResult.restarted && (
             <div className="mt-3 flex flex-wrap items-center gap-2 p-3 rounded-lg bg-glass border border-brd">

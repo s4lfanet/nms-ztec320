@@ -402,7 +402,7 @@ export function ViewOnu() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl md:text-2xl font-bold font-display text-tx1 truncate">{onu.name || onu.serial_number || '-'}</h1>
-              <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium', statusColor(onu.status))}>
+              <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium', statusColor(onu.status))}>
                 <span className={cn('w-1.5 h-1.5 rounded-full', onu.status === 'online' ? 'bg-success' : onu.status === 'los' ? 'bg-danger' : 'bg-offline')} />{onu.status}
               </span>
             </div>
@@ -522,7 +522,7 @@ export function ViewOnu() {
             </div>
             <div>
               <div className="label-sm">{t('common.status')}</div>
-              <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium', statusColor(onu.status))}>
+              <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium', statusColor(onu.status))}>
                 <span className={cn('w-1.5 h-1.5 rounded-full', onu.status === 'online' ? 'bg-success' : onu.status === 'los' ? 'bg-danger' : 'bg-offline')} />{onu.status}
               </span>
             </div>
@@ -1863,7 +1863,7 @@ function EditableField({ label, field, value, onEdit }: { label: string; field: 
   return (<div className="group cursor-pointer" onClick={() => onEdit(label, field, value)}><div className="label-sm flex items-center gap-1">{label} <Edit3 size={10} className="opacity-0 group-hover:opacity-50 transition-opacity" /></div><div className="text-sm font-medium">{value || '-'}</div></div>);
 }
 function StatusPill({ online, label }: { online: boolean; label: string }) {
-  return (<span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium', online ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}><span className={cn('w-1.5 h-1.5 rounded-full', online ? 'bg-success' : 'bg-offline')} />{label}</span>);
+  return (<span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium', online ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}><span className={cn('w-1.5 h-1.5 rounded', online ? 'bg-success' : 'bg-offline')} />{label}</span>);
 }
 function SignalBox({ label, value }: { label: string; value: number | null }) {
   const c = value === null ? 'text-tx3' : value >= -26 ? 'text-success' : value >= -28 ? 'text-warning' : 'text-danger';

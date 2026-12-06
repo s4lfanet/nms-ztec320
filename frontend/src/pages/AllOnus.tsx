@@ -38,6 +38,20 @@ export function AllOnus() {
     setPrevUrlStatus(urlStatus);
     setStatusFilter(urlStatus);
   }
+  const [vendorFilter, setVendorFilter] = useState('all');
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; onu: ONUData } | null>(null);
+  useEffect(() => {
+    if (!ctxMenu) return;
+    const close = () => setCtxMenu(null);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('click', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('click', close); window.removeEventListener('scroll', close, true); window.removeEventListener('keydown', onKey); };
+  }, [ctxMenu]);
+  const copyValue = (v: string) => {
+    navigator.clipboard?.writeText(v).then(() => toast.success(t('allOnus.copiedValue', { v })), () => {});
+  };
   const [ponFilter, setPonFilter] = useState('all');
   const [slotFilter, setSlotFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -67,8 +81,8 @@ export function AllOnus() {
   }, [search]);
 
   const { data, isLoading, isFetching, dataUpdatedAt, isError, refetch } = useQuery({
-    queryKey: ['all-onus', oltFilter, statusFilter, signalFilter, ponFilter, slotFilter, debouncedSearch, page, pageSize, sortBy, sortDir],
-    queryFn: () => api.allOnus({ olt: oltFilter, status: statusFilter, signal: signalFilter, pon: ponFilter !== 'all' ? ponFilter : (slotFilter !== 'all' ? `slot/${slotFilter}` : 'all'), search: debouncedSearch, page, page_size: pageSize, sort_by: sortBy || undefined, sort_dir: sortDir }),
+    queryKey: ['all-onus', oltFilter, statusFilter, signalFilter, vendorFilter, ponFilter, slotFilter, debouncedSearch, page, pageSize, sortBy, sortDir],
+    queryFn: () => api.allOnus({ olt: oltFilter, status: statusFilter, signal: signalFilter, vendor: vendorFilter, pon: ponFilter !== 'all' ? ponFilter : (slotFilter !== 'all' ? `slot/${slotFilter}` : 'all'), search: debouncedSearch, page, page_size: pageSize, sort_by: sortBy || undefined, sort_dir: sortDir }),
     refetchInterval: 30000,
     placeholderData: keepPreviousData,
   });
@@ -170,7 +184,7 @@ export function AllOnus() {
   const handleMacApply = (pairs: { onu_id: number; name: string }[]) => macMatchMutation.mutate(pairs);
 
   // Reset page when filters change
-  useEffect(() => { setPage(1); }, [oltFilter, statusFilter, signalFilter, slotFilter, ponFilter, debouncedSearch, pageSize]);
+  useEffect(() => { setPage(1); }, [oltFilter, statusFilter, signalFilter, vendorFilter, slotFilter, ponFilter, debouncedSearch, pageSize]);
 
   // Shared filter handlers — used by both the Select dropdowns and the stat cards
   const applyStatusFilter = (value: string) => {
@@ -365,6 +379,21 @@ export function AllOnus() {
             ))}
           </div>
 
+          <Select
+            value={vendorFilter}
+            onChange={e => setVendorFilter(e.target.value)}
+            aria-label={t('allOnus.vendor')}
+            className="w-auto flex-shrink-0"
+            options={[
+              { value: 'all', label: t('allOnus.vendorAll') },
+              { value: 'zte', label: 'ZTE' },
+              { value: 'fiberhome', label: 'FiberHome' },
+              { value: 'huawei', label: 'Huawei' },
+              { value: 'nokia', label: 'Nokia' },
+              { value: 'other', label: t('allOnus.vendorOther') },
+            ]}
+          />
+
           {oltFilter !== 'all' && pon_ports.length > 0 && (
             <>
               <Select
@@ -453,6 +482,7 @@ export function AllOnus() {
               {onus.map((onu) => (
                 <tr
                   key={onu.id}
+                  onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: Math.min(e.clientX, window.innerWidth - 200), y: Math.min(e.clientY, window.innerHeight - 220), onu }); }}
                   className={`border-b border-brd/50 hover:bg-glass/50 transition-colors ${onuFlash.has(onu.id) ? flashClass(onuFlash.get(onu.id)) : ''}`}
                 >
                   <td className="px-3 py-3">
@@ -767,6 +797,16 @@ export function AllOnus() {
       >
         <MacMatchPanel onApply={handleMacApply} applying={macMatchMutation.isPending} />
       </Modal>
+      {ctxMenu && (
+        <div role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          className="fixed z-50 w-48 py-1 rounded-lg bg-surface border border-brd shadow-lg text-sm">
+          <button role="menuitem" className="w-full text-left px-3 py-1.5 hover:bg-glass text-tx1" onClick={() => navigate(`/dashboard/onus/${ctxMenu.onu.id}`)}>{t('common.view')}</button>
+          {hasPerm('edit_onu_name') && <button role="menuitem" className="w-full text-left px-3 py-1.5 hover:bg-glass text-tx1" onClick={() => openEdit(ctxMenu.onu)}>{t('common.edit')}</button>}
+          {ctxMenu.onu.serial_number && <button role="menuitem" className="w-full text-left px-3 py-1.5 hover:bg-glass text-tx1" onClick={() => copyValue(ctxMenu.onu.serial_number)}>{t('allOnus.ctxCopySn')}</button>}
+          {ctxMenu.onu.pppoe && <button role="menuitem" className="w-full text-left px-3 py-1.5 hover:bg-glass text-tx1" onClick={() => copyValue(ctxMenu.onu.pppoe)}>{t('allOnus.ctxCopyPppoe')}</button>}
+          {hasPerm('delete_onu') && <button role="menuitem" className="w-full text-left px-3 py-1.5 hover:bg-glass text-danger" onClick={() => deleteMutation.mutate(ctxMenu.onu.id)}>{t('common.delete')}</button>}
+        </div>
+      )}
     </PageContainer>
   );
 }

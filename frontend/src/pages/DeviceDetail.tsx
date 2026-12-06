@@ -274,7 +274,7 @@ function Ports({ ports, canEdit, deviceId, range, setRange }: { ports: SnmpPort[
             <div className="chip-wrap" role="group" aria-label={t('dev.portKind')}>
               {(['all', ...kindsPresent] as const).map(k => (
                 <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
-                  className={cn('shrink-0 rounded-full border px-3 py-1 text-xs transition-colors',
+                  className={cn('shrink-0 rounded border px-3 py-1 text-xs transition-colors',
                     kind === k ? 'border-accent bg-accent/10 text-accent' : 'border-line text-tx2 hover:border-accent hover:text-accent')}>
                   {t(`dev.pk.${k}`)} <span className="tabular-nums text-tx3">{k === 'all' ? ports.length : kindCounts[k]}</span>
                 </button>

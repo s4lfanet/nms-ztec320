@@ -204,6 +204,12 @@
     "uptime": "Uptime"
   },
   "allOnus": {
+    "ctxCopySn": "Salin SN",
+    "ctxCopyPppoe": "Salin PPPoE",
+    "copiedValue": "Disalin: {{v}}",
+    "vendor": "Merek ONU",
+    "vendorAll": "Semua merek",
+    "vendorOther": "Lainnya",
     "loadFailed": "Gagal memuat daftar ONU",
     "loadFailedHint": "Server tidak merespons. Periksa koneksi lalu coba lagi.",
     "title": "Semua ONU",
@@ -2208,6 +2214,10 @@
     "emptyNoExplicitPort": "Kosong = tanpa config port eksplisit (port tetap memakai default ONT / auto-tag yang ada)."
   },
   "cmp_map": {
+    "showLayer": "Tampilkan lapisan",
+    "hideLayer": "Sembunyikan lapisan",
+    "fullscreen": "Layar penuh",
+    "exitFullscreen": "Keluar layar penuh",
     "linkOkPppoePing": "Link OK (PPPoE + ping)",
     "linkSlowLoss": "Link lambat / loss",
     "linkDownPingTimeout": "Link down (ping timeout)",

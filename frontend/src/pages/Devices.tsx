@@ -92,7 +92,7 @@ export function Devices() {
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('dev.group')}>
               {['', ...groups].map(g => (
                 <button key={g || '__all'} type="button" onClick={() => setGrp(g)} aria-pressed={grp === g}
-                  className={cn('px-2.5 py-1 rounded-full text-xs border', grp === g ? 'border-accent text-accent bg-accent/10' : 'border-line text-tx2 hover:text-tx1')}>
+                  className={cn('px-2.5 py-1 rounded text-xs border', grp === g ? 'border-accent text-accent bg-accent/10' : 'border-line text-tx2 hover:text-tx1')}>
                   {g || t('dev.groupAll')}
                 </button>
               ))}

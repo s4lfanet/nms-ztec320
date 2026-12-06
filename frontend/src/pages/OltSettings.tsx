@@ -625,7 +625,7 @@ function MigrateOnuModal({ oltId, oltName, onClose, onSuccess }: {
                               <span className="font-mono font-medium">{o.onu_id_str}</span>
                               <span className="text-tx3 ml-2">{o.name || 'unnamed'}</span>
                             </div>
-                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0',
+                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded flex-shrink-0',
                               o.status === 'online' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{o.status}</span>
                           </div>
                         ))}
@@ -911,7 +911,7 @@ function CrossOltMigrateModal({ sourceOltId, sourceOltName, allOlts, onClose, on
                               <span className="font-mono font-medium">{o.onu_id_str}</span>
                               <span className="text-tx3 ml-2">{o.name || t('cross.unnamed')}</span>
                             </div>
-                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0',
+                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded flex-shrink-0',
                               o.status === 'online' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{o.status}</span>
                           </div>
                         ))}
@@ -1363,7 +1363,7 @@ function OltModal({ mode, olt, onClose, onSuccess }: {
 function ConnectionBadge({ icon, label, connected }: { icon: React.ReactNode; label: string; connected: boolean }) {
   const { t } = useTranslation();
   return (
-    <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border',
+    <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium border',
       connected ? 'bg-success/15 text-success border-success/20' : 'bg-offline/15 text-tx3 border-offline/20')}>
       {icon} {label} {connected ? t('oltForm.connected') : t('oltForm.disconnected')}
     </span>

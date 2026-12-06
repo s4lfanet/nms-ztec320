@@ -46,3 +46,9 @@
 ## Fase 7 — QA akhir
 - Label KAPITAL dan tracking lebar dihapus di semua halaman (tersisa 5 badge tipe/protokol); kelas `glow-accent` pada tombol dan gradien avatar dihapus.
 - Laporan: `FRONTEND_REGRESSION_REPORT.md`, `FRONTEND_REDESIGN_FINAL_REPORT.md`. Screenshot sebelum/sesudah (dark/light × desktop/HP) di `docs/redesign-shots/`.
+
+## Penyelesaian sisa pekerjaan
+- Badge pil → persegi 4–6 px; label rack tanpa tracking; `bg-black/xx` → `bg-glass`.
+- ONU: filter merek (backend `vendor` di `/api/all-onus`) dan menu klik-kanan baris.
+- Peta FTTH: tombol tampil/sembunyi lapisan per tipe dan layar penuh.
+- i18n baru: `allOnus.vendor*`, `allOnus.ctx*`, `allOnus.copiedValue`, `cmp_map.showLayer/hideLayer/fullscreen/exitFullscreen`.
