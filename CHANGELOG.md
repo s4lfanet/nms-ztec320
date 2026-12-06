@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan — Menu ONU: nama menu menjelaskan fungsinya
+- Menu ONU diberi nama sesuai tugas: **Daftarkan ONU Baru** (pintu utama, dari hasil scan, OLT/PON/ID terisi otomatis), **Register Banyak ONU (Wizard)**, **Provision Layanan ONU**, **Pre-config (ONU belum terpasang)**. Alamat dan perilaku tidak berubah.
+- Tombol kembali di Register Wizard langkah 1 kini ke halaman ONU Belum Terkonfigurasi (sebelumnya ke halaman Tambah ONU yang tidak ada di menu).
+
+## Perbaikan — Register ONU: pilihan template lebih ringkas
+- Di langkah Konfigurasi Register Wizard, delapan kartu template kini diganti satu baris template aktif dengan tombol **Ubah**; daftar lengkap tetap ada saat dibuka. Template bawaan tidak berubah (Bridge), jadi perintah yang dikirim ke OLT sama seperti sebelumnya.
+- Muncul saran template dari awalan serial (ZTEG, FHTT, HWTC, ALCL) — hanya saran, diterapkan bila diketuk.
+
 ## Fitur — Tes koneksi NMS + healthcheck yang memeriksa WebSocket
 - Kartu **Tes koneksi** di Update Sistem (super admin): memeriksa database, WebSocket real-time, pekerjaan latar, dan apakah tiap OLT terjangkau dari server NMS (TCP ke port telnet/SSH — tanpa login dan tanpa perintah ke OLT). OLT yang mati tidak membuat NMS dianggap sakit. API: `GET /api/system/self-check?olts=1`.
 - `GET /api/public/health` (tanpa login, hanya ya/tidak): 200 bila database + WebSocket hidup, 503 bila tidak. Healthcheck Docker kini memakainya; sebelumnya hanya memeriksa Flask sehingga WebSocket mati tidak terdeteksi.
