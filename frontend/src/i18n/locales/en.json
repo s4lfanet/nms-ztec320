@@ -89,6 +89,10 @@
     "devices": "SNMP Monitoring"
   },
   "topbar": {
+    "wsLive": "Live",
+    "wsReconnecting": "Reconnecting…",
+    "wsOffline": "Live updates off",
+    "wsTitle": "WebSocket connection for live updates",
     "alarms": "Network Alarms",
     "unregOnus": "Unregistered ONUs",
     "notifications": "Notifications",

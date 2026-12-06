@@ -89,6 +89,10 @@
     "devices": "Monitoring SNMP"
   },
   "topbar": {
+    "wsLive": "Real-time aktif",
+    "wsReconnecting": "Menyambung ulang…",
+    "wsOffline": "Real-time putus",
+    "wsTitle": "Sambungan WebSocket untuk pembaruan langsung",
     "alarms": "Alarm Jaringan",
     "unregOnus": "ONU Belum Terdaftar",
     "notifications": "Notifikasi",

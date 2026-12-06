@@ -17,13 +17,23 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useWebSocket, type WSMessage } from './useWebSocket';
 
 const DashboardWsContext = createContext<WSMessage | null>(null);
+const DashboardWsStatusContext = createContext<{ connected: boolean; reconnecting: boolean }>({ connected: false, reconnecting: false });
 
 export function DashboardWsProvider({ children }: { children: ReactNode }) {
-  const { lastMessage } = useWebSocket('/ws/dashboard', { reconnect: true });
-  return <DashboardWsContext.Provider value={lastMessage}>{children}</DashboardWsContext.Provider>;
+  const { lastMessage, isConnected, isReconnecting } = useWebSocket('/ws/dashboard', { reconnect: true });
+  return (
+    <DashboardWsStatusContext.Provider value={{ connected: isConnected, reconnecting: isReconnecting }}>
+      <DashboardWsContext.Provider value={lastMessage}>{children}</DashboardWsContext.Provider>
+    </DashboardWsStatusContext.Provider>
+  );
 }
 
 /** Latest message from the shared /ws/dashboard connection, or null before the first one arrives. */
 export function useDashboardWs(): WSMessage | null {
   return useContext(DashboardWsContext);
+}
+
+/** Status sambungan WebSocket bersama (untuk indikator di topbar). */
+export function useDashboardWsStatus() {
+  return useContext(DashboardWsStatusContext);
 }

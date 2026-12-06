@@ -6,7 +6,7 @@ Pendekatan: ubah **token dan kelas bersama** dulu (satu tempat, berdampak ke 31 
 |---|---|---|
 | 0 | Audit, baseline build/test | Selesai |
 | 1 | Token Light/Dark sesuai spesifikasi, Inter + JetBrains Mono lokal, lepas glass/aurora/toggle gaya, kartu/tombol/input/badge/tabel/sidebar/topbar datar | Selesai (commit ini) |
-| 2 | Shell: sidebar 232–248/64 px + tooltip saat ciut, topbar (breadcrumb, status WebSocket & sinkron, notifikasi, tema, profil), nav bawah HP + safe area, login polos tanpa medan serat/animasi | Berikutnya |
+| 2 | Shell: sidebar 240/64 px, topbar status WebSocket, nav HP, login polos | Selesai (kecuali status sinkron di topbar → fase 4) |
 | 3 | Dashboard, OLT, ONU (tabel sticky/filter/kolom, RX ONU vs OLT, N/A ≠ 0), chassis, wizard register/provision | Belum |
 | 4 | Peta FTTH, monitoring, alert & insiden | Belum |
 | 5 | Integrasi & administrasi | Belum |

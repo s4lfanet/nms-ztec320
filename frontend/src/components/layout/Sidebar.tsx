@@ -157,8 +157,8 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onMobileClose }: { co
       <aside data-collapsed={collapsed ? 'true' : 'false'} className={cn(
         'sidebar-panel fixed top-0 left-0 h-full z-50 flex flex-col transition-transform duration-300 ease-in-out',
         'bg-surface border-r border-brd',
-        collapsed ? 'lg:w-[70px]' : 'lg:w-[260px]',
-        'w-[260px]',
+        collapsed ? 'lg:w-[64px]' : 'lg:w-[240px]',
+        'w-[260px] max-w-[85vw]',
         mobileOpen ? 'sidebar-open' : 'sidebar-closed',
       )}>
         {/* Logo */}

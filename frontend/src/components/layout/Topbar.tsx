@@ -1,4 +1,4 @@
-import { Bell, LogOut, User, Menu, Zap, Check, Trash2, AlertTriangle, ShieldAlert, Plug, ArrowRight, X, CheckCircle2, WifiOff, XCircle, Sun, Moon, Search } from 'lucide-react';
+import { Bell, LogOut, User, Menu, Zap, Check, Trash2, AlertTriangle, ShieldAlert, Plug, ArrowRight, X, CheckCircle2, WifiOff, XCircle, Sun, Moon, Search, Wifi } from 'lucide-react';
 import { useAuth } from '../../stores/auth';
 import { useTheme } from '../../stores/theme';
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
-import { useDashboardWs } from '../../hooks/useDashboardWs';
+import { useDashboardWs, useDashboardWsStatus } from '../../hooks/useDashboardWs';
 
 type NotifType = 'alarm' | 'unregister' | 'general';
 
@@ -361,6 +361,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   // WebSocket listener — real-time alert push from backend
   // ('onu_change' also covers sync completion — see ws_bridge.py)
   const alertWsMsg = useDashboardWs();
+  const wsStatus = useDashboardWsStatus();
   useEffect(() => {
     if (alertWsMsg && (alertWsMsg.event === 'alert' || alertWsMsg.event === 'onu_change')) {
       qc.invalidateQueries({ queryKey: ['notifications'] });
@@ -459,6 +460,17 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
       </div>
 
       <div className="flex items-center gap-1">
+        <div
+          className={cn(
+            'hidden md:inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-xs font-medium mr-1',
+            wsStatus.connected ? 'border-brd text-tx2' : wsStatus.reconnecting ? 'border-warning/40 text-warning' : 'border-danger/40 text-danger',
+          )}
+          role="status"
+          title={t('topbar.wsTitle')}
+        >
+          {wsStatus.connected ? <Wifi size={13} aria-hidden="true" /> : <WifiOff size={13} aria-hidden="true" />}
+          <span>{wsStatus.connected ? t('topbar.wsLive') : wsStatus.reconnecting ? t('topbar.wsReconnecting') : t('topbar.wsOffline')}</span>
+        </div>
         {/* Tombol tema — tampil di semua ukuran layar (juga HP) */}
         <button
           onClick={toggle}
