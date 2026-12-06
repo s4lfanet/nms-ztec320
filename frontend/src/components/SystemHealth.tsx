@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, DatabaseBackup, Download, RotateCcw, Server, TriangleAlert, Upload } from 'lucide-react';
+import { Activity, DatabaseBackup, Download, RotateCcw, Server, TriangleAlert, Upload, Wifi } from 'lucide-react';
 import { Badge, Button, Card, Modal } from './ui';
 import { toast } from './Toast';
-import { api, type ServerHealth, type ServerMetric } from '../lib/api';
+import { api, type SelfCheckResult, type ServerHealth, type ServerMetric } from '../lib/api';
 
 function age(sec: number | null | undefined, t: (k: string) => string) {
   if (sec == null) return '—';
@@ -142,6 +142,52 @@ function ServerCard({ server }: { server: ServerHealth }) {
   );
 }
 
+/** Tes koneksi: database, WebSocket, pekerjaan latar, dan (opsional) port CLI tiap OLT. Hanya baca. */
+function ConnectionTestCard() {
+  const { t } = useTranslation();
+  const [res, setRes] = useState<SelfCheckResult | null>(null);
+  const run = useMutation({
+    mutationFn: () => api.systemSelfCheck(true),
+    onSuccess: setRes,
+    onError: (e) => toast.error((e as Error).message),
+  });
+  const row = (label: string, ok: boolean, detail?: string) => (
+    <div className="flex items-center justify-between gap-3 py-2 text-sm">
+      <span className="min-w-0 truncate">{label}</span>
+      <span className="flex items-center gap-2 shrink-0 text-xs text-tx3">
+        {detail && <span className="max-w-[160px] truncate">{detail}</span>}
+        <Badge variant={ok ? 'success' : 'danger'}>{ok ? t('syshealth.connOk') : t('syshealth.connFail')}</Badge>
+      </span>
+    </div>
+  );
+  const c = res?.checks;
+  return (
+    <Card title={t('syshealth.connTest')} icon={<Wifi size={16} />}>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+        <p className="text-xs text-tx3 flex-1 min-w-[200px]">{t('syshealth.connHint')}</p>
+        <Button variant="primary" onClick={() => run.mutate()} loading={run.isPending}>{t('syshealth.connRun')}</Button>
+      </div>
+      {c && (
+        <div className="divide-y divide-brd">
+          {row(t('syshealth.connDb'), c.database.ok, `${c.database.ms} ms`)}
+          {row(t('syshealth.connWs'), c.websocket.ok, c.websocket.ok ? `${c.websocket.ms} ms` : c.websocket.error)}
+          {row(t('syshealth.connJobs'), c.jobs.ok, c.jobs.ok ? undefined : c.jobs.late?.join(', '))}
+          {c.olts && (
+            <>
+              <div className="pt-2 pb-1 text-xs font-semibold text-tx2">
+                {t('syshealth.connOlts')} · {c.olts.total - c.olts.down}/{c.olts.total} {t('syshealth.connReachable')}
+              </div>
+              {c.olts.items.map(o => o.skipped
+                ? <div key={o.id} className="flex items-center justify-between py-1.5 text-xs text-tx3"><span className="truncate">{o.name}</span><span>{t('syshealth.connSkipped')}</span></div>
+                : <div key={o.id}>{row(`${o.name} (${o.ip}:${o.port})`, !!o.ok, o.ok ? `${o.ms} ms` : o.error)}</div>)}
+            </>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /** Status job latar belakang + backup (DB, salinan luar server, konfigurasi OLT). Hanya super admin. */
 export function SystemHealth() {
   const { t } = useTranslation();
@@ -171,6 +217,7 @@ export function SystemHealth() {
   return (
     <>
       {data.server && <ServerCard server={data.server} />}
+      <ConnectionTestCard />
       <Card title={t('syshealth.jobs')} icon={<Activity size={16} />}>
         <p className="text-xs text-tx3 mb-3">{t('syshealth.jobsHint')}</p>
         <div className="divide-y divide-brd">

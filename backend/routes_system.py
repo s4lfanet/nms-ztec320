@@ -571,6 +571,14 @@ def system_health():
                     'server': server})
 
 
+@bp.route('/api/system/self-check', methods=['GET'])
+@super_admin_required
+def system_self_check():
+    """Tes koneksi NMS: database, WebSocket, pekerjaan latar; `?olts=1` juga cek port CLI tiap OLT."""
+    import self_check
+    return jsonify({'success': True, **self_check.run(include_olts=request.args.get('olts') == '1')})
+
+
 @bp.route('/api/system/server-thresholds', methods=['PUT'])
 @super_admin_required
 def set_server_thresholds():

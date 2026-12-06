@@ -348,6 +348,7 @@ export const api = {
     request<{ success: boolean; item: SnmpMaintenance }>('/api/snmp/maintenance', { method: 'POST', body: JSON.stringify(data) }),
   snmpMaintenanceDelete: (id: number) => request<{ success: boolean }>(`/api/snmp/maintenance/${id}`, { method: 'DELETE' }),
   systemHealth: () => request<SystemHealth>('/api/system/health'),
+  systemSelfCheck: (olts: boolean) => request<SelfCheckResult>(`/api/system/self-check${olts ? '?olts=1' : ''}`),
   systemServerThresholds: (body: Record<string, number>) => request<{ success: boolean; thresholds: Record<string, number> }>('/api/system/server-thresholds', { method: 'PUT', body: JSON.stringify(body) }),
   trapStatus: () => request<TrapStatus>('/api/traps/status'),
   trapSettings: (body: Record<string, string | number>) => request<{ success: boolean }>('/api/traps/settings', { method: 'PUT', body: JSON.stringify(body) }),
@@ -1573,6 +1574,19 @@ export interface TrapStatus {
   settings: { trap_enabled: number; trap_port: number; trap_resync_seconds: number; trap_rate_limit: number; trap_keep_days: number;
     trap_allowed_sources: string; has_community: boolean };
   log: TrapLogRow[];
+}
+
+export interface SelfCheckItem { ok: boolean; ms: number; error?: string; [k: string]: unknown }
+export interface SelfCheckResult {
+  success: boolean;
+  ok: boolean;
+  checked_at: string;
+  checks: {
+    database: SelfCheckItem;
+    websocket: SelfCheckItem & { ws_clients?: number; port?: number };
+    jobs: SelfCheckItem & { late?: string[]; total?: number };
+    olts?: { ok: boolean; total: number; down: number; items: { id: number; name: string; ip: string; port?: number; kind?: string; ok?: boolean; ms?: number; error?: string; skipped?: boolean }[] };
+  };
 }
 
 export interface SystemHealth {
