@@ -449,7 +449,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   return (
     <header className="sticky top-0 z-30 h-14 md:h-16 flex items-center justify-between px-3 md:px-6 bg-surface border-b border-brd transition-colors duration-300">
       <div className="flex items-center gap-2 min-w-0">
-        <button onClick={onMenuClick} className="p-2 rounded-lg hover:bg-glass transition-colors lg:hidden active:scale-95">
+        <button onClick={onMenuClick} aria-label={t('a11y.menu')} className="p-2 rounded-lg hover:bg-glass transition-colors lg:hidden active:scale-95">
           <Menu size={20} className="text-tx2" />
         </button>
         <div className="flex items-center gap-1.5 lg:hidden min-w-0">
@@ -526,6 +526,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setShowMenu(!showMenu)}
+            aria-label={t('a11y.userMenu')} aria-expanded={showMenu}
             className="flex items-center gap-2 p-1.5 pr-2 rounded-lg hover:bg-glass transition-colors active:scale-95"
           >
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent/30 to-accent/10 flex items-center justify-center ring-1 ring-accent/20">

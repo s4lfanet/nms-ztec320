@@ -36,3 +36,9 @@
 - Tidak ada perubahan kode di fase ini: gaya global fase 1–4 sudah mencakup halaman-halaman tersebut. Tes: tsc bersih, vitest 49 lulus.
 - Belum diaudit visual: mode terang per halaman, WhatsApp/Telegram, Cloudflare, Template, TR069, Auto-provision, Profil (dicek di fase 7).
 - Catatan: ikon header halaman (AI Agent, Update) masih berupa kotak berlatar biru muda; tidak berbahaya, bisa diseragamkan di fase 7.
+
+## Fase 6 — Responsif, aksesibilitas, performa
+- Responsif: 32 halaman × 6 lebar (360, 390, 768, 1024, 1440, 1920) tidak ada scroll horizontal.
+- Aksesibilitas: audit otomatis di 390 px menemukan tombol ikon tanpa nama. Diberi label: tombol menu (HP), menu akun, naik/turun kolom di Kustomisasi, hapus di kartu ONU. Kunci i18n baru `a11y.*` (id/en sama). Fokus keyboard sudah ada lewat `*:focus-visible` global; reduced-motion sudah dihormati.
+- Performa: build berhasil; chunk terbesar AreaChart (recharts) ±321 KB, utils ±329 KB, Terminal ±288 KB — semuanya sudah dipecah per halaman. Tidak ada optimasi baru.
+- Sisa: 10 tombol ikon pada satu halaman (tombol status hijau), 4 checkbox read-only, 2 input kecil belum berlabel; 1 target sentuh < 32 px. PWA/offline dan kontras warna belum diuji di perangkat nyata.

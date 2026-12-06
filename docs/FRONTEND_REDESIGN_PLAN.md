@@ -10,7 +10,7 @@ Pendekatan: ubah **token dan kelas bersama** dulu (satu tempat, berdampak ke 31 
 | 3 | Dashboard, OLT, ONU (sebagian: Semua ONU, gaya global tabel/chip); chassis, wizard belum dirombak per halaman | Sebagian |
 | 4 | Peta FTTH, monitoring, alert & insiden (audit + perapian bentuk; status sinkron di topbar) | Sebagian — peta belum diverifikasi visual |
 | 5 | Integrasi & administrasi (audit visual 6 halaman; tanpa perubahan kode — gaya global sudah menjangkau) | Selesai |
-| 6 | Responsif 360–1920, PWA, aksesibilitas, performa | Belum |
+| 6 | Responsif 360–1920, aksesibilitas (label tombol ikon), PWA & performa (audit) | Selesai sebagian — PWA tidak diuji di perangkat |
 | 7 | QA akhir, laporan regresi, screenshot before/after | Belum |
 
 Catatan: ±180 `rounded-*` dan 160 style inline di TSX hanya bisa dirapikan per halaman (fase 3–5). Screenshot "before" belum diarsipkan; akan dibuat dari `main` pada fase 7 untuk perbandingan.

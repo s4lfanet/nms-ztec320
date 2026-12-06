@@ -609,7 +609,7 @@ export function AllOnus() {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-glass text-xs text-tx2 hover:text-tx1 transition-colors">
                     <Edit3 size={14} /> {t('common.edit')}
                   </button>}
-                  {hasPerm('delete_onu') && <button onClick={() => deleteMutation.mutate(onu.id)}
+                  {hasPerm('delete_onu') && <button onClick={() => deleteMutation.mutate(onu.id)} aria-label={t('common.delete')}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-glass text-xs text-tx2 hover:text-danger transition-colors ml-auto">
                     <Trash2 size={14} />
                   </button>}

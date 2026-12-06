@@ -165,11 +165,11 @@ export function Customization() {
                       </td>
                       <td className="px-3 py-2.5">
                         <div className="flex items-center justify-center gap-1">
-                          <button onClick={() => moveColumn(c.id, 'up')} disabled={idx === 0}
+                          <button onClick={() => moveColumn(c.id, 'up')} aria-label={t('a11y.moveUp')} disabled={idx === 0}
                             className="p-1 rounded hover:bg-glass text-tx3 disabled:opacity-30 transition-colors">
                             <ArrowUp size={14} />
                           </button>
-                          <button onClick={() => moveColumn(c.id, 'down')} disabled={idx === columns.length - 1}
+                          <button onClick={() => moveColumn(c.id, 'down')} aria-label={t('a11y.moveDown')} disabled={idx === columns.length - 1}
                             className="p-1 rounded hover:bg-glass text-tx3 disabled:opacity-30 transition-colors">
                             <ArrowDown size={14} />
                           </button>
@@ -251,11 +251,11 @@ export function Customization() {
                       </td>
                       <td className="px-3 py-2.5">
                         <div className="flex items-center justify-center gap-1">
-                          <button onClick={() => moveColumn(c.id, 'up')} disabled={idx === 0}
+                          <button onClick={() => moveColumn(c.id, 'up')} aria-label={t('a11y.moveUp')} disabled={idx === 0}
                             className="p-1 rounded hover:bg-glass text-tx3 disabled:opacity-30 transition-colors">
                             <ArrowUp size={14} />
                           </button>
-                          <button onClick={() => moveColumn(c.id, 'down')} disabled={idx === columns.length - 1}
+                          <button onClick={() => moveColumn(c.id, 'down')} aria-label={t('a11y.moveDown')} disabled={idx === columns.length - 1}
                             className="p-1 rounded hover:bg-glass text-tx3 disabled:opacity-30 transition-colors">
                             <ArrowDown size={14} />
                           </button>
