@@ -347,7 +347,7 @@ function UplinkPanel({ oltId, port, slot, onClose, onRefresh }: {
               ['Type', port.physicalType === 'xge' ? '10GE' : 'GE'],
             ].map(([k, v]) => (
               <div key={String(k)} className="p-2 rounded" style={{ background: 'var(--bg-glass)' }}>
-                <div className="text-[9px] text-tx3 uppercase">{String(k)}</div>
+                <div className="text-[9px] text-tx3">{String(k)}</div>
                 <div className="text-xs text-tx1 font-mono mt-0.5">{String(v)}</div>
               </div>
             ))}

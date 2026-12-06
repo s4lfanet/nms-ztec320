@@ -404,7 +404,7 @@ export function FtthInfrastructure() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-sm truncate">{j.name}</span>
                     <NodeStatusBadge status={j.node_status} />
-                    <span className="px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 bg-glass text-tx3 uppercase">{j.closure_type}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 bg-glass text-tx3">{j.closure_type}</span>
                   </div>
                   <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5">
                     {j.parent_name && <span>{t('pg_ftth.fromNode', { name: `${j.parent_name} (${j.parent_type?.toUpperCase()})` })}</span>}
@@ -748,12 +748,12 @@ function OverviewTab({ stats, onTab }: { stats: FTTHStats | undefined; onTab: (t
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="border-b border-brd">
-                  <th className="px-3 py-2 text-left text-xs text-tx3 uppercase">PON Port</th>
-                  <th className="px-3 py-2 text-left text-xs text-tx3 uppercase hidden md:table-cell">OLT</th>
-                  <th className="px-3 py-2 text-center text-xs text-tx3 uppercase">Status</th>
-                  <th className="px-3 py-2 text-center text-xs text-tx3 uppercase">Total</th>
-                  <th className="px-3 py-2 text-center text-xs text-tx3 uppercase">Online</th>
-                  <th className="px-3 py-2 text-center text-xs text-tx3 uppercase hidden sm:table-cell">Offline</th>
+                  <th className="px-3 py-2 text-left text-xs text-tx3">PON Port</th>
+                  <th className="px-3 py-2 text-left text-xs text-tx3 hidden md:table-cell">OLT</th>
+                  <th className="px-3 py-2 text-center text-xs text-tx3">Status</th>
+                  <th className="px-3 py-2 text-center text-xs text-tx3">Total</th>
+                  <th className="px-3 py-2 text-center text-xs text-tx3">Online</th>
+                  <th className="px-3 py-2 text-center text-xs text-tx3 hidden sm:table-cell">Offline</th>
                 </tr></thead>
                 <tbody>
                   {stats.per_pon.map(pp => (
@@ -962,7 +962,7 @@ function JcRow({ jc, expanded, toggleExpand, canEdit, onAddOdc, onEditOdc, onDel
         <div className="flex-1 min-w-0">
           <div className="font-medium text-sm truncate flex items-center gap-1.5">
             {jc.name} <NodeStatusBadge status={jc.node_status} />
-            <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-glass text-tx3 uppercase">{jc.closure_type}</span>
+            <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-glass text-tx3">{jc.closure_type}</span>
           </div>
           <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap">
             <span>{jc.splice_count} splice{jc.splice_count === 1 ? '' : 's'}</span>
@@ -1143,11 +1143,11 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
           {/* Desktop table */}
           <table className={cn('w-full text-sm', viewMode === 'list' ? 'hidden md:table' : 'hidden')}>
             <thead><tr className="border-b border-brd">
-              <th className="px-2 py-2 text-left text-xs text-tx3 uppercase">Port</th>
-              <th className="px-2 py-2 text-left text-xs text-tx3 uppercase">Status</th>
-              <th className="px-2 py-2 text-left text-xs text-tx3 uppercase">{t('pg_ftth.customer')}</th>
-              <th className="px-2 py-2 text-left text-xs text-tx3 uppercase">ONU</th>
-              <th className="px-2 py-2 text-right text-xs text-tx3 uppercase">{t('pg_ftth.actions')}</th>
+              <th className="px-2 py-2 text-left text-xs text-tx3">Port</th>
+              <th className="px-2 py-2 text-left text-xs text-tx3">Status</th>
+              <th className="px-2 py-2 text-left text-xs text-tx3">{t('pg_ftth.customer')}</th>
+              <th className="px-2 py-2 text-left text-xs text-tx3">ONU</th>
+              <th className="px-2 py-2 text-right text-xs text-tx3">{t('pg_ftth.actions')}</th>
             </tr></thead>
             <tbody>
               {ports.map(p => (
@@ -2223,9 +2223,9 @@ function ImpactModal({ target, onClose }: { target: { type: 'otb' | 'jc' | 'odc'
         <>
           <p className="text-xs text-tx3">{t('pg_ftth.ifThisPointBreaks')}</p>
           <div className="grid grid-cols-3 gap-2 text-center mt-3">
-            <div className="p-2.5 rounded-lg bg-glass"><div className="text-lg font-bold">{data.total}</div><div className="text-[10px] text-tx3 uppercase">Total</div></div>
-            <div className="p-2.5 rounded-lg bg-success/10"><div className="text-lg font-bold text-success">{data.online}</div><div className="text-[10px] text-tx3 uppercase">Online</div></div>
-            <div className="p-2.5 rounded-lg bg-danger/10"><div className="text-lg font-bold text-danger">{data.offline}</div><div className="text-[10px] text-tx3 uppercase">Offline</div></div>
+            <div className="p-2.5 rounded-lg bg-glass"><div className="text-lg font-bold">{data.total}</div><div className="text-[10px] text-tx3">Total</div></div>
+            <div className="p-2.5 rounded-lg bg-success/10"><div className="text-lg font-bold text-success">{data.online}</div><div className="text-[10px] text-tx3">Online</div></div>
+            <div className="p-2.5 rounded-lg bg-danger/10"><div className="text-lg font-bold text-danger">{data.offline}</div><div className="text-[10px] text-tx3">Offline</div></div>
           </div>
           {data.total === 0 ? (
             <p className="text-xs text-tx3 text-center py-4">{t('pg_ftth.noDownstreamCustomersFrom')}</p>

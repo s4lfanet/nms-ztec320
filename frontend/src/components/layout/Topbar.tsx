@@ -301,7 +301,7 @@ function NotifDropdown({
             })}
             {resolvedNotifs.length > 0 && (
               <>
-                <div className="px-4 py-1.5 bg-glass/30 border-b border-brd/50 text-[10px] font-medium text-tx3 uppercase tracking-wide">
+                <div className="px-4 py-1.5 bg-glass/30 border-b border-brd/50 text-[10px] font-medium text-tx3">
                   {t('topbar.resolved', { count: resolvedNotifs.length })}
                 </div>
                 {resolvedNotifs.map((n) => (
@@ -529,7 +529,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
             aria-label={t('a11y.userMenu')} aria-expanded={showMenu}
             className="flex items-center gap-2 p-1.5 pr-2 rounded-lg hover:bg-glass transition-colors active:scale-95"
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent/30 to-accent/10 flex items-center justify-center ring-1 ring-accent/20">
+            <div className="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center ring-1 ring-accent/20">
               <User size={16} className="text-accent" />
             </div>
             <div className="text-left hidden sm:block">

@@ -127,7 +127,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
           <div className="flex flex-wrap items-center gap-4 p-3 rounded-lg bg-glass border border-brd">
             {/* PON Ports */}
             <div className="space-y-1.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-tx3">PON Ports</div>
+              <div className="text-[10px] font-semibold text-tx3">PON Ports</div>
               <div className="flex flex-wrap gap-2">
                 {ponPorts.map(p => {
                   const c = portColor(p);
@@ -159,7 +159,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
             {/* Uplink Ports */}
             {uplinkPorts.length > 0 && (
               <div className="space-y-1.5 pl-3 border-l border-brd">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-tx3">Uplink</div>
+                <div className="text-[10px] font-semibold text-tx3">Uplink</div>
                 <div className="flex flex-wrap gap-2">
                   {uplinkPorts.map(p => {
                     const c = uplColor(p);

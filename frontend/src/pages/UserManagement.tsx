@@ -119,11 +119,11 @@ export function UserManagement() {
           <table className="hidden md:table w-full text-sm">
             <thead>
               <tr className="border-b border-brd">
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">User</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">Username</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">Role</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('pg_users.phone')}</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-tx3 uppercase">{t('pg_users.actions')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">User</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">Username</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">Role</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('pg_users.phone')}</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-tx3">{t('pg_users.actions')}</th>
               </tr>
             </thead>
             <tbody>

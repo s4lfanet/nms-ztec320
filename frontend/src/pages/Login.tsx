@@ -106,7 +106,7 @@ export function Login() {
             variant="primary"
             loading={loading}
             disabled={loading || success}
-            className={cn('w-full h-11 glow-accent transition-colors duration-300', success && 'cursor-default')}
+            className={cn('w-full h-11 transition-colors duration-300', success && 'cursor-default')}
             style={success ? { background: 'var(--color-success)' } : undefined}
           >
             {success ? (
@@ -205,7 +205,7 @@ export function Login() {
                   autoFocus
                   required
                 />
-                <Button type="submit" variant="primary" loading={forgotLoading} className="w-full h-11 glow-accent">
+                <Button type="submit" variant="primary" loading={forgotLoading} className="w-full h-11">
                   {forgotLoading ? t('login.sending') : t('login.sendReset')}
                 </Button>
               </form>

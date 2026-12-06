@@ -127,7 +127,7 @@ export function CloudflareTunnel() {
       <div className="grid grid-cols-3 gap-3">
         <Card bodyClassName="p-4">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-tx3 uppercase tracking-wide">cloudflared</span>
+            <span className="text-[10px] text-tx3">cloudflared</span>
             {installed ? <CheckCircle2 size={16} className="text-success" /> : <XCircle size={16} className="text-danger" />}
           </div>
           <div className="text-sm font-semibold">{installed ? 'Installed' : 'Not Installed'}</div>
@@ -136,7 +136,7 @@ export function CloudflareTunnel() {
 
         <Card bodyClassName="p-4">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-tx3 uppercase tracking-wide">Tunnel</span>
+            <span className="text-[10px] text-tx3">Tunnel</span>
             {running ? <span className="w-2 h-2 rounded-full bg-success animate-pulse" /> : <span className="w-2 h-2 rounded-full bg-danger" />}
           </div>
           <div className="text-sm font-semibold">{running ? 'Running' : 'Stopped'}</div>
@@ -145,7 +145,7 @@ export function CloudflareTunnel() {
 
         <Card bodyClassName="p-4">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-tx3 uppercase tracking-wide">Domain</span>
+            <span className="text-[10px] text-tx3">Domain</span>
             {configured ? <CheckCircle2 size={16} className="text-success" /> : <XCircle size={16} className="text-tx3" />}
           </div>
           <div className="text-sm font-semibold truncate">{status?.domain || 'Not set'}</div>

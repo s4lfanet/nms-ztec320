@@ -266,16 +266,16 @@ export function OltSettings() {
             </div>
             <div className="flex items-center gap-4 self-start sm:self-auto">
               <div className="text-center">
-                <div className="text-[10px] text-tx3 uppercase">{t('olts.used')}</div>
+                <div className="text-[10px] text-tx3">{t('olts.used')}</div>
                 <div className={cn('text-lg font-bold', subInfo.remaining_olts === 0 ? 'text-danger' : 'text-tx1')}>{subInfo.used_olts}</div>
               </div>
               <div className="text-tx3 text-xl">/</div>
               <div className="text-center">
-                <div className="text-[10px] text-tx3 uppercase">{t('olts.max')}</div>
+                <div className="text-[10px] text-tx3">{t('olts.max')}</div>
                 <div className="text-lg font-bold text-tx1">{subInfo.max_olts}</div>
               </div>
               <div className="text-center">
-                <div className="text-[10px] text-tx3 uppercase">{t('olts.remaining')}</div>
+                <div className="text-[10px] text-tx3">{t('olts.remaining')}</div>
                 <div className={cn('text-lg font-bold', subInfo.remaining_olts === 0 ? 'text-danger' : 'text-success')}>{subInfo.remaining_olts}</div>
               </div>
             </div>
@@ -307,12 +307,12 @@ export function OltSettings() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-brd">
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">#</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('olts.colDevice')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('olts.colInfo')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('olts.colSync')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('olts.colConn')}</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-tx3 uppercase">{t('olts.colAction')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">#</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('olts.colDevice')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('olts.colInfo')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('olts.colSync')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('olts.colConn')}</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-tx3">{t('olts.colAction')}</th>
               </tr>
             </thead>
             <tbody>
@@ -326,7 +326,7 @@ export function OltSettings() {
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-sm">{olt.name}</span>
-                          <span className="px-1.5 py-0.5 rounded bg-glass border border-brd text-[10px] font-mono uppercase text-tx2">
+                          <span className="px-1.5 py-0.5 rounded bg-glass border border-brd text-[10px] font-mono text-tx2">
                             {(olt.vendor || 'zte').toUpperCase()}
                           </span>
                         </div>

@@ -385,7 +385,7 @@ function Neighbors({ list }: { list: SnmpNeighbor[] }) {
                   {[n.remote_ip, n.remote_chassis, n.remote_platform].filter(Boolean).join(' · ')}
                 </span>
               </span>
-              <span className="text-[11px] text-tx3 uppercase">{n.protocol}</span>
+              <span className="text-[11px] text-tx3">{n.protocol}</span>
             </li>
           ))}
         </ul>

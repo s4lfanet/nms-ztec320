@@ -148,9 +148,9 @@ export function Customization() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-brd">
-                    <th className="px-3 py-2 text-left text-xs font-medium text-tx3 uppercase">{t('pg_cust.column')}</th>
-                    <th className="px-3 py-2 text-center text-xs font-medium text-tx3 uppercase">{t('pg_cust.visible')}</th>
-                    <th className="px-3 py-2 text-center text-xs font-medium text-tx3 uppercase">{t('pg_cust.order')}</th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-tx3">{t('pg_cust.column')}</th>
+                    <th className="px-3 py-2 text-center text-xs font-medium text-tx3">{t('pg_cust.visible')}</th>
+                    <th className="px-3 py-2 text-center text-xs font-medium text-tx3">{t('pg_cust.order')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -183,7 +183,7 @@ export function Customization() {
 
             {/* Preview Table */}
             <div className="mt-6">
-              <div className="text-xs text-tx3 mb-2 font-medium uppercase tracking-wide">{t('pg_cust.preview')}</div>
+              <div className="text-xs text-tx3 mb-2 font-medium">{t('pg_cust.preview')}</div>
               <div className="overflow-x-auto rounded-lg border border-brd">
                 <table className="w-full text-xs">
                   <thead>
@@ -234,9 +234,9 @@ export function Customization() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-brd">
-                    <th className="px-3 py-2 text-left text-xs font-medium text-tx3 uppercase">{t('pg_cust.column')}</th>
-                    <th className="px-3 py-2 text-center text-xs font-medium text-tx3 uppercase">{t('pg_cust.visible')}</th>
-                    <th className="px-3 py-2 text-center text-xs font-medium text-tx3 uppercase">{t('pg_cust.order')}</th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-tx3">{t('pg_cust.column')}</th>
+                    <th className="px-3 py-2 text-center text-xs font-medium text-tx3">{t('pg_cust.visible')}</th>
+                    <th className="px-3 py-2 text-center text-xs font-medium text-tx3">{t('pg_cust.order')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -269,7 +269,7 @@ export function Customization() {
 
             {/* Mobile Preview Cards */}
             <div className="mt-6">
-              <div className="text-xs text-tx3 mb-2 font-medium uppercase tracking-wide">{t('pg_cust.previewMobileCards')}</div>
+              <div className="text-xs text-tx3 mb-2 font-medium">{t('pg_cust.previewMobileCards')}</div>
               <div className="space-y-2 md:max-w-sm">
                 {PREVIEW_DATA.map((row, i) => (
                   <div key={i} className="glass-card p-3 rounded-lg border border-brd/50">
@@ -602,7 +602,7 @@ function RxColorsTab() {
 
       {/* Preview */}
       <div className="mt-6">
-        <h4 className="text-xs font-semibold text-tx3 uppercase mb-3">{t('pg_cust.preview')}</h4>
+        <h4 className="text-xs font-semibold text-tx3 mb-3">{t('pg_cust.preview')}</h4>
         <div className="flex flex-wrap gap-2">
           {[-15, -18, -20, -22, -24, -25, -26, -27, -28, -29, -30, -32].map(val => {
             let colorClass = 'bg-rx-gray/10 text-rx-gray';

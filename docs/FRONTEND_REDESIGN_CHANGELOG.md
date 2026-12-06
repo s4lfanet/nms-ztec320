@@ -42,3 +42,7 @@
 - Aksesibilitas: audit otomatis di 390 px menemukan tombol ikon tanpa nama. Diberi label: tombol menu (HP), menu akun, naik/turun kolom di Kustomisasi, hapus di kartu ONU. Kunci i18n baru `a11y.*` (id/en sama). Fokus keyboard sudah ada lewat `*:focus-visible` global; reduced-motion sudah dihormati.
 - Performa: build berhasil; chunk terbesar AreaChart (recharts) ±321 KB, utils ±329 KB, Terminal ±288 KB — semuanya sudah dipecah per halaman. Tidak ada optimasi baru.
 - Sisa: 10 tombol ikon pada satu halaman (tombol status hijau), 4 checkbox read-only, 2 input kecil belum berlabel; 1 target sentuh < 32 px. PWA/offline dan kontras warna belum diuji di perangkat nyata.
+
+## Fase 7 — QA akhir
+- Label KAPITAL dan tracking lebar dihapus di semua halaman (tersisa 5 badge tipe/protokol); kelas `glow-accent` pada tombol dan gradien avatar dihapus.
+- Laporan: `FRONTEND_REGRESSION_REPORT.md`, `FRONTEND_REDESIGN_FINAL_REPORT.md`. Screenshot sebelum/sesudah (dark/light × desktop/HP) di `docs/redesign-shots/`.
