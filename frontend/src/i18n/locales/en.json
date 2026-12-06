@@ -2214,6 +2214,9 @@
     "emptyNoExplicitPort": "Empty = no explicit port config (ports keep ONT defaults / existing auto-tag)."
   },
   "cmp_map": {
+    "baseMap": "Map type",
+    "baseStreet": "Street",
+    "baseSatellite": "Satellite",
     "showLayer": "Show layer",
     "hideLayer": "Hide layer",
     "fullscreen": "Fullscreen",
