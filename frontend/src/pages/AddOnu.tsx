@@ -326,7 +326,7 @@ export function AddOnu() {
           {showScan && scannedOnus.length > 0 && (
             <div className="p-4 rounded-xl border border-brd bg-glass max-h-64 overflow-y-auto">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs text-tx3 font-semibold uppercase">Unconfigured ONUs ({scannedOnus.length})</span>
+                <span className="text-xs text-tx3 font-semibold">Unconfigured ONUs ({scannedOnus.length})</span>
                 <button onClick={() => setShowScan(false)} className="flex items-center gap-1 text-xs text-tx3 hover:text-tx1">
                   <X size={12} /> Close
                 </button>
@@ -613,7 +613,7 @@ export function AddOnu() {
               ...(tr069Enabled ? [['TR069 ACS', acsUrl], ['TR069 Mode', tr069TagMode === 'tag' ? `VLAN ${tr069Vlan}` : 'untag']] : []),
             ].map(([label, val]) => (
               <div key={label as string} className="p-2 rounded-lg bg-glass">
-                <div className="text-[10px] text-tx3 uppercase font-semibold">{label}</div>
+                <div className="text-[10px] text-tx3 font-semibold">{label}</div>
                 <div className="text-sm font-medium truncate">{val as string || '-'}</div>
               </div>
             ))}
@@ -623,7 +623,7 @@ export function AddOnu() {
               onClick={() => provision(true)} disabled={loading}>
               Preview
             </Button>
-            <Button variant="primary" className="glow-accent" icon={loading ? <Loader2 size={14} className="animate-spin" /> : <Globe size={14} />}
+            <Button variant="primary" icon={loading ? <Loader2 size={14} className="animate-spin" /> : <Globe size={14} />}
               onClick={() => provision(false)} disabled={loading}>
               Provision Now
             </Button>

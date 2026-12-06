@@ -1128,19 +1128,19 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium uppercase">WiFi Port</label>
+                      <label className="text-[10px] text-tx3 font-medium">WiFi Port</label>
                       <select value={s.port} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, port: e.target.value }; update('wifi', { ...data.wifi, ssids: next }); }}
                         className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full">
                         {['wifi_0/1', 'wifi_0/2', 'wifi_0/3', 'wifi_0/4', 'wifi_0/5', 'wifi_0/6', 'wifi_0/7', 'wifi_0/8'].map(p => <option key={p} value={p}>{p}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium uppercase">{t('wiz.ssidName')}</label>
+                      <label className="text-[10px] text-tx3 font-medium">{t('wiz.ssidName')}</label>
                       <input value={s.name} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, name: e.target.value }; update('wifi', { ...data.wifi, ssids: next }); }}
                         className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full" placeholder={t('wiz.wifiName')} disabled={!s.enabled} />
                     </div>
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium uppercase">Auth</label>
+                      <label className="text-[10px] text-tx3 font-medium">Auth</label>
                       <select value={s.auth} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, auth: e.target.value as SsidEntry['auth'] }; update('wifi', { ...data.wifi, ssids: next }); }}
                         className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full" disabled={!s.enabled}>
                         <option value="wpa2">WPA2</option>
@@ -1150,7 +1150,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium uppercase">VLAN Tag</label>
+                      <label className="text-[10px] text-tx3 font-medium">VLAN Tag</label>
                       {vlanList.length > 0 ? (
                         <select value={s.vlan} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, vlan: e.target.value }; update('wifi', { ...data.wifi, ssids: next }); }}
                           className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full" disabled={!s.enabled}>
@@ -1165,7 +1165,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   </div>
                   {s.enabled && s.name && s.auth !== 'open' && (
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium uppercase">Password</label>
+                      <label className="text-[10px] text-tx3 font-medium">Password</label>
                       <input type="password" value={s.pass} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, pass: e.target.value }; update('wifi', { ...data.wifi, ssids: next }); }}
                         className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full" placeholder={t('wiz.min8')} />
                     </div>

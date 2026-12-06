@@ -66,7 +66,7 @@ export function FanControlCard({ oltId, canManage }: { oltId: number; canManage:
 
   return (
     <div className="rounded-xl bg-glass p-3 md:p-4">
-      <h6 className="text-xs font-semibold text-tx3 uppercase mb-3">{t('fanCtl.title')}</h6>
+      <h6 className="text-xs font-semibold text-tx3 mb-3">{t('fanCtl.title')}</h6>
       {state === 'loading' && <div className="text-xs text-tx3 py-3">{t('fanCtl.loading')}</div>}
       {state === 'error' && (
         <div className="text-xs text-tx3 py-3">{t('fanCtl.error')}{errMsg ? `: ${errMsg}` : ''}{' '}

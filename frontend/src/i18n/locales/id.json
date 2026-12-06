@@ -1,5 +1,9 @@
 {
+  "a11y": { "menu": "Buka menu", "userMenu": "Menu akun", "moveUp": "Naikkan", "moveDown": "Turunkan", "prevPage": "Halaman sebelumnya", "nextPage": "Halaman berikutnya" },
   "common": {
+    "loadFailed": "Gagal memuat data",
+    "loadFailedHint": "Terjadi kesalahan. Coba lagi.",
+    "retry": "Coba lagi",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -89,6 +93,13 @@
     "devices": "Monitoring SNMP"
   },
   "topbar": {
+    "syncAgo": "Sinkron {{ago}}",
+    "syncTitle": "Waktu sinkronisasi OLT terakhir",
+    "syncStale": "Sinkronisasi OLT sudah lama — periksa job sinkron",
+    "wsLive": "Real-time aktif",
+    "wsReconnecting": "Menyambung ulang…",
+    "wsOffline": "Real-time putus",
+    "wsTitle": "Sambungan WebSocket untuk pembaruan langsung",
     "alarms": "Alarm Jaringan",
     "unregOnus": "ONU Belum Terdaftar",
     "notifications": "Notifikasi",
@@ -193,6 +204,14 @@
     "uptime": "Uptime"
   },
   "allOnus": {
+    "ctxCopySn": "Salin SN",
+    "ctxCopyPppoe": "Salin PPPoE",
+    "copiedValue": "Disalin: {{v}}",
+    "vendor": "Merek ONU",
+    "vendorAll": "Semua merek",
+    "vendorOther": "Lainnya",
+    "loadFailed": "Gagal memuat daftar ONU",
+    "loadFailedHint": "Server tidak merespons. Periksa koneksi lalu coba lagi.",
     "title": "Semua ONU",
     "subtitle": "{{count}} optical network unit",
     "exportCsv": "Export CSV",
@@ -2195,6 +2214,10 @@
     "emptyNoExplicitPort": "Kosong = tanpa config port eksplisit (port tetap memakai default ONT / auto-tag yang ada)."
   },
   "cmp_map": {
+    "showLayer": "Tampilkan lapisan",
+    "hideLayer": "Sembunyikan lapisan",
+    "fullscreen": "Layar penuh",
+    "exitFullscreen": "Keluar layar penuh",
     "linkOkPppoePing": "Link OK (PPPoE + ping)",
     "linkSlowLoss": "Link lambat / loss",
     "linkDownPingTimeout": "Link down (ping timeout)",

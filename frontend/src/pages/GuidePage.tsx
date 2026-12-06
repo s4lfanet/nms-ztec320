@@ -161,7 +161,7 @@ export function GuidePage() {
         <div className="space-y-4">
           {grouped.map(([category, items]) => (
             <div key={category}>
-              <h2 className="text-xs font-semibold text-tx3 uppercase tracking-wider mb-2 px-1">
+              <h2 className="text-xs font-semibold text-tx3 mb-2 px-1">
                 {category}
               </h2>
               <div className="space-y-2">

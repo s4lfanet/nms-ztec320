@@ -124,7 +124,7 @@ export function MikrotikSecurity({ canEdit }: { canEdit: boolean }) {
         <div className="flex flex-wrap gap-1.5 mb-3">
           {(['all', 'login_fail', 'login_ok', 'user_change', 'fw_list', 'audit'] as EvFilter[]).map(k => (
             <button key={k} type="button" onClick={() => setEvFilter(k)} aria-pressed={evFilter === k}
-              className={cn('px-2.5 py-1 rounded-full text-xs border !min-h-0', evFilter === k ? 'border-accent bg-accent/10 text-accent' : 'border-line text-tx2 hover:text-tx1')}>
+              className={cn('px-2.5 py-1 rounded text-xs border !min-h-0', evFilter === k ? 'border-accent bg-accent/10 text-accent' : 'border-line text-tx2 hover:text-tx1')}>
               {t(`mtsec.ev_${k}`)}
             </button>
           ))}

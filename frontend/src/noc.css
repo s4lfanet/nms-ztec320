@@ -1,0 +1,190 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Salfanet NMS — lapisan "Professional Industrial Network Console".
+   Dimuat TERAKHIR di main.tsx. Isinya hanya token dan bentuk:
+   permukaan datar, border 1px, tanpa gradient/blur/glow, tipografi teknis.
+   Spesifikasi lengkap: docs/FRONTEND_DESIGN_SYSTEM.md
+
+   Skala spasi : 4 8 12 16 20 24 32
+   Radius      : tombol/input 6 · kartu 8 · dialog 10–12
+   Font        : Inter (UI) · JetBrains Mono (IP, MAC, SN, PON, CLI)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Mode gelap (bawaan) ─── */
+:root {
+  --bg-primary: #0D1117;      /* latar aplikasi */
+  --bg-surface: #151B23;      /* permukaan */
+  --bg-card: #151B23;
+  --bg-card-hover: #1C2430;
+  --bg-glass: #1C2430;        /* permukaan sekunder (nama lama dipertahankan) */
+  --bg-glass-hover: #222C38;  /* permukaan terangkat */
+  --bg-elevated: #222C38;
+  --border-color: #2B3645;
+  --border-hover: #3A4759;
+  --line-color: #2B3645;
+  --chart-grid: rgba(163, 175, 191, 0.18);
+  --text-1: #E6EDF3;
+  --text-2: #A3AFBF;
+  --text-3: #8491A3;
+  --focus-ring: 0 0 0 2px #0D1117, 0 0 0 4px #60A5FA;
+
+  --color-accent: #60A5FA;
+  --color-accent-hover: #3B82F6;
+  --color-success: #3FB950;
+  --color-warning: #E3A008;
+  --color-danger: #F2555A;
+  --color-info: #60A5FA;
+  --color-online: #3FB950;
+  --color-offline: #F2555A;
+  --color-los: #F2555A;
+  --color-dyinggasp: #E3A008;
+  --color-rx-gray: #8491A3;
+
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --radius-sm: 6px;   /* tombol, input */
+  --radius-md: 8px;   /* kartu */
+  --radius-lg: 12px;  /* dialog */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+}
+
+/* ─── Mode terang ─── */
+html.light {
+  --bg-primary: #F5F7FA;
+  --bg-surface: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F0F3F7;
+  --bg-glass: #F0F3F7;
+  --bg-glass-hover: #E8EDF3;
+  --bg-elevated: #FFFFFF;
+  --border-color: #DDE3EA;
+  --border-hover: #C3CCD7;
+  --line-color: #DDE3EA;
+  --chart-grid: rgba(82, 97, 116, 0.22);
+  --text-1: #17212E;
+  --text-2: #526174;
+  --text-3: #6A788B;          /* ≥ 4.5:1 di atas #FFFFFF dan #F5F7FA */
+  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #2563EB;
+
+  --color-accent: #2563EB;
+  --color-accent-hover: #1D4ED8;
+  --color-success: #15803D;
+  --color-warning: #B45309;
+  --color-danger: #C62828;
+  --color-info: #2563EB;
+  --color-online: #15803D;
+  --color-offline: #C62828;
+  --color-los: #C62828;
+  --color-dyinggasp: #B45309;
+  --color-rx-gray: #6A788B;
+}
+
+/* ─── Tipografi ─── */
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0;
+  font-feature-settings: 'cv11', 'ss01';
+}
+h1, h2, h3, h4, h5, h6, .font-display, .section-title {
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.font-mono, code, kbd, samp, .code-block, .mono {
+  font-family: var(--font-mono);
+  font-feature-settings: normal;
+}
+.num, .data-table td, .stat-tile, .pulse-figure { font-variant-numeric: tabular-nums; }
+
+/* ─── Bentuk datar: kartu, tile, header seksi ─── */
+.glass-card {
+  background: var(--bg-card);
+  background-image: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+button.glass-card:hover,
+a.glass-card:hover,
+[role="button"].glass-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+}
+.stat-tile { border-left-width: 1px; border-left-color: var(--border-color); }
+.stat-tile::before, .stat-tile::after { content: none; }
+.section-header { background: transparent; padding: 12px 16px; }
+.section-title { font-size: 14px; font-weight: 600; }
+.icon-badge { box-shadow: none; }
+
+/* ─── Tombol & input ─── */
+.btn-primary, .btn-accent, .btn-cancel, .btn-danger, .btn-warning, .btn-ghost {
+  border-radius: var(--radius-sm);
+  background-image: none;
+  box-shadow: none;
+}
+.btn-primary, .btn-accent { color: #FFFFFF; border-color: transparent; }
+html:not(.light) .btn-primary, html:not(.light) .btn-accent { color: #0D1117; }
+.input-field, select.input-field, textarea.input-field {
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  background: var(--bg-primary);
+}
+.input-field:focus { border-color: var(--color-accent); box-shadow: var(--focus-ring); }
+
+/* ─── Badge status: persegi kecil, bukan pil ─── */
+.badge { border-radius: 4px; padding: 2px 6px; box-shadow: none; letter-spacing: 0; font-weight: 600; }
+.badge-success { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
+.badge-warning { background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); }
+.badge-danger  { background: color-mix(in srgb, var(--color-danger) 14%, transparent); color: var(--color-danger); }
+.badge-info    { background: color-mix(in srgb, var(--color-info) 14%, transparent); color: var(--color-info); }
+.badge-accent  { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent); }
+.badge-neutral { background: var(--bg-glass); color: var(--text-2); }
+
+/* ─── Tabel ─── */
+.data-table thead th { position: sticky; top: 0; background: var(--bg-glass); z-index: 1; }
+
+/* ─── Sidebar, topbar, navigasi bawah HP: panel datar ─── */
+.sidebar-panel,
+header.sticky,
+.mobile-bottom-nav {
+  background: var(--bg-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.sidebar-panel { border-right: 1px solid var(--border-color); }
+header.sticky { border-bottom: 1px solid var(--border-color); }
+.mobile-bottom-nav { border-top: 1px solid var(--border-color); }
+.sidebar-panel a[aria-current="page"] {
+  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+}
+.sidebar-panel a[aria-current="page"]::before {
+  left: 0; top: 20%; bottom: 20%; width: 2px; border-radius: 1px; box-shadow: none;
+}
+
+/* ─── Dialog ─── */
+.modal-overlay { background: rgba(8, 11, 16, 0.6); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.modal-content, .modal-panel { border-radius: var(--radius-lg); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }
+
+/* ─── Latar dekoratif dimatikan ─── */
+.app-mesh-bg { display: none; }
+
+/* ─── Gerak: singkat dan hormat reduced-motion ─── */
+*, ::before, ::after { transition-duration: var(--motion-base); }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* ─── Kepala tabel: kalimat biasa, bukan KAPITAL; kolom kepala menempel ─── */
+.data-table thead th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+
+/* Judul kolom tabel di semua halaman: kalimat biasa */
+main th[class] { text-transform: none; letter-spacing: 0; }
+
+/* Chip filter/status: persegi bersudut 6px, bukan pil */
+.status-chip { border-radius: var(--radius-sm); }

@@ -133,7 +133,7 @@ export function MyProfile() {
           <h3 className="text-lg font-bold">{user?.full_name || 'Admin'}</h3>
           <p className="text-tx3 text-sm mt-1">@{user?.username}</p>
           <div className="mt-3">
-            <span className="px-3 py-1 rounded-full bg-accent/15 text-accent text-xs font-medium">
+            <span className="px-3 py-1 rounded bg-accent/15 text-accent text-xs font-medium">
               {user?.is_super_admin && (!user?.role || user.role === 'User') ? t('topbar.superAdmin') : (user?.role || 'User')}
             </span>
           </div>

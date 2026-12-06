@@ -109,17 +109,17 @@ export function OltConfiguration() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 md:gap-3">
                 <h2 className="text-lg md:text-xl font-bold truncate">{olt.name}</h2>
-                <span className={cn('px-2 py-0.5 md:px-2.5 md:py-1 rounded-full text-[10px] md:text-xs font-medium flex-shrink-0', olt.is_online ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>
+                <span className={cn('px-2 py-0.5 md:px-2.5 md:py-1 rounded text-[11px] md:text-xs font-medium flex-shrink-0', olt.is_online ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>
                   {olt.is_online ? 'Online' : 'Offline'}
                 </span>
               </div>
             </div>
           </div>
           <div className="grid grid-cols-2 md:flex md:flex-wrap gap-3 md:gap-6 text-xs md:text-sm">
-            <div><div className="text-[10px] text-tx3 uppercase">Model</div><strong className="truncate block">{olt.model}</strong></div>
-            {olt.firmware_version && <div><div className="text-[10px] text-tx3 uppercase">Firmware</div><strong className="text-[11px] truncate block">{String(olt.firmware_version).substring(0, 30)}</strong></div>}
-            <div><div className="text-[10px] text-tx3 uppercase">IP Address</div><strong>{olt.ip_address}</strong></div>
-            <div><div className="text-[10px] text-tx3 uppercase">{t('oc.lastSync')}</div><strong className="text-xs">{formatDate(olt.last_sync)}</strong></div>
+            <div><div className="text-[10px] text-tx3">Model</div><strong className="truncate block">{olt.model}</strong></div>
+            {olt.firmware_version && <div><div className="text-[10px] text-tx3">Firmware</div><strong className="text-[11px] truncate block">{String(olt.firmware_version).substring(0, 30)}</strong></div>}
+            <div><div className="text-[10px] text-tx3">IP Address</div><strong>{olt.ip_address}</strong></div>
+            <div><div className="text-[10px] text-tx3">{t('oc.lastSync')}</div><strong className="text-xs">{formatDate(olt.last_sync)}</strong></div>
           </div>
         </div>
       </div>
@@ -465,7 +465,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
               )}
             </div>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
+              <span className={cn('px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
                 {String(uplink.oper_status || '-').toUpperCase()}
               </span>
               <span className="text-[10px] md:text-xs text-tx3 truncate">{String(uplink.speed || 'N/A')} <span className="hidden sm:inline">{String(uplink.duplex || '').toUpperCase()} {String(uplink.medium || '')}</span></span>
@@ -497,7 +497,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
       {expanded && (
         <div className="mt-3 md:mt-4 pt-3 md:pt-4 border-t border-brd grid grid-cols-1 gap-3 animate-fade-in">
           <div className="p-3 md:p-4 rounded-lg bg-glass border border-brd">
-            <h6 className="text-xs font-semibold text-tx3 uppercase mb-3 flex items-center gap-1"><Settings size={12} /> {t('oc.ifaceConfig')}</h6>
+            <h6 className="text-xs font-semibold text-tx3 mb-3 flex items-center gap-1"><Settings size={12} /> {t('oc.ifaceConfig')}</h6>
             <div className="grid grid-cols-2 gap-2 text-xs md:text-sm">
               {([['Admin', uplink.admin_status], ['Oper', uplink.oper_status], ['Line Proto', uplink.line_protocol], ['Speed', uplink.speed || 'N/A'], ['Duplex', uplink.duplex], ['Medium', uplink.medium || 'N/A'], ['Negotiation', uplink.negotiation], ['Flow Control', uplink.flowcontrol]] as [string, unknown][]).map(([k, v]) => (
                 <div key={k}><span className="text-tx3">{k}:</span> <strong>{String(v || '-').toUpperCase()}</strong></div>
@@ -506,7 +506,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
           </div>
 
           <div className="p-3 md:p-4 rounded-lg bg-glass border border-brd">
-            <h6 className="text-xs font-semibold text-tx3 uppercase mb-3 flex items-center gap-1"><Wifi size={12} /> {t('oc.moduleInfo')}</h6>
+            <h6 className="text-xs font-semibold text-tx3 mb-3 flex items-center gap-1"><Wifi size={12} /> {t('oc.moduleInfo')}</h6>
             <div className="grid grid-cols-2 gap-2 text-xs md:text-sm">
               {(() => {
                 const portName = String(uplink.port_name || '');
@@ -570,7 +570,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
 
           <div className="p-3 md:p-4 rounded-lg bg-glass border border-brd">
             <div className="flex items-center justify-between mb-3">
-              <h6 className="text-xs font-semibold text-tx3 uppercase flex items-center gap-1"><Globe size={12} /> {t('oc.vlanConfig')}</h6>
+              <h6 className="text-xs font-semibold text-tx3 flex items-center gap-1"><Globe size={12} /> {t('oc.vlanConfig')}</h6>
               {canManage && <button onClick={() => setEditingVlan(!editingVlan)} className="text-accent hover:text-accent-hover"><Edit3 size={12} /></button>}
             </div>
             <div className="text-sm mb-2"><span className="text-tx3">Mode:</span> <strong>{String(uplink.switchport_mode || 'trunk').toUpperCase()}</strong></div>
@@ -611,7 +611,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
           {/* IP Network Configuration */}
           <div className="p-3 md:p-4 rounded-lg bg-glass border border-brd">
             <div className="flex items-center justify-between mb-3">
-              <h6 className="text-xs font-semibold text-tx3 uppercase flex items-center gap-1"><Globe size={12} /> IP Network</h6>
+              <h6 className="text-xs font-semibold text-tx3 flex items-center gap-1"><Globe size={12} /> IP Network</h6>
               {canManage && <button onClick={() => setEditingIp(!editingIp)} className="text-accent hover:text-accent-hover"><Edit3 size={12} /></button>}
             </div>
             {editingIp ? (
@@ -652,7 +652,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
           </div>
 
           <div className="p-3 md:p-4 rounded-lg bg-glass border border-brd">
-            <h6 className="text-xs font-semibold text-tx3 uppercase mb-3 flex items-center gap-1"><Activity size={12} /> {t('oc.trafficStats')}</h6>
+            <h6 className="text-xs font-semibold text-tx3 mb-3 flex items-center gap-1"><Activity size={12} /> {t('oc.trafficStats')}</h6>
             <div className="grid grid-cols-2 gap-2 md:gap-4 mb-3">
               {/* IN */}
               <div className="text-center">
@@ -698,7 +698,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
           </div>
 
           <div className="p-3 md:p-4 rounded-lg bg-glass border border-brd">
-            <h6 className="text-xs font-semibold text-tx3 uppercase mb-3 flex items-center gap-1"><XCircle size={12} /> {t('oc.errorCounters')}</h6>
+            <h6 className="text-xs font-semibold text-tx3 mb-3 flex items-center gap-1"><XCircle size={12} /> {t('oc.errorCounters')}</h6>
             <div className="grid grid-cols-2 gap-3">
               <div className="text-center p-2 rounded-lg bg-glass/50">
                 <div className="text-xs text-tx3">CRC Errors</div>
@@ -859,15 +859,15 @@ function PonPortCard({ port, canManage, onToggle, onEdit, oltId }: {
             <div className="flex items-center gap-2">
               <strong className="text-sm">Port {String(port.port_number)}</strong>
               {isEpon ? (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium bg-info/15 text-info">EPON</span>
+                <span className="px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium bg-info/15 text-info">EPON</span>
               ) : (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium bg-success/15 text-success">GPON</span>
+                <span className="px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium bg-success/15 text-success">GPON</span>
               )}
               {!isPlaceholder && (
-                <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{isUp ? 'UP' : 'DOWN'}</span>
+                <span className={cn('px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{isUp ? 'UP' : 'DOWN'}</span>
               )}
               {isPlaceholder && (
-                <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{isUp ? 'UP' : 'DOWN'}</span>
+                <span className={cn('px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{isUp ? 'UP' : 'DOWN'}</span>
               )}
               {String(port.name || '') && <span className="text-xs md:text-sm font-semibold text-accent truncate">{String(port.name)}</span>}
             </div>
@@ -913,7 +913,7 @@ function PonPortCard({ port, canManage, onToggle, onEdit, oltId }: {
       {expanded && (
         <div className="mt-3 md:mt-4 pt-3 md:pt-4 border-t border-brd animate-fade-in">
           <div className="p-3 rounded-lg bg-glass border border-brd mb-3">
-            <h6 className="text-xs font-semibold text-tx3 uppercase mb-2 flex items-center gap-1">
+            <h6 className="text-xs font-semibold text-tx3 mb-2 flex items-center gap-1">
               <Wifi size={12} /> {t('oc.moduleInfo')}
             </h6>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs md:text-sm">
@@ -1096,7 +1096,7 @@ function VlansTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-brd text-tx3 text-xs uppercase">
+            <tr className="border-b border-brd text-tx3 text-xs">
               <th className="text-left py-2 px-3">#</th><th className="text-left py-2 px-3">VLAN ID</th><th className="text-left py-2 px-3">Name</th><th className="text-left py-2 px-3">Type</th><th className="text-left py-2 px-3">ONU Profiles</th><th className="text-left py-2 px-3">Action</th>
             </tr>
           </thead>
@@ -1116,7 +1116,7 @@ function VlansTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
                   ) : String(v.vlan_name || '-')
                 }</td>
                 <td className="py-2 px-3">
-                  <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', String(v.vlan_type || '').includes('L3') ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
+                  <span className={cn('px-2 py-0.5 rounded text-xs font-medium', String(v.vlan_type || '').includes('L3') ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
                     {String(v.vlan_type || 'L2')}
                   </span>
                 </td>
@@ -1141,7 +1141,7 @@ function VlansTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
               <div className="flex items-center gap-2">
                 <span className="text-xs text-tx3">{i + 1}</span>
                 <span className="font-bold text-sm">VLAN {String(v.vlan_id)}</span>
-                <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] font-medium', String(v.vlan_type || '').includes('L3') ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
+                <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-medium', String(v.vlan_type || '').includes('L3') ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
                   {String(v.vlan_type || 'L2')}
                 </span>
               </div>
@@ -1354,7 +1354,7 @@ function OnuTypesTab({ oltId, canManage }: { oltId: number; canManage: boolean }
 
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr className="border-b border-brd text-tx3 text-xs uppercase">
+          <thead><tr className="border-b border-brd text-tx3 text-xs">
             <th className="text-left py-2 px-3">#</th><th className="text-left py-2 px-3">Name</th><th className="text-left py-2 px-3">Description</th><th className="text-left py-2 px-3">Max T-CONT</th><th className="text-left py-2 px-3">Max GEM</th><th className="text-left py-2 px-3">Max Switch</th><th className="text-left py-2 px-3">Max Flow</th><th className="text-left py-2 px-3">Max IP Host</th><th className="text-left py-2 px-3">Interfaces</th><th className="text-left py-2 px-3">Action</th>
           </tr></thead>
           <tbody>
@@ -1481,7 +1481,7 @@ function WanIpTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="border-b border-brd text-tx3 text-xs uppercase">
+            <thead><tr className="border-b border-brd text-tx3 text-xs">
               <th className="text-left py-2 px-3">#</th><th className="text-left py-2 px-3">Profile Name</th><th className="text-left py-2 px-3">IP Mode</th><th className="text-left py-2 px-3">VLAN</th><th className="text-left py-2 px-3">Priority</th><th className="text-left py-2 px-3">IP Address</th><th className="text-left py-2 px-3">Gateway</th><th className="text-left py-2 px-3">Action</th>
             </tr></thead>
             <tbody>
@@ -1492,7 +1492,7 @@ function WanIpTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
                     <td className="py-2 px-3">{i + 1}</td>
                     <td className="py-2 px-3 font-bold">{String(wp.name)}</td>
                     <td className="py-2 px-3">
-                      <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium', isDhcp ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
+                      <span className={cn('px-2 py-0.5 rounded text-xs font-medium', isDhcp ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
                         {isDhcp ? 'DHCP' : 'Static'}
                       </span>
                     </td>
@@ -1520,7 +1520,7 @@ function WanIpTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-tx3">{i + 1}</span>
                     <span className="font-bold text-sm">{String(wp.name)}</span>
-                    <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] font-medium', isDhcp ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
+                    <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-medium', isDhcp ? 'bg-accent/15 text-accent' : 'bg-offline/15 text-tx3')}>
                       {isDhcp ? 'DHCP' : 'Static'}
                     </span>
                   </div>
@@ -1726,10 +1726,10 @@ function SpeedProfilesTab({ oltId, canManage }: { oltId: number; canManage: bool
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead>
                   <tr className="border-b border-brd">
-                    <th className="px-4 py-3 text-xs font-medium text-tx3 uppercase">Name</th>
-                    <th className="px-4 py-3 text-xs font-medium text-tx3 uppercase">Upstream (CIR/PIR)</th>
-                    <th className="px-4 py-3 text-xs font-medium text-tx3 uppercase">Downstream (CIR/PIR)</th>
-                    <th className="px-4 py-3 text-xs font-medium text-tx3 uppercase text-right">Action</th>
+                    <th className="px-4 py-3 text-xs font-medium text-tx3">Name</th>
+                    <th className="px-4 py-3 text-xs font-medium text-tx3">Upstream (CIR/PIR)</th>
+                    <th className="px-4 py-3 text-xs font-medium text-tx3">Downstream (CIR/PIR)</th>
+                    <th className="px-4 py-3 text-xs font-medium text-tx3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="[&>tr]:border-b [&>tr]:border-brd/50 [&>tr:hover]:bg-glass/50 [&>tr]:transition-colors">
@@ -1881,7 +1881,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
       <h6 className="text-sm font-semibold flex items-center gap-2"><Settings size={16} /> {t('oc.sysInfo')}</h6>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
         <div className="rounded-xl bg-glass p-3 md:p-4">
-          <h6 className="text-xs font-semibold text-tx3 uppercase mb-3">Device</h6>
+          <h6 className="text-xs font-semibold text-tx3 mb-3">Device</h6>
           <div className="space-y-2 text-xs md:text-sm">
             {([['System Name', olt.name], ['IP Address', olt.ip_address || olt.ip], ['Vendor', String(olt.vendor || 'zte').toUpperCase()], ['Model', olt.model], ['Firmware', olt.firmware_version || 'N/A']] as [string, unknown][]).map(([k, v]) => (
               <div key={k} className="flex justify-between"><span className="text-tx3">{k}</span><strong className="text-right max-w-[60%] truncate">{String(v || '-')}</strong></div>
@@ -1889,7 +1889,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
           </div>
         </div>
         <div className="rounded-xl bg-glass p-3 md:p-4">
-          <h6 className="text-xs font-semibold text-tx3 uppercase mb-3">Chassis</h6>
+          <h6 className="text-xs font-semibold text-tx3 mb-3">Chassis</h6>
           <div className="space-y-2 text-xs md:text-sm">
             {([['Temperature', olt.temperature ? `${olt.temperature}°C` : 'N/A'], ['Uptime', formatUptime(olt.uptime)], ['Polling Interval', `${olt.polling_interval || 300}s`], ['Total Fans', olt.total_fan || 0], ['Total Cards', cards.length], [t('oc.lastSync'), olt.last_sync ? new Date(String(olt.last_sync)).toLocaleString() : 'Never']] as [string, unknown][]).map(([k, v]) => (
               <div key={k} className="flex justify-between"><span className="text-tx3">{k}</span><strong>{String(v)}</strong></div>
@@ -1900,14 +1900,14 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
         <div className="rounded-xl bg-glass p-3 md:p-4">
-          <h6 className="text-xs font-semibold text-tx3 uppercase mb-3">{t('oc.connStatus')}</h6>
+          <h6 className="text-xs font-semibold text-tx3 mb-3">{t('oc.connStatus')}</h6>
           <div className="space-y-3">
             {([['SNMP', olt.snmp_status], ['CLI', olt.telnet_status], ['Overall', olt.connection_status]] as [string, unknown][]).map(([k, v]) => {
               const isConnected = String(v || '').toLowerCase() === 'connected';
               return (
                 <div key={k} className="flex items-center justify-between">
                   <span className="text-tx3 text-sm">{k}</span>
-                  <span className={cn('px-2.5 py-0.5 rounded-full text-xs font-medium', isConnected ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
+                  <span className={cn('px-2.5 py-0.5 rounded text-xs font-medium', isConnected ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
                     {String(v || 'disconnected').toUpperCase()}
                   </span>
                 </div>
@@ -1916,7 +1916,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
           </div>
         </div>
         <div className="rounded-xl bg-glass p-3 md:p-4">
-          <h6 className="text-xs font-semibold text-tx3 uppercase mb-3">{t('oc.fanStatus')}</h6>
+          <h6 className="text-xs font-semibold text-tx3 mb-3">{t('oc.fanStatus')}</h6>
           {fans.length > 0 ? (
             <div className="space-y-2">
               {fans.map((f: Record<string, unknown>) => {
@@ -1947,13 +1947,13 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
       )}
 
       <div className="rounded-xl bg-glass p-3 md:p-4">
-        <h6 className="text-xs font-semibold text-tx3 uppercase mb-3">{t('oc.cardSlots')}</h6>
+        <h6 className="text-xs font-semibold text-tx3 mb-3">{t('oc.cardSlots')}</h6>
         {cards.length > 0 ? (
           <>
           {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="border-b border-brd text-tx3 text-xs uppercase">
+              <thead><tr className="border-b border-brd text-tx3 text-xs">
                 <th className="text-left py-2 px-3">Slot</th><th className="text-left py-2 px-3">Card Type</th><th className="text-left py-2 px-3">Status</th><th className="text-left py-2 px-3">CPU</th><th className="text-left py-2 px-3">Memory</th><th className="text-left py-2 px-3">Temp</th><th className="text-left py-2 px-3">Ports</th><th className="text-left py-2 px-3">Ports Up</th><th className="text-left py-2 px-3">Ports Down</th>
               </tr></thead>
               <tbody>
@@ -1961,7 +1961,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                   <tr key={i} className="border-b border-brd/50">
                     <td className="py-2 px-3 font-bold">{String(c.slot)}</td>
                     <td className="py-2 px-3">{String(c.card_type)}</td>
-                    <td className="py-2 px-3"><span className={cn('px-2 py-0.5 rounded-full text-xs', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span></td>
+                    <td className="py-2 px-3"><span className={cn('px-2 py-0.5 rounded text-xs', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span></td>
                     <td className="py-2 px-3">{c.cpu_usage ? `${Number(c.cpu_usage)}%` : '-'}</td>
                     <td className="py-2 px-3">{c.memory_usage ? `${Number(c.memory_usage)}%${c.memory_total ? ` (${Number(c.memory_total)}MB)` : ''}` : '-'}</td>
                     <td className="py-2 px-3">{c.temperature ? `${Number(c.temperature)}°C` : '-'}</td>
@@ -1983,7 +1983,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                 </div>
                 <div className="flex flex-col items-end gap-0.5">
                   <div className="flex items-center gap-2">
-                    <span className={cn('px-1.5 py-0.5 rounded-full text-[10px]', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span>
+                    <span className={cn('px-1.5 py-0.5 rounded text-[11px]', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span>
                     <span className="text-[10px] text-tx3">{String(c.ports_up || '0')}↑ / {String(c.ports_down || '0')}↓</span>
                   </div>
                   {Boolean(c.cpu_usage || c.memory_usage || c.temperature) && (
@@ -2005,7 +2005,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
       {canManage && (
         <div className="rounded-xl bg-glass p-3 md:p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h6 className="text-xs font-semibold text-tx3 uppercase flex items-center gap-2">
+            <h6 className="text-xs font-semibold text-tx3 flex items-center gap-2">
               <Settings size={14} /> Device Configuration
             </h6>
             <button onClick={fetchSnmpUsers} disabled={snmpLoading}
@@ -2038,7 +2038,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                   <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-glass/30 border border-brd">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-sm font-medium">{c.community}</span>
-                      <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] font-medium', c.access === 'rw' ? 'bg-accent/15 text-accent' : 'bg-glass text-tx3')}>
+                      <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-medium', c.access === 'rw' ? 'bg-accent/15 text-accent' : 'bg-glass text-tx3')}>
                         {c.access === 'rw' ? 'READ-WRITE' : 'READ-ONLY'}
                       </span>
                     </div>
@@ -2080,7 +2080,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                   <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-glass/30 border border-brd">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-sm font-medium">{u.username}</span>
-                      {u.level && <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-glass text-tx3">Level {u.level}</span>}
+                      {u.level && <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-glass text-tx3">Level {u.level}</span>}
                     </div>
                     <button onClick={() => deleteUser(u.username)} className="text-danger hover:text-danger/80 p-1">
                       <Trash2 size={14} />

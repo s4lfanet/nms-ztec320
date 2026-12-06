@@ -194,17 +194,17 @@ export function UnconfiguredOnus() {
       <div className="grid grid-cols-3 gap-2 md:gap-3">
         <div className="glass-card p-3 md:p-4 text-center">
           <div className="text-xl md:text-2xl font-bold text-accent">{olts.length}</div>
-          <div className="text-[10px] md:text-xs text-tx3 uppercase font-semibold">{t('unconfigured.totalOlts')}</div>
+          <div className="text-[10px] md:text-xs text-tx3 font-semibold">{t('unconfigured.totalOlts')}</div>
         </div>
         <div className="glass-card p-3 md:p-4 text-center">
           <div className="text-xl md:text-2xl font-bold text-success">{onlineOlts}</div>
-          <div className="text-[10px] md:text-xs text-tx3 uppercase font-semibold">Online</div>
+          <div className="text-[10px] md:text-xs text-tx3 font-semibold">Online</div>
         </div>
         <div className="glass-card p-3 md:p-4 text-center">
           <div className={cn('text-xl md:text-2xl font-bold', totalOnus > 0 ? 'text-warning' : 'text-tx3')}>
             {totalOnus}
           </div>
-          <div className="text-[10px] md:text-xs text-tx3 uppercase font-semibold">{t('unconfigured.statUnconfigured')}</div>
+          <div className="text-[10px] md:text-xs text-tx3 font-semibold">{t('unconfigured.statUnconfigured')}</div>
         </div>
       </div>
 
@@ -306,7 +306,7 @@ export function UnconfiguredOnus() {
                           <div className="flex items-center gap-2 flex-wrap">
                             {/* PON Type Badge */}
                             <span className={cn(
-                              'text-[10px] px-1.5 py-0.5 rounded font-medium uppercase',
+                              'text-[10px] px-1.5 py-0.5 rounded font-medium',
                               isEpon ? 'bg-purple-500/15 text-purple-400' : 'bg-blue-500/15 text-blue-400',
                             )}>
                               {isEpon ? 'epon' : 'gpon'}

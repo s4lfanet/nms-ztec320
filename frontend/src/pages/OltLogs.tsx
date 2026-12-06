@@ -210,7 +210,7 @@ export function OltLogs() {
         </Card>
       ) : (
         <div className="bg-[#0a0a0a] rounded-lg border border-brd overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2 border-b border-brd bg-black/30">
+          <div className="flex items-center justify-between px-4 py-2 border-b border-brd bg-glass">
             <span className="text-xs text-tx3">
               {isLoading ? t('ui.loading') : t('ui.linesShown', { n: lines.length })}
               {totalLines > lines.length && ` (of ${totalLines} total)`}

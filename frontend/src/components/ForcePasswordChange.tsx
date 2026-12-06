@@ -54,7 +54,7 @@ export function ForcePasswordChange() {
     <>
       <div className="modal-overlay" style={{ zIndex: 60 }} />
       <div className="modal-wrapper" style={{ zIndex: 61 }} role="dialog" aria-modal="true" aria-labelledby="force-pw-title">
-        <form onSubmit={submit} className="relative glass-card w-full max-w-md p-5 md:p-6 rounded-t-2xl md:rounded-2xl animate-fade-in">
+        <form onSubmit={submit} className="relative glass-card w-full max-w-md p-5 md:p-6 rounded-t-xl md:rounded-xl animate-fade-in">
           <div className="flex items-start gap-3 mb-4">
             <div className="icon-badge w-10 h-10" data-color="warning"><ShieldAlert size={20} /></div>
             <div>

@@ -119,7 +119,7 @@ export function SearchPalette() {
                     {TYPE_LABELS[item.type]}{item.serial ? ` • ${item.serial}` : ''}{item.ip ? ` • ${item.ip}` : ''}{item.olt ? ` • ${item.olt}` : ''}{item.status ? ` • ${item.status}` : ''}
                   </div>
                 </div>
-                <span className="text-[10px] text-tx3 uppercase flex-shrink-0">{item.type}</span>
+                <span className="text-[10px] text-tx3 flex-shrink-0">{item.type}</span>
               </button>
             );
           })}

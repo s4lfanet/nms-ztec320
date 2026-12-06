@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { cn } from '../lib/utils';
@@ -354,6 +355,9 @@ export function LeafletMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const tileLayerRef = useRef<any>(null);
+  const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(new Set());
+  const [fullscreen, setFullscreen] = useState(false);
+  const toggleType = (k: string) => setHiddenTypes(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const layerRef = useRef<any>(null);
   const clusterRef = useRef<any>(null);
   const highlightRef = useRef<any>(null);
@@ -515,6 +519,7 @@ export function LeafletMap({
     const validMarkers: MapMarker[] = [];
     for (const m of markers) {
       if (m.lat == null || m.lng == null) continue;
+      if (hiddenTypes.has(m.type)) continue;
       validMarkers.push(m);
 
       const color = getMarkerColor(m);
@@ -596,7 +601,16 @@ export function LeafletMap({
       const bounds = L.latLngBounds(validMarkers.map(m => [m.lat, m.lng] as [number, number]));
       mapRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
     }
-  }, [loaded, markers, lines, refreshKey, onMarkerClick, autoFit]);
+  }, [loaded, markers, lines, refreshKey, onMarkerClick, autoFit, hiddenTypes]);
+
+  // Layar penuh: ukur ulang peta, Esc untuk keluar
+  useEffect(() => {
+    const t = setTimeout(() => mapRef.current?.invalidateSize(), 50);
+    if (!fullscreen) return () => clearTimeout(t);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFullscreen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { clearTimeout(t); window.removeEventListener('keydown', onKey); };
+  }, [fullscreen]);
 
   // Render saved fiber paths
   useEffect(() => {
@@ -684,14 +698,16 @@ export function LeafletMap({
   }
 
   return (
-    <div className="glass-card p-4">
+    <div className={cn('glass-card p-4', fullscreen && '!fixed inset-0 z-50 !rounded-none overflow-auto bg-bg')}>
       {/* Legend */}
       <div className="flex items-center gap-4 mb-3 flex-wrap">
         {Object.entries(MARKER_LABELS).map(([k, v]) => (
-          <div key={k} className="flex items-center gap-1.5 text-xs">
+          <button key={k} type="button" aria-pressed={!hiddenTypes.has(k)} onClick={() => toggleType(k)}
+            title={hiddenTypes.has(k) ? t('cmp_map.showLayer') : t('cmp_map.hideLayer')}
+            className={cn('flex items-center gap-1.5 text-xs rounded px-1 py-0.5 hover:bg-glass', hiddenTypes.has(k) && 'opacity-40')}>
             <div className="w-3 h-3 rounded-full" style={{ background: MARKER_COLORS[k] }} />
             <span className="text-tx3">{v}</span>
-          </div>
+          </button>
         ))}
         {/* ONU status legend */}
         <div className="flex items-center gap-1.5 text-xs">
@@ -738,12 +754,17 @@ export function LeafletMap({
             <button onClick={() => { setSelectedMarker(null); if (highlightRef.current) highlightRef.current.clearLayers(); }} className="text-tx3 hover:text-tx1 ml-1">✕</button>
           </div>
         )}
+        <button type="button" onClick={() => setFullscreen(f => !f)} aria-label={fullscreen ? t('cmp_map.exitFullscreen') : t('cmp_map.fullscreen')}
+          title={fullscreen ? t('cmp_map.exitFullscreen') : t('cmp_map.fullscreen')}
+          className="ml-auto p-1.5 rounded border border-brd bg-surface text-tx2 hover:text-tx1">
+          {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+        </button>
       </div>
 
       {/* Map container */}
       <div
         ref={containerRef}
-        style={{ height, width: '100%' }}
+        style={{ height: fullscreen ? 'calc(100vh - 120px)' : height, width: '100%' }}
         className={cn('rounded-lg border border-brd overflow-hidden', drawMode && 'cursor-crosshair')}
       />
 

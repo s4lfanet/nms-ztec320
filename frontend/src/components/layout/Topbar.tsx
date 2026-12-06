@@ -1,14 +1,15 @@
-import { Bell, LogOut, User, Menu, Zap, Check, Trash2, AlertTriangle, ShieldAlert, Plug, ArrowRight, X, CheckCircle2, WifiOff, XCircle, Sun, Moon, Search, Sparkles } from 'lucide-react';
+import { Bell, LogOut, User, Menu, Zap, Check, Trash2, AlertTriangle, ShieldAlert, Plug, ArrowRight, X, CheckCircle2, WifiOff, XCircle, Sun, Moon, Search, Wifi } from 'lucide-react';
 import { useAuth } from '../../stores/auth';
 import { useTheme } from '../../stores/theme';
-import { useAppearance } from '../../stores/appearance';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { cn } from '../../lib/utils';
-import { useDashboardWs } from '../../hooks/useDashboardWs';
+import { cn, timeAgo } from '../../lib/utils';
+import { api } from '../../lib/api';
+import { RefreshCw } from 'lucide-react';
+import { useDashboardWs, useDashboardWsStatus } from '../../hooks/useDashboardWs';
 
 type NotifType = 'alarm' | 'unregister' | 'general';
 
@@ -135,7 +136,7 @@ function NotifDropdown({
   };
 
   return (
-    <div className="fixed md:absolute left-2 right-2 md:left-auto md:right-0 top-14 md:top-12 w-auto md:w-96 max-h-[80vh] md:max-h-[75vh] rounded-2xl z-50 animate-fade-in au-popover overflow-hidden flex flex-col shadow-2xl shadow-black/40 border border-brd"
+    <div className="fixed md:absolute left-2 right-2 md:left-auto md:right-0 top-14 md:top-12 w-auto md:w-96 max-h-[80vh] md:max-h-[75vh] rounded-lg z-50 animate-fade-in bg-surface overflow-hidden flex flex-col shadow-lg border border-brd"
       style={{ background: 'var(--bg-surface)' }}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-brd">
@@ -143,7 +144,7 @@ function NotifDropdown({
           <TypeIcon size={16} className={TYPE_CONFIG[type].headerClass} />
           <span className="font-semibold text-sm">{t(TYPE_CONFIG[type].labelKey)}</span>
           {unreadCount > 0 && (
-            <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-bold text-white', TYPE_CONFIG[type].badgeClass)}>{unreadCount}</span>
+            <span className={cn('px-2 py-0.5 rounded text-[11px] font-bold text-white', TYPE_CONFIG[type].badgeClass)}>{unreadCount}</span>
           )}
         </div>
         <div className="flex gap-1">
@@ -300,7 +301,7 @@ function NotifDropdown({
             })}
             {resolvedNotifs.length > 0 && (
               <>
-                <div className="px-4 py-1.5 bg-glass/30 border-b border-brd/50 text-[10px] font-medium text-tx3 uppercase tracking-wide">
+                <div className="px-4 py-1.5 bg-glass/30 border-b border-brd/50 text-[10px] font-medium text-tx3">
                   {t('topbar.resolved', { count: resolvedNotifs.length })}
                 </div>
                 {resolvedNotifs.map((n) => (
@@ -341,7 +342,6 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const { resolved, toggle } = useTheme();
-  const { style: uiStyle, toggle: toggleStyle } = useAppearance();
   const [showMenu, setShowMenu] = useState(false);
   const [openNotif, setOpenNotif] = useState<NotifType | null>(null);
   const qc = useQueryClient();
@@ -363,6 +363,19 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   // WebSocket listener — real-time alert push from backend
   // ('onu_change' also covers sync completion — see ws_bridge.py)
   const alertWsMsg = useDashboardWs();
+  const wsStatus = useDashboardWsStatus();
+  // Sinkron terakhir OLT: pakai cache dashboard yang sama (tanpa polling baru).
+  const { data: dashSync } = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: () => api.dashboard(),
+    staleTime: 120000,
+    refetchOnWindowFocus: false,
+  });
+  const lastSyncIso = useMemo(() => {
+    const times = (dashSync?.olts || []).map(o => o.last_sync).filter((x): x is string => !!x).map(x => new Date(x).getTime());
+    return times.length ? new Date(Math.max(...times)).toISOString() : null;
+  }, [dashSync]);
+  const syncStale = lastSyncIso ? Date.now() - new Date(lastSyncIso).getTime() > 30 * 60000 : false;
   useEffect(() => {
     if (alertWsMsg && (alertWsMsg.event === 'alert' || alertWsMsg.event === 'onu_change')) {
       qc.invalidateQueries({ queryKey: ['notifications'] });
@@ -436,12 +449,12 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   return (
     <header className="sticky top-0 z-30 h-14 md:h-16 flex items-center justify-between px-3 md:px-6 bg-surface border-b border-brd transition-colors duration-300">
       <div className="flex items-center gap-2 min-w-0">
-        <button onClick={onMenuClick} className="p-2 rounded-lg hover:bg-glass transition-colors lg:hidden active:scale-95">
+        <button onClick={onMenuClick} aria-label={t('a11y.menu')} className="p-2 rounded-lg hover:bg-glass transition-colors lg:hidden active:scale-95">
           <Menu size={20} className="text-tx2" />
         </button>
         <div className="flex items-center gap-1.5 lg:hidden min-w-0">
           <div className={cn(
-            'w-7 h-7 rounded-lg flex items-center justify-center shadow-lg shadow-accent/20 overflow-hidden',
+            'w-7 h-7 rounded-md flex items-center justify-center overflow-hidden',
             user?.logo_url ? 'bg-white p-1' : 'bg-accent',
           )}>
             {user?.logo_url ? <img src={user.logo_url} alt="" className="w-full h-full object-contain" /> : <Zap size={15} className="text-white" />}
@@ -451,29 +464,41 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))}
-          className="au-search au-only"
+          className="hidden md:flex items-center gap-2 h-9 w-72 max-w-full px-3 rounded-md border border-brd bg-surface text-tx3 text-sm hover:border-accent/50 transition-colors"
           aria-label={t('topbar.search')}
         >
           <Search size={16} aria-hidden="true" />
           <span className="truncate">{t('topbar.searchPlaceholder')}</span>
-          <kbd>Ctrl K</kbd>
+          <kbd className="ml-auto font-mono text-[11px] px-1.5 py-0.5 rounded border border-brd bg-glass text-tx3">Ctrl K</kbd>
         </button>
       </div>
 
       <div className="flex items-center gap-1">
-        <button
-          onClick={toggleStyle}
-          className="au-icon-btn au-style-btn hidden sm:inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
-          title={uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}
-          aria-label={uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}
-          aria-pressed={uiStyle === 'aurora'}
+        {lastSyncIso && (
+          <div
+            className={cn('hidden xl:inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-xs font-medium mr-1', syncStale ? 'border-warning/40 text-warning' : 'border-brd text-tx2')}
+            role="status"
+            title={syncStale ? t('topbar.syncStale') : t('topbar.syncTitle')}
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>{t('topbar.syncAgo', { ago: timeAgo(lastSyncIso) })}</span>
+          </div>
+        )}
+        <div
+          className={cn(
+            'hidden md:inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-xs font-medium mr-1',
+            wsStatus.connected ? 'border-brd text-tx2' : wsStatus.reconnecting ? 'border-warning/40 text-warning' : 'border-danger/40 text-danger',
+          )}
+          role="status"
+          title={t('topbar.wsTitle')}
         >
-          <Sparkles size={18} className={uiStyle === 'aurora' ? 'text-accent' : 'text-tx2'} />
-        </button>
+          {wsStatus.connected ? <Wifi size={13} aria-hidden="true" /> : <WifiOff size={13} aria-hidden="true" />}
+          <span>{wsStatus.connected ? t('topbar.wsLive') : wsStatus.reconnecting ? t('topbar.wsReconnecting') : t('topbar.wsOffline')}</span>
+        </div>
         {/* Tombol tema — tampil di semua ukuran layar (juga HP) */}
         <button
           onClick={toggle}
-          className="au-icon-btn inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
+          className="inline-flex p-2 rounded-md hover:bg-glass transition-all active:scale-95"
           title={resolved === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight')}
           aria-label={resolved === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight')}
         >
@@ -501,9 +526,10 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setShowMenu(!showMenu)}
+            aria-label={t('a11y.userMenu')} aria-expanded={showMenu}
             className="flex items-center gap-2 p-1.5 pr-2 rounded-lg hover:bg-glass transition-colors active:scale-95"
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent/30 to-accent/10 flex items-center justify-center ring-1 ring-accent/20">
+            <div className="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center ring-1 ring-accent/20">
               <User size={16} className="text-accent" />
             </div>
             <div className="text-left hidden sm:block">
@@ -513,7 +539,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
           </button>
 
           {showMenu && createPortal(
-            <div ref={userMenuDropRef} style={{ position: 'fixed' }} className="top-14 right-2 w-52 max-w-[calc(100vw-1rem)] py-1.5 glass-card surface-solid au-popover rounded-xl z-[999] animate-fade-in shadow-2xl shadow-black/20">
+            <div ref={userMenuDropRef} style={{ position: 'fixed' }} className="top-14 right-2 w-52 max-w-[calc(100vw-1rem)] py-1.5 glass-card surface-solid bg-surface rounded-lg z-[999] animate-fade-in shadow-lg">
               <div className="px-4 py-2.5 border-b border-brd">
                 <div className="text-sm font-medium">{user?.full_name || 'Admin'}</div>
                 <div className="text-xs text-tx3">{user?.username || ''}</div>

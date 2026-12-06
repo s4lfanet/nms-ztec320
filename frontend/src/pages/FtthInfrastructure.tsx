@@ -315,7 +315,7 @@ export function FtthInfrastructure() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-sm truncate">{p.pon_name || `PON ${p.frame}/${p.slot}/${p.port}`}</span>
-                    {p.total_onu > 0 && <span className={cn('px-1.5 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0', onlinePct > 80 ? 'bg-success/15 text-success' : onlinePct > 50 ? 'bg-warning/15 text-warning' : 'bg-danger/15 text-danger')}>{p.online_onu}/{p.total_onu} ONUs</span>}
+                    {p.total_onu > 0 && <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0', onlinePct > 80 ? 'bg-success/15 text-success' : onlinePct > 50 ? 'bg-warning/15 text-warning' : 'bg-danger/15 text-danger')}>{p.online_onu}/{p.total_onu} ONUs</span>}
                   </div>
                   <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5">
                     {p.olt_name && <span>OLT: {p.olt_name}</span>}
@@ -363,7 +363,7 @@ export function FtthInfrastructure() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-sm truncate">{o.name}</span>
                     <NodeStatusBadge status={o.node_status} />
-                    <span className={cn('px-1.5 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0', o.is_active ? 'bg-success/15 text-success' : 'bg-glass text-tx3')}>{o.is_active ? t('pg_ftth.stActive') : t('pg_ftth.stIdle')}</span>
+                    <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0', o.is_active ? 'bg-success/15 text-success' : 'bg-glass text-tx3')}>{o.is_active ? t('pg_ftth.stActive') : t('pg_ftth.stIdle')}</span>
                   </div>
                   <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5">
                     <span className="uppercase">{o.type}</span>
@@ -404,7 +404,7 @@ export function FtthInfrastructure() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-sm truncate">{j.name}</span>
                     <NodeStatusBadge status={j.node_status} />
-                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0 bg-glass text-tx3 uppercase">{j.closure_type}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 bg-glass text-tx3">{j.closure_type}</span>
                   </div>
                   <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5">
                     {j.parent_name && <span>{t('pg_ftth.fromNode', { name: `${j.parent_name} (${j.parent_type?.toUpperCase()})` })}</span>}
@@ -440,7 +440,7 @@ export function FtthInfrastructure() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-sm truncate">{o.name}</span>
                     <NodeStatusBadge status={o.node_status} />
-                    <span className={cn('px-1.5 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0', o.is_active ? 'bg-success/15 text-success' : 'bg-glass text-tx3')}>{o.is_active ? t('pg_ftth.stActive') : t('pg_ftth.stIdle')}</span>
+                    <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0', o.is_active ? 'bg-success/15 text-success' : 'bg-glass text-tx3')}>{o.is_active ? t('pg_ftth.stActive') : t('pg_ftth.stIdle')}</span>
                   </div>
                   <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5">
                     {o.feed_source === 'jc' && o.jc_name && <span>{t('pg_ftth.fromNode', { name: `JC ${o.jc_name} (core ${o.jc_core_number})` })}</span>}
@@ -482,7 +482,7 @@ export function FtthInfrastructure() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-sm truncate">{o.name}</span>
                     <NodeStatusBadge status={o.node_status} />
-                    <span className={cn('px-1.5 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0', o.is_active ? 'bg-success/15 text-success' : 'bg-glass text-tx3')}>{o.is_active ? t('pg_ftth.stActive') : t('pg_ftth.stIdle')}</span>
+                    <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0', o.is_active ? 'bg-success/15 text-success' : 'bg-glass text-tx3')}>{o.is_active ? t('pg_ftth.stActive') : t('pg_ftth.stIdle')}</span>
                   </div>
                   <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5">
                     {o.feed_source === 'jc' && o.jc_name && <span>{t('pg_ftth.fromNode', { name: `JC ${o.jc_name} (core ${o.jc_core_number})` })}</span>}
@@ -748,19 +748,19 @@ function OverviewTab({ stats, onTab }: { stats: FTTHStats | undefined; onTab: (t
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="border-b border-brd">
-                  <th className="px-3 py-2 text-left text-xs text-tx3 uppercase">PON Port</th>
-                  <th className="px-3 py-2 text-left text-xs text-tx3 uppercase hidden md:table-cell">OLT</th>
-                  <th className="px-3 py-2 text-center text-xs text-tx3 uppercase">Status</th>
-                  <th className="px-3 py-2 text-center text-xs text-tx3 uppercase">Total</th>
-                  <th className="px-3 py-2 text-center text-xs text-tx3 uppercase">Online</th>
-                  <th className="px-3 py-2 text-center text-xs text-tx3 uppercase hidden sm:table-cell">Offline</th>
+                  <th className="px-3 py-2 text-left text-xs text-tx3">PON Port</th>
+                  <th className="px-3 py-2 text-left text-xs text-tx3 hidden md:table-cell">OLT</th>
+                  <th className="px-3 py-2 text-center text-xs text-tx3">Status</th>
+                  <th className="px-3 py-2 text-center text-xs text-tx3">Total</th>
+                  <th className="px-3 py-2 text-center text-xs text-tx3">Online</th>
+                  <th className="px-3 py-2 text-center text-xs text-tx3 hidden sm:table-cell">Offline</th>
                 </tr></thead>
                 <tbody>
                   {stats.per_pon.map(pp => (
                     <tr key={pp.port_id} className="border-b border-brd/50 hover:bg-glass/30">
                       <td className="px-3 py-2 font-mono text-xs">{pp.port_name}</td>
                       <td className="px-3 py-2 text-xs text-tx3 hidden md:table-cell">{pp.olt_name}</td>
-                      <td className="px-3 py-2 text-center"><span className={cn('px-1.5 py-0.5 rounded-full text-[10px] font-medium', pp.admin_status === 'up' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>{pp.admin_status === 'up' ? 'UP' : 'DOWN'}</span></td>
+                      <td className="px-3 py-2 text-center"><span className={cn('px-1.5 py-0.5 rounded text-[11px] font-medium', pp.admin_status === 'up' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>{pp.admin_status === 'up' ? 'UP' : 'DOWN'}</span></td>
                       <td className="px-3 py-2 text-center font-bold">{pp.total}</td>
                       <td className="px-3 py-2 text-center text-success font-medium">{pp.online}</td>
                       <td className="px-3 py-2 text-center text-tx3 hidden sm:table-cell">{pp.offline}</td>
@@ -962,7 +962,7 @@ function JcRow({ jc, expanded, toggleExpand, canEdit, onAddOdc, onEditOdc, onDel
         <div className="flex-1 min-w-0">
           <div className="font-medium text-sm truncate flex items-center gap-1.5">
             {jc.name} <NodeStatusBadge status={jc.node_status} />
-            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-glass text-tx3 uppercase">{jc.closure_type}</span>
+            <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-glass text-tx3">{jc.closure_type}</span>
           </div>
           <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap">
             <span>{jc.splice_count} splice{jc.splice_count === 1 ? '' : 's'}</span>
@@ -1077,7 +1077,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
       <div className="modal-overlay" />
-      <div className="relative glass-card w-full max-w-3xl max-h-[90vh] md:max-h-[85vh] flex flex-col rounded-t-2xl md:rounded-2xl animate-slide-up md:animate-fade-in">
+      <div className="relative glass-card w-full max-w-3xl max-h-[90vh] md:max-h-[85vh] flex flex-col rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in">
         <div className="px-4 md:px-5 py-3 md:py-4 border-b border-brd flex items-center justify-between sticky top-0 bg-surface z-10 rounded-t-2xl md:rounded-t-2xl">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold flex items-center gap-2 truncate"><Split size={16} /> {odp.name} — Port Management</h2>
@@ -1116,7 +1116,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
                     key={p.id}
                     title={(p.customer_name ? `Port ${p.port_number} — ${p.customer_name}` : `Port ${p.port_number}`) + (p.feed_source === 'jc' ? ` (via JC ${p.jc_name})` : '')}
                     className={cn(
-                      'relative aspect-square rounded-lg border-2 transition-all hover:scale-[1.06] hover:shadow-md',
+                      'relative aspect-square rounded-lg border-2 transition-all hover:shadow-md',
                       p.status === 'used' ? 'border-success bg-success/10' : 'border-brd bg-glass/40',
                     )}
                   >
@@ -1143,11 +1143,11 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
           {/* Desktop table */}
           <table className={cn('w-full text-sm', viewMode === 'list' ? 'hidden md:table' : 'hidden')}>
             <thead><tr className="border-b border-brd">
-              <th className="px-2 py-2 text-left text-xs text-tx3 uppercase">Port</th>
-              <th className="px-2 py-2 text-left text-xs text-tx3 uppercase">Status</th>
-              <th className="px-2 py-2 text-left text-xs text-tx3 uppercase">{t('pg_ftth.customer')}</th>
-              <th className="px-2 py-2 text-left text-xs text-tx3 uppercase">ONU</th>
-              <th className="px-2 py-2 text-right text-xs text-tx3 uppercase">{t('pg_ftth.actions')}</th>
+              <th className="px-2 py-2 text-left text-xs text-tx3">Port</th>
+              <th className="px-2 py-2 text-left text-xs text-tx3">Status</th>
+              <th className="px-2 py-2 text-left text-xs text-tx3">{t('pg_ftth.customer')}</th>
+              <th className="px-2 py-2 text-left text-xs text-tx3">ONU</th>
+              <th className="px-2 py-2 text-right text-xs text-tx3">{t('pg_ftth.actions')}</th>
             </tr></thead>
             <tbody>
               {ports.map(p => (
@@ -1216,7 +1216,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
           {editingPort && (
             <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
               <div className="modal-overlay" onClick={() => setEditingPort(null)} />
-              <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-2xl md:rounded-2xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
+              <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
                 <h3 className="text-sm font-semibold">Edit Port {editingPort.port_number}</h3>
                 <FormField label={t('pg_ftth.customerName')}><input className="input-field" defaultValue={editingPort.customer_name} onChange={e => editingPort.customer_name = e.target.value} /></FormField>
                 <FormField label={t('pg_ftth.customerPhone')}><input className="input-field" defaultValue={editingPort.customer_phone} onChange={e => editingPort.customer_phone = e.target.value} /></FormField>
@@ -1274,7 +1274,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
           {showLink !== null && (
             <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
               <div className="modal-overlay" onClick={() => setShowLink(null)} />
-              <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-2xl md:rounded-2xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
+              <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
                 <h3 className="text-sm font-semibold">{t('pg_ftth.linkOnuToPort')}</h3>
                 {availableOnus.length === 0 ? (
                   <p className="text-tx3 text-sm">{t('pg_ftth.noAvailableOnusAll')}</p>
@@ -1333,7 +1333,7 @@ function OtbPortDiagram({ otb, ports, canEdit, onClose, onUpdated }: {
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
       <div className="modal-overlay" onClick={onClose} />
-      <div className="relative glass-card w-full max-w-4xl max-h-[90vh] md:max-h-[85vh] flex flex-col rounded-t-2xl md:rounded-2xl animate-slide-up md:animate-fade-in">
+      <div className="relative glass-card w-full max-w-4xl max-h-[90vh] md:max-h-[85vh] flex flex-col rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in">
         <div className="px-4 md:px-5 py-3 md:py-4 border-b border-brd flex items-center justify-between sticky top-0 bg-surface z-10 rounded-t-2xl md:rounded-t-2xl">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold flex items-center gap-2 truncate"><Cable size={16} /> {otb.name} — Port Diagram</h2>
@@ -1364,7 +1364,7 @@ function OtbPortDiagram({ otb, ports, canEdit, onClose, onUpdated }: {
                     title={`${p.status === 'used' ? `Core ${p.port_number} → ${p.odc_name}` : `Core ${p.port_number}${p.label ? ` — ${p.label}` : ''}`} • Tube ${cc.tubeNumber} (${cc.tubeColor}) • Core ${cc.positionInTube} (${cc.coreColor})`}
                     className={cn(
                       'relative aspect-square rounded-lg border-2 flex flex-col items-center justify-center gap-0.5 p-1 transition-all',
-                      canEdit && 'hover:scale-[1.06] hover:shadow-md cursor-pointer',
+                      canEdit && 'hover:shadow-md cursor-pointer',
                       !canEdit && 'cursor-default',
                       p.status === 'used' ? 'border-success bg-success/10' : 'border-brd bg-glass/40',
                     )}
@@ -1392,7 +1392,7 @@ function OtbPortDiagram({ otb, ports, canEdit, onClose, onUpdated }: {
         {editingPort && (
           <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4">
             <div className="modal-overlay" onClick={() => setEditingPort(null)} />
-            <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-2xl md:rounded-2xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
+            <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
               <h3 className="text-sm font-semibold">Name Core #{editingPort.port_number}</h3>
               <p className="text-xs"><CoreColorTag coreNumber={editingPort.port_number} fibersPerTube={otb.fibers_per_tube} /></p>
               {editingPort.status === 'used' && (
@@ -2223,9 +2223,9 @@ function ImpactModal({ target, onClose }: { target: { type: 'otb' | 'jc' | 'odc'
         <>
           <p className="text-xs text-tx3">{t('pg_ftth.ifThisPointBreaks')}</p>
           <div className="grid grid-cols-3 gap-2 text-center mt-3">
-            <div className="p-2.5 rounded-lg bg-glass"><div className="text-lg font-bold">{data.total}</div><div className="text-[10px] text-tx3 uppercase">Total</div></div>
-            <div className="p-2.5 rounded-lg bg-success/10"><div className="text-lg font-bold text-success">{data.online}</div><div className="text-[10px] text-tx3 uppercase">Online</div></div>
-            <div className="p-2.5 rounded-lg bg-danger/10"><div className="text-lg font-bold text-danger">{data.offline}</div><div className="text-[10px] text-tx3 uppercase">Offline</div></div>
+            <div className="p-2.5 rounded-lg bg-glass"><div className="text-lg font-bold">{data.total}</div><div className="text-[10px] text-tx3">Total</div></div>
+            <div className="p-2.5 rounded-lg bg-success/10"><div className="text-lg font-bold text-success">{data.online}</div><div className="text-[10px] text-tx3">Online</div></div>
+            <div className="p-2.5 rounded-lg bg-danger/10"><div className="text-lg font-bold text-danger">{data.offline}</div><div className="text-[10px] text-tx3">Offline</div></div>
           </div>
           {data.total === 0 ? (
             <p className="text-xs text-tx3 text-center py-4">{t('pg_ftth.noDownstreamCustomersFrom')}</p>

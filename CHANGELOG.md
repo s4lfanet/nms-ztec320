@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur — Tabel Semua ONU: filter merek dan menu klik-kanan; Peta FTTH: lapisan dan layar penuh
+- Filter merek ONU (ZTE, FiberHome, Huawei, Nokia, Lainnya) berdasarkan awalan serial number; endpoint `GET /api/all-onus` menerima parameter `vendor` (hanya membaca, tidak mengubah data OLT).
+- Klik kanan baris ONU membuka menu: Lihat, Edit, Salin SN, Salin PPPoE, Hapus (sesuai izin).
+- Peta FTTH: legenda dapat diklik untuk menyembunyikan/menampilkan tipe marker, plus tombol layar penuh.
+
+## Desain — Fase 1 redesign "Industrial Network Console"
+- Tampilan datar bergaya NOC: palet terang/gelap baru, font Inter + JetBrains Mono (lokal, tanpa Google Fonts), tanpa kaca/blur/glow/gradient. Lapisan Glass dan Aurora serta tombol pengalih gaya dihapus. Tidak ada perubahan backend, API, izin, atau perintah OLT. Detail: `docs/FRONTEND_REDESIGN_*.md`.
+
 ## Perbaikan — Menu ONU: nama menu menjelaskan fungsinya
 - Menu ONU diberi nama sesuai tugas: **Daftarkan ONU Baru** (pintu utama, dari hasil scan, OLT/PON/ID terisi otomatis), **Register Banyak ONU (Wizard)**, **Provision Layanan ONU**, **Pre-config (ONU belum terpasang)**. Alamat dan perilaku tidak berubah.
 - Tombol kembali di Register Wizard langkah 1 kini ke halaman ONU Belum Terkonfigurasi (sebelumnya ke halaman Tambah ONU yang tidak ada di menu).

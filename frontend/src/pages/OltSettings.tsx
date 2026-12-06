@@ -266,16 +266,16 @@ export function OltSettings() {
             </div>
             <div className="flex items-center gap-4 self-start sm:self-auto">
               <div className="text-center">
-                <div className="text-[10px] text-tx3 uppercase">{t('olts.used')}</div>
+                <div className="text-[10px] text-tx3">{t('olts.used')}</div>
                 <div className={cn('text-lg font-bold', subInfo.remaining_olts === 0 ? 'text-danger' : 'text-tx1')}>{subInfo.used_olts}</div>
               </div>
               <div className="text-tx3 text-xl">/</div>
               <div className="text-center">
-                <div className="text-[10px] text-tx3 uppercase">{t('olts.max')}</div>
+                <div className="text-[10px] text-tx3">{t('olts.max')}</div>
                 <div className="text-lg font-bold text-tx1">{subInfo.max_olts}</div>
               </div>
               <div className="text-center">
-                <div className="text-[10px] text-tx3 uppercase">{t('olts.remaining')}</div>
+                <div className="text-[10px] text-tx3">{t('olts.remaining')}</div>
                 <div className={cn('text-lg font-bold', subInfo.remaining_olts === 0 ? 'text-danger' : 'text-success')}>{subInfo.remaining_olts}</div>
               </div>
             </div>
@@ -307,12 +307,12 @@ export function OltSettings() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-brd">
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">#</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('olts.colDevice')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('olts.colInfo')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('olts.colSync')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('olts.colConn')}</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-tx3 uppercase">{t('olts.colAction')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">#</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('olts.colDevice')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('olts.colInfo')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('olts.colSync')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('olts.colConn')}</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-tx3">{t('olts.colAction')}</th>
               </tr>
             </thead>
             <tbody>
@@ -326,7 +326,7 @@ export function OltSettings() {
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-sm">{olt.name}</span>
-                          <span className="px-1.5 py-0.5 rounded bg-glass border border-brd text-[10px] font-mono uppercase text-tx2">
+                          <span className="px-1.5 py-0.5 rounded bg-glass border border-brd text-[10px] font-mono text-tx2">
                             {(olt.vendor || 'zte').toUpperCase()}
                           </span>
                         </div>
@@ -407,7 +407,7 @@ export function OltSettings() {
                   <div className="font-semibold text-sm truncate">{olt.name}</div>
                   <div className="text-xs text-tx3 truncate">{olt.ip_address} • {olt.model}</div>
                 </div>
-                <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium flex-shrink-0', olt.is_online ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>
+                <span className={cn('px-2 py-0.5 rounded text-[11px] font-medium flex-shrink-0', olt.is_online ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>
                   {olt.is_online ? t('common.online') : t('common.offline')}
                 </span>
               </div>
@@ -625,7 +625,7 @@ function MigrateOnuModal({ oltId, oltName, onClose, onSuccess }: {
                               <span className="font-mono font-medium">{o.onu_id_str}</span>
                               <span className="text-tx3 ml-2">{o.name || 'unnamed'}</span>
                             </div>
-                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0',
+                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded flex-shrink-0',
                               o.status === 'online' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{o.status}</span>
                           </div>
                         ))}
@@ -911,7 +911,7 @@ function CrossOltMigrateModal({ sourceOltId, sourceOltName, allOlts, onClose, on
                               <span className="font-mono font-medium">{o.onu_id_str}</span>
                               <span className="text-tx3 ml-2">{o.name || t('cross.unnamed')}</span>
                             </div>
-                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0',
+                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded flex-shrink-0',
                               o.status === 'online' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{o.status}</span>
                           </div>
                         ))}
@@ -1363,7 +1363,7 @@ function OltModal({ mode, olt, onClose, onSuccess }: {
 function ConnectionBadge({ icon, label, connected }: { icon: React.ReactNode; label: string; connected: boolean }) {
   const { t } = useTranslation();
   return (
-    <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border',
+    <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium border',
       connected ? 'bg-success/15 text-success border-success/20' : 'bg-offline/15 text-tx3 border-offline/20')}>
       {icon} {label} {connected ? t('oltForm.connected') : t('oltForm.disconnected')}
     </span>

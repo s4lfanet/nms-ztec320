@@ -190,7 +190,7 @@ const INITIAL_STATE: WizardState = {
 function InfoBox({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-glass border border-brd p-2.5">
-      <div className="text-[10px] text-tx3 uppercase font-semibold mb-0.5">{label}</div>
+      <div className="text-[10px] text-tx3 font-semibold mb-0.5">{label}</div>
       <div className="text-xs md:text-sm font-medium truncate">{value}</div>
     </div>
   );
@@ -1239,7 +1239,7 @@ export function OnuWizard({ mode }: { mode: WizardMode }) {
               {t('wiz.cliPreview')}
             </button>
             {showScript && (
-              <pre className="mt-2 p-3 rounded-lg bg-black/30 border border-brd text-xs font-mono overflow-x-auto max-h-80 overflow-y-auto text-tx2">
+              <pre className="mt-2 p-3 rounded-lg bg-glass border border-brd text-xs font-mono overflow-x-auto max-h-80 overflow-y-auto text-tx2">
                 {script}
               </pre>
             )}

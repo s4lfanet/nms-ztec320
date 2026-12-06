@@ -1,5 +1,9 @@
 {
+  "a11y": { "menu": "Open menu", "userMenu": "Account menu", "moveUp": "Move up", "moveDown": "Move down", "prevPage": "Previous page", "nextPage": "Next page" },
   "common": {
+    "loadFailed": "Failed to load",
+    "loadFailedHint": "Something went wrong. Try again.",
+    "retry": "Retry",
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel",
@@ -89,6 +93,13 @@
     "devices": "SNMP Monitoring"
   },
   "topbar": {
+    "syncAgo": "Synced {{ago}}",
+    "syncTitle": "Last OLT sync time",
+    "syncStale": "OLT sync is stale — check the sync job",
+    "wsLive": "Live",
+    "wsReconnecting": "Reconnecting…",
+    "wsOffline": "Live updates off",
+    "wsTitle": "WebSocket connection for live updates",
     "alarms": "Network Alarms",
     "unregOnus": "Unregistered ONUs",
     "notifications": "Notifications",
@@ -193,6 +204,14 @@
     "uptime": "Uptime"
   },
   "allOnus": {
+    "ctxCopySn": "Copy SN",
+    "ctxCopyPppoe": "Copy PPPoE",
+    "copiedValue": "Copied: {{v}}",
+    "vendor": "ONU brand",
+    "vendorAll": "All brands",
+    "vendorOther": "Other",
+    "loadFailed": "Failed to load ONU list",
+    "loadFailedHint": "The server did not respond. Check the connection and try again.",
     "title": "All ONUs",
     "subtitle": "{{count}} optical network units",
     "exportCsv": "Export CSV",
@@ -2195,6 +2214,10 @@
     "emptyNoExplicitPort": "Empty = no explicit port config (ports keep ONT defaults / existing auto-tag)."
   },
   "cmp_map": {
+    "showLayer": "Show layer",
+    "hideLayer": "Hide layer",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
     "linkOkPppoePing": "Link OK (PPPoE + ping)",
     "linkSlowLoss": "Link slow / loss",
     "linkDownPingTimeout": "Link down (ping timeout)",

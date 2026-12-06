@@ -90,7 +90,7 @@ export default function Tr069Profile() {
           <>
           <table className="hidden md:table w-full text-sm">
             <thead>
-              <tr className="border-b border-brd text-tx3 text-xs uppercase tracking-wider">
+              <tr className="border-b border-brd text-tx3 text-xs">
                 <th className="px-4 py-3 text-left">#</th>
                 <th className="px-4 py-3 text-left">{t('pg_tr069.profileName')}</th>
                 <th className="px-4 py-3 text-left">ACS URL</th>

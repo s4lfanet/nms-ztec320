@@ -308,7 +308,7 @@ export default function Templates() {
 
       {/* Built-in Template Cards */}
       <div>
-        <h2 className="text-sm font-semibold text-tx3 uppercase tracking-wider mb-3">{t('pg_templates.builtInTemplates')}</h2>
+        <h2 className="text-sm font-semibold text-tx3 mb-3">{t('pg_templates.builtInTemplates')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
           {templates.map(tpl => (
             <Card
@@ -341,7 +341,7 @@ export default function Templates() {
 
       {/* Custom (DB) Templates */}
       <div>
-        <h2 className="text-sm font-semibold text-tx3 uppercase tracking-wider mb-3">{t('pg_templates.customTemplates')}</h2>
+        <h2 className="text-sm font-semibold text-tx3 mb-3">{t('pg_templates.customTemplates')}</h2>
         {loadingDb ? (
           <div className="flex items-center gap-2 text-tx3 text-sm py-4"><Loader2 size={16} className="animate-spin" /> {t('pg_templates.loading')}</div>
         ) : dbTemplates.length === 0 ? (
@@ -386,7 +386,7 @@ export default function Templates() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
             {/* Features */}
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-tx3 uppercase tracking-wider">{t('pg_templates.features')}</h4>
+              <h4 className="text-xs font-semibold text-tx3">{t('pg_templates.features')}</h4>
               <ul className="space-y-1">
                 {selectedTemplate.features.map(f => (
                   <li key={f} className="flex items-start gap-2 text-sm">
@@ -399,7 +399,7 @@ export default function Templates() {
 
             {/* Service Types */}
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-tx3 uppercase tracking-wider">{t('pg_templates.serviceTypes')}</h4>
+              <h4 className="text-xs font-semibold text-tx3">{t('pg_templates.serviceTypes')}</h4>
               <div className="flex flex-wrap gap-2">
                 {selectedTemplate.serviceTypes.map(st => (
                   <span key={st} className="px-2 py-1 rounded-lg text-xs bg-glass border border-brd">{st}</span>
@@ -409,7 +409,7 @@ export default function Templates() {
 
             {/* WAN Modes */}
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-tx3 uppercase tracking-wider">{t('pg_templates.wanModes')}</h4>
+              <h4 className="text-xs font-semibold text-tx3">{t('pg_templates.wanModes')}</h4>
               <div className="flex flex-wrap gap-2">
                 {selectedTemplate.wanModes.map(wm => (
                   <span key={wm} className="px-2 py-1 rounded-lg text-xs bg-glass border border-brd">{wm}</span>
@@ -474,7 +474,7 @@ export default function Templates() {
               </div>
 
               <div className="pt-2">
-                <div className="text-xs font-semibold text-tx3 uppercase tracking-wider mb-3">{t('pg_templates.oltConfiguration')}</div>
+                <div className="text-xs font-semibold text-tx3 mb-3">{t('pg_templates.oltConfiguration')}</div>
               </div>
 
               {/* OLT Selector — fetch actual data */}
@@ -594,7 +594,7 @@ export default function Templates() {
               {/* Template-specific config */}
               {cfg.template !== 'bridge' && (
                 <div className="pt-2">
-                  <div className="text-xs font-semibold text-tx3 uppercase tracking-wider mb-3">{t('pg_templates.serviceConfiguration')}</div>
+                  <div className="text-xs font-semibold text-tx3 mb-3">{t('pg_templates.serviceConfiguration')}</div>
                 </div>
               )}
 

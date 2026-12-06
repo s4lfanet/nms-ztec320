@@ -28,7 +28,17 @@ const bottomNavItems = [
 
 export function AppShell() {
   const { t } = useTranslation();
-  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1024);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      const v = localStorage.getItem('sidebar-collapsed');
+      if (v === '1' || v === '0') return v === '1';
+    } catch { /* localStorage bisa tidak tersedia */ }
+    return window.innerWidth < 1024;
+  });
+  const toggleCollapsed = () => setCollapsed(c => {
+    try { localStorage.setItem('sidebar-collapsed', c ? '0' : '1'); } catch { /* abaikan */ }
+    return !c;
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
@@ -69,13 +79,12 @@ export function AppShell() {
         <PushPrompt />
         <UpdatePrompt />
         <SwUpdateNotice />
-        <div className="app-mesh-bg" aria-hidden="true" />
 
-        <Sidebar collapsed={collapsed} mobileOpen={mobileOpen} onToggle={() => setCollapsed(!collapsed)} onMobileClose={() => setMobileOpen(false)} />
+        <Sidebar collapsed={collapsed} mobileOpen={mobileOpen} onToggle={toggleCollapsed} onMobileClose={() => setMobileOpen(false)} />
 
         <div className={cn(
           'relative z-10 transition-all duration-300 min-h-screen',
-          collapsed ? 'lg:ml-[70px]' : 'lg:ml-[260px]',
+          collapsed ? 'lg:ml-[64px]' : 'lg:ml-[240px]',
         )}>
           <Topbar onMenuClick={() => setMobileOpen(!mobileOpen)} />
           <TopProgress />
@@ -115,7 +124,7 @@ export function AppShell() {
                       <>
                         <div className={cn(
                           'relative flex items-center justify-center w-8 h-8 rounded-lg transition-all',
-                          active ? 'bg-accent/15 scale-105' : 'scale-100',
+                          active ? 'bg-accent/15' : '',
                         )}>
                           <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
                           {badge > 0 && (

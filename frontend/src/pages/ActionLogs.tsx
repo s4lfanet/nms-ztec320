@@ -185,14 +185,14 @@ export function ActionLogs() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-brd bg-glass/30">
-                <th className="px-3 py-3 text-center text-xs font-medium text-tx3 uppercase w-12 hidden 2xl:table-cell">#</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('pg_actionlogs.time')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">User</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('pg_actionlogs.category')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">{t('pg_actionlogs.action')}</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase">Target</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase hidden 2xl:table-cell">Detail</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 uppercase w-[250px]">{t('iplog.origin')}</th>
+                <th className="px-3 py-3 text-center text-xs font-medium text-tx3 w-12 hidden 2xl:table-cell">#</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('pg_actionlogs.time')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">User</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('pg_actionlogs.category')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">{t('pg_actionlogs.action')}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3">Target</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 hidden 2xl:table-cell">Detail</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-tx3 w-[250px]">{t('iplog.origin')}</th>
               </tr>
             </thead>
             <tbody>
@@ -208,7 +208,7 @@ export function ActionLogs() {
                     <span className="font-medium text-tx2">{l.username || '—'}</span>
                   </td>
                   <td className="px-4 py-2.5">
-                    <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium', categoryColors[l.category] || categoryColors.general)}>
+                    <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium', categoryColors[l.category] || categoryColors.general)}>
                       {categoryIcons[l.category] || categoryIcons.general}
                       {l.category}
                     </span>
@@ -244,7 +244,7 @@ export function ActionLogs() {
                   <span className="text-[10px] text-tx3 font-mono bg-glass rounded px-1.5 py-0.5">#{(page - 1) * perPage + i + 1}</span>
                   <span className="font-medium text-sm">{l.username || '—'}</span>
                 </div>
-                <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium', categoryColors[l.category] || categoryColors.general)}>
+                <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium', categoryColors[l.category] || categoryColors.general)}>
                   {categoryIcons[l.category] || categoryIcons.general}
                   {l.category}
                 </span>

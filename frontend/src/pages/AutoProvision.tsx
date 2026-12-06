@@ -156,7 +156,7 @@ export function AutoProvision() {
             <div className="space-y-4">
               <div>
                 <label className="label-sm mb-2 block">{t('pg_autoprov.allowedOltsTarget')}</label>
-                <div className="bg-black/20 border border-brd rounded-xl p-3 max-h-40 overflow-y-auto space-y-2">
+                <div className="bg-glass border border-brd rounded-lg p-3 max-h-40 overflow-y-auto space-y-2">
                   {olts.map(o => (
                     <label key={o.id} className="flex items-center gap-2 text-sm cursor-pointer hover:text-accent transition-colors">
                       <input type="checkbox" checked={form.ztp_allowed_olts.includes(o.id)} onChange={() => toggleOlt(o.id)}

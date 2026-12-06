@@ -402,7 +402,7 @@ export function ViewOnu() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl md:text-2xl font-bold font-display text-tx1 truncate">{onu.name || onu.serial_number || '-'}</h1>
-              <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium', statusColor(onu.status))}>
+              <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium', statusColor(onu.status))}>
                 <span className={cn('w-1.5 h-1.5 rounded-full', onu.status === 'online' ? 'bg-success' : onu.status === 'los' ? 'bg-danger' : 'bg-offline')} />{onu.status}
               </span>
             </div>
@@ -522,7 +522,7 @@ export function ViewOnu() {
             </div>
             <div>
               <div className="label-sm">{t('common.status')}</div>
-              <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium', statusColor(onu.status))}>
+              <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium', statusColor(onu.status))}>
                 <span className={cn('w-1.5 h-1.5 rounded-full', onu.status === 'online' ? 'bg-success' : onu.status === 'los' ? 'bg-danger' : 'bg-offline')} />{onu.status}
               </span>
             </div>
@@ -538,11 +538,11 @@ export function ViewOnu() {
           <div className="flex gap-2 md:gap-4 mt-4">
             <div className="flex-1 flex items-center gap-2 md:gap-3 p-2 md:p-3 rounded-lg bg-glass">
               <ArrowDown size={18} className="text-success flex-shrink-0" />
-              <div className="min-w-0"><div className="text-[10px] md:text-xs text-tx3 uppercase font-semibold">{t('viewOnu.download')}</div><div className="text-sm md:text-base font-bold text-success truncate">{trafficData?.traffic?.downstream_kbps || '0 Kbps'}</div></div>
+              <div className="min-w-0"><div className="text-[10px] md:text-xs text-tx3 font-semibold">{t('viewOnu.download')}</div><div className="text-sm md:text-base font-bold text-success truncate">{trafficData?.traffic?.downstream_kbps || '0 Kbps'}</div></div>
             </div>
             <div className="flex-1 flex items-center gap-2 md:gap-3 p-2 md:p-3 rounded-lg bg-glass">
               <ArrowUp size={18} className="text-accent flex-shrink-0" />
-              <div className="min-w-0"><div className="text-[10px] md:text-xs text-tx3 uppercase font-semibold">{t('viewOnu.upload')}</div><div className="text-sm md:text-base font-bold text-accent truncate">{trafficData?.traffic?.upstream_kbps || '0 Kbps'}</div></div>
+              <div className="min-w-0"><div className="text-[10px] md:text-xs text-tx3 font-semibold">{t('viewOnu.upload')}</div><div className="text-sm md:text-base font-bold text-accent truncate">{trafficData?.traffic?.upstream_kbps || '0 Kbps'}</div></div>
             </div>
           </div>
           {/* Traffic live chart */}
@@ -698,7 +698,7 @@ export function ViewOnu() {
             <div className="mb-2 last:mb-0">
               <div className="flex items-center gap-2 mb-1.5 px-1">
                 <div className={cn('w-2 h-2 rounded-full', label.includes('5G') ? 'bg-info' : 'bg-accent')} />
-                <span className="text-[11px] font-semibold text-tx2 uppercase tracking-wider">{label}</span>
+                <span className="text-[11px] font-semibold text-tx2">{label}</span>
                 <span className="text-[10px] text-tx3">({entries.length} SSID{entries.length > 1 ? 's' : ''})</span>
               </div>
               <DataTable headers={['Port','Status','Mode','Access VLAN','Trunk VLANs','SSID','Auth','Password','Action']}>
@@ -1587,7 +1587,7 @@ function GetStatusModal({ status, onClose }: { status: Record<string, unknown> |
       <div className="space-y-4 md:space-y-5">
         {/* Interface Info */}
         <div>
-          <h6 className="text-xs text-tx3 font-semibold mb-2 uppercase">{t('vo.ifaceInfo')}</h6>
+          <h6 className="text-xs text-tx3 font-semibold mb-2">{t('vo.ifaceInfo')}</h6>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
             {infoFields.map(([label, val]) => (
               val ? <div key={label} className="p-2 rounded bg-glass text-xs"><span className="text-tx3">{label}:</span> <span className="font-medium">{val}</span></div> : null
@@ -1598,7 +1598,7 @@ function GetStatusModal({ status, onClose }: { status: Record<string, unknown> |
         {/* Optical Status - Up/Down Power Table */}
         {hasOpticalData && (
         <div>
-          <h6 className="text-xs text-tx3 font-semibold mb-2 uppercase">{t('vo.opticalStatus')}</h6>
+          <h6 className="text-xs text-tx3 font-semibold mb-2">{t('vo.opticalStatus')}</h6>
           <DataTable headers={['Direction', 'OLT Side', 'ONU Side', 'Attenuation']}>
             <tr>
               <td className="font-medium text-success">Up (ONU→OLT)</td>
@@ -1635,7 +1635,7 @@ function GetStatusModal({ status, onClose }: { status: Record<string, unknown> |
         {/* ONU Optical Module Info */}
         {hasOnuModule && (
         <div>
-          <h6 className="text-xs text-tx3 font-semibold mb-2 uppercase">{t('vo.moduleInfo')}</h6>
+          <h6 className="text-xs text-tx3 font-semibold mb-2">{t('vo.moduleInfo')}</h6>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
             {onuModule.temperature && <div className="p-2 rounded bg-glass text-xs"><span className="text-tx3">{t('vo.temperature')}</span> <span className="font-medium">{onuModule.temperature}</span></div>}
             {onuModule.voltage && <div className="p-2 rounded bg-glass text-xs"><span className="text-tx3">{t('vo.voltage')}</span> <span className="font-medium">{onuModule.voltage}</span></div>}
@@ -1651,7 +1651,7 @@ function GetStatusModal({ status, onClose }: { status: Record<string, unknown> |
 
         {/* History */}
         <div>
-          <h6 className="text-xs text-tx3 font-semibold mb-2 uppercase">{t('vo.history')}</h6>
+          <h6 className="text-xs text-tx3 font-semibold mb-2">{t('vo.history')}</h6>
           {hist.length > 0 ? (
             <DataTable headers={['#', 'Authpass Time', 'Offline Time', 'Cause']}>
               {hist.map((h, i) => (
@@ -1674,7 +1674,7 @@ function GetStatusModal({ status, onClose }: { status: Record<string, unknown> |
         {/* MAC Table */}
         {macs.length > 0 && (
           <div>
-            <h6 className="text-xs text-tx3 font-semibold mb-2 uppercase">{t('vo.macs')}</h6>
+            <h6 className="text-xs text-tx3 font-semibold mb-2">{t('vo.macs')}</h6>
             <DataTable headers={['MAC Address', 'VLAN', 'Type', 'Port', 'Vport']}>
               {macs.map((m, i) => (
                 <tr key={i}>
@@ -1863,7 +1863,7 @@ function EditableField({ label, field, value, onEdit }: { label: string; field: 
   return (<div className="group cursor-pointer" onClick={() => onEdit(label, field, value)}><div className="label-sm flex items-center gap-1">{label} <Edit3 size={10} className="opacity-0 group-hover:opacity-50 transition-opacity" /></div><div className="text-sm font-medium">{value || '-'}</div></div>);
 }
 function StatusPill({ online, label }: { online: boolean; label: string }) {
-  return (<span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium', online ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}><span className={cn('w-1.5 h-1.5 rounded-full', online ? 'bg-success' : 'bg-offline')} />{label}</span>);
+  return (<span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium', online ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}><span className={cn('w-1.5 h-1.5 rounded', online ? 'bg-success' : 'bg-offline')} />{label}</span>);
 }
 function SignalBox({ label, value }: { label: string; value: number | null }) {
   const c = value === null ? 'text-tx3' : value >= -26 ? 'text-success' : value >= -28 ? 'text-warning' : 'text-danger';
@@ -1894,7 +1894,7 @@ function SaveConfigBtn({ onuId }: { onuId: number }) {
   );
 }
 function DataTable({ headers, children }: { headers: string[]; children: React.ReactNode }) {
-  return (<div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-brd">{headers.map(h => <th key={h} className="px-3 py-2.5 text-left text-xs font-medium text-tx3 uppercase tracking-wider">{h}</th>)}</tr></thead><tbody className="[&>tr]:border-b [&>tr]:border-brd/50 [&>tr:hover]:bg-glass/50 [&>tr]:transition-colors">{children}</tbody></table></div>);
+  return (<div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-brd">{headers.map(h => <th key={h} className="px-3 py-2.5 text-left text-xs font-medium text-tx3">{h}</th>)}</tr></thead><tbody className="[&>tr]:border-b [&>tr]:border-brd/50 [&>tr:hover]:bg-glass/50 [&>tr]:transition-colors">{children}</tbody></table></div>);
 }
 function Skeleton() {
   return (<div className="space-y-5 animate-pulse"><div className="h-5 w-48 bg-glass rounded-lg" /><div className="glass-card h-64" /><div className="flex gap-2">{[...Array(5)].map((_, i) => <div key={i} className="h-9 w-24 bg-glass rounded-xl" />)}</div><div className="glass-card h-48" /><div className="glass-card h-48" /></div>);
@@ -2162,7 +2162,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {groups.map(g => (
           <div key={g.label} className="space-y-1.5">
-            <div className="text-[10px] font-bold text-tx3 uppercase tracking-wider">{g.label}</div>
+            <div className="text-[10px] font-bold text-tx3">{g.label}</div>
             {g.rows.map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-2 text-xs px-2 py-1 rounded bg-glass">
                 <span className="text-tx3 shrink-0">{k}</span>
@@ -2214,7 +2214,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
               {/* WiFi — edit per instance, prefilled existing */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-tx3 uppercase tracking-wider">WiFi SSID</span>
+                  <span className="text-[10px] font-bold text-tx3">WiFi SSID</span>
                   {!tr181 && <button className="text-[10px] text-accent hover:underline" onClick={() =>
                     api.onuTr069AddObject(onuId, 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.')
                       .then(r => { if (r.success) { toast.success(t('vo.wifiCreated', { n: r.instance || '' })); refetch(); } else toast.error(r.message); })
@@ -2254,7 +2254,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
           {/* Task history */}
           {tasks.length > 0 && (
             <div className="text-[10px] text-tx3 space-y-0.5">
-              <span className="font-bold uppercase tracking-wider">{t('vo.acsTasks')}</span>
+              <span className="font-bold">{t('vo.acsTasks')}</span>
               {tasks.map(t => (
                 <div key={t._id} className="flex justify-between font-mono">
                   <span>{t.name}</span><span>{t.timestamp.slice(0, 16).replace('T', ' ')}</span>
