@@ -1,7 +1,6 @@
-import { Bell, LogOut, User, Menu, Zap, Check, Trash2, AlertTriangle, ShieldAlert, Plug, ArrowRight, X, CheckCircle2, WifiOff, XCircle, Sun, Moon, Search, Sparkles } from 'lucide-react';
+import { Bell, LogOut, User, Menu, Zap, Check, Trash2, AlertTriangle, ShieldAlert, Plug, ArrowRight, X, CheckCircle2, WifiOff, XCircle, Sun, Moon, Search } from 'lucide-react';
 import { useAuth } from '../../stores/auth';
 import { useTheme } from '../../stores/theme';
-import { useAppearance } from '../../stores/appearance';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -135,7 +134,7 @@ function NotifDropdown({
   };
 
   return (
-    <div className="fixed md:absolute left-2 right-2 md:left-auto md:right-0 top-14 md:top-12 w-auto md:w-96 max-h-[80vh] md:max-h-[75vh] rounded-2xl z-50 animate-fade-in au-popover overflow-hidden flex flex-col shadow-2xl shadow-black/40 border border-brd"
+    <div className="fixed md:absolute left-2 right-2 md:left-auto md:right-0 top-14 md:top-12 w-auto md:w-96 max-h-[80vh] md:max-h-[75vh] rounded-lg z-50 animate-fade-in bg-surface overflow-hidden flex flex-col shadow-lg border border-brd"
       style={{ background: 'var(--bg-surface)' }}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-brd">
@@ -341,7 +340,6 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const { resolved, toggle } = useTheme();
-  const { style: uiStyle, toggle: toggleStyle } = useAppearance();
   const [showMenu, setShowMenu] = useState(false);
   const [openNotif, setOpenNotif] = useState<NotifType | null>(null);
   const qc = useQueryClient();
@@ -441,7 +439,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
         </button>
         <div className="flex items-center gap-1.5 lg:hidden min-w-0">
           <div className={cn(
-            'w-7 h-7 rounded-lg flex items-center justify-center shadow-lg shadow-accent/20 overflow-hidden',
+            'w-7 h-7 rounded-md flex items-center justify-center overflow-hidden',
             user?.logo_url ? 'bg-white p-1' : 'bg-accent',
           )}>
             {user?.logo_url ? <img src={user.logo_url} alt="" className="w-full h-full object-contain" /> : <Zap size={15} className="text-white" />}
@@ -451,29 +449,20 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))}
-          className="au-search au-only"
+          className="hidden md:flex items-center gap-2 h-9 w-72 max-w-full px-3 rounded-md border border-brd bg-surface text-tx3 text-sm hover:border-accent/50 transition-colors"
           aria-label={t('topbar.search')}
         >
           <Search size={16} aria-hidden="true" />
           <span className="truncate">{t('topbar.searchPlaceholder')}</span>
-          <kbd>Ctrl K</kbd>
+          <kbd className="ml-auto font-mono text-[11px] px-1.5 py-0.5 rounded border border-brd bg-glass text-tx3">Ctrl K</kbd>
         </button>
       </div>
 
       <div className="flex items-center gap-1">
-        <button
-          onClick={toggleStyle}
-          className="au-icon-btn au-style-btn hidden sm:inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
-          title={uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}
-          aria-label={uiStyle === 'aurora' ? t('topbar.styleToClassic') : t('topbar.styleToAurora')}
-          aria-pressed={uiStyle === 'aurora'}
-        >
-          <Sparkles size={18} className={uiStyle === 'aurora' ? 'text-accent' : 'text-tx2'} />
-        </button>
         {/* Tombol tema — tampil di semua ukuran layar (juga HP) */}
         <button
           onClick={toggle}
-          className="au-icon-btn inline-flex p-2 rounded-lg hover:bg-glass transition-all active:scale-95"
+          className="inline-flex p-2 rounded-md hover:bg-glass transition-all active:scale-95"
           title={resolved === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight')}
           aria-label={resolved === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight')}
         >
@@ -513,7 +502,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
           </button>
 
           {showMenu && createPortal(
-            <div ref={userMenuDropRef} style={{ position: 'fixed' }} className="top-14 right-2 w-52 max-w-[calc(100vw-1rem)] py-1.5 glass-card surface-solid au-popover rounded-xl z-[999] animate-fade-in shadow-2xl shadow-black/20">
+            <div ref={userMenuDropRef} style={{ position: 'fixed' }} className="top-14 right-2 w-52 max-w-[calc(100vw-1rem)] py-1.5 glass-card surface-solid bg-surface rounded-lg z-[999] animate-fade-in shadow-lg">
               <div className="px-4 py-2.5 border-b border-brd">
                 <div className="text-sm font-medium">{user?.full_name || 'Admin'}</div>
                 <div className="text-xs text-tx3">{user?.username || ''}</div>
