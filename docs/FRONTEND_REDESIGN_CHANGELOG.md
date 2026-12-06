@@ -30,3 +30,9 @@
 - Dialog/sheet: radius 12 px (`rounded-xl`) menggantikan `rounded-2xl` di 7 tempat; badge status kecil 9–10 px berbentuk pil → persegi 4 px, teks 11 px; efek `hover:scale` dekoratif pada sel core/port dihapus.
 - Audit: Insiden, Detail insiden, Riwayat alert, Trafik, dan Peta FTTH sudah memakai marker/titik fungsional tanpa glow; tidak ada perubahan struktur. Peta Leaflet tidak dapat dirender di sandbox uji (tile butuh internet), jadi tampilan peta belum diverifikasi visual.
 - Belum: bedakan status alert aktif/acknowledged/resolved di UI di luar yang sudah ada; panel lapisan peta yang dapat dilipat dan layar penuh belum diaudit.
+
+## Fase 5 — Integrasi & administrasi
+- Diaudit visual (dark, 1440 px): Manajemen User, Kustomisasi, Mikrotik, AI Agent, Update Sistem, Log Aktivitas. Semua sudah memakai kartu datar, input/tombol/badge dari lapisan `noc.css`, tabel header tidak kapital, tanpa glow/gradien.
+- Tidak ada perubahan kode di fase ini: gaya global fase 1–4 sudah mencakup halaman-halaman tersebut. Tes: tsc bersih, vitest 49 lulus.
+- Belum diaudit visual: mode terang per halaman, WhatsApp/Telegram, Cloudflare, Template, TR069, Auto-provision, Profil (dicek di fase 7).
+- Catatan: ikon header halaman (AI Agent, Update) masih berupa kotak berlatar biru muda; tidak berbahaya, bisa diseragamkan di fase 7.
