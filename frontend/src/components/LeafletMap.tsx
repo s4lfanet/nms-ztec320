@@ -10,6 +10,11 @@ import { escapeHtml as esc } from '../lib/html';
 // dependency entirely. Dark look comes from a CSS invert filter (.map-tiles-dark
 // in index.css) applied only to this tile layer's own pane, not to markers/popups.
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+// Citra satelit Esri World Imagery — gratis tanpa API key; dipakai tanpa filter gelap.
+const SAT_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const SAT_ATTR = 'Tiles © Esri — Maxar, Earthstar Geographics';
+type BaseMap = 'osm' | 'sat';
+function readBaseMap(): BaseMap { try { return localStorage.getItem('ftth-basemap') === 'sat' ? 'sat' : 'osm'; } catch { return 'osm'; } }
 
 /**
  * LeafletMap — reusable interactive Leaflet map component.
@@ -357,6 +362,8 @@ export function LeafletMap({
   const tileLayerRef = useRef<any>(null);
   const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(new Set());
   const [fullscreen, setFullscreen] = useState(false);
+  const [baseMap, setBaseMap] = useState<BaseMap>(readBaseMap);
+  const pickBase = (b: BaseMap) => { setBaseMap(b); try { localStorage.setItem('ftth-basemap', b); } catch { /* abaikan */ } };
   const toggleType = (k: string) => setHiddenTypes(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const layerRef = useRef<any>(null);
   const clusterRef = useRef<any>(null);
@@ -385,11 +392,9 @@ export function LeafletMap({
       scrollWheelZoom: true,
     });
 
-    tileLayerRef.current = L.tileLayer(TILE_URL, {
-      attribution: '© OpenStreetMap contributors',
-      maxZoom: 19,
-      className: 'map-tiles-dark',
-    }).addTo(mapRef.current);
+    tileLayerRef.current = baseMap === 'sat'
+      ? L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 19 }).addTo(mapRef.current)
+      : L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 19, className: 'map-tiles-dark' }).addTo(mapRef.current);
 
     layerRef.current = L.layerGroup().addTo(mapRef.current);
     highlightRef.current = L.layerGroup().addTo(mapRef.current);
@@ -603,6 +608,20 @@ export function LeafletMap({
     }
   }, [loaded, markers, lines, refreshKey, onMarkerClick, autoFit, hiddenTypes]);
 
+  // Ganti peta dasar (jalan / satelit)
+  const appliedBase = useRef<BaseMap>(baseMap);
+  useEffect(() => {
+    if (!loaded || !mapRef.current || appliedBase.current === baseMap) return;
+    const L = (window as any).L;
+    if (tileLayerRef.current) mapRef.current.removeLayer(tileLayerRef.current);
+    tileLayerRef.current = baseMap === 'sat'
+      ? L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 19 })
+      : L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 19, className: 'map-tiles-dark' });
+    tileLayerRef.current.addTo(mapRef.current);
+    tileLayerRef.current.bringToBack?.();
+    appliedBase.current = baseMap;
+  }, [loaded, baseMap]);
+
   // Layar penuh: ukur ulang peta, Esc untuk keluar
   useEffect(() => {
     const t = setTimeout(() => mapRef.current?.invalidateSize(), 50);
@@ -700,7 +719,7 @@ export function LeafletMap({
   return (
     <div className={cn('glass-card p-4', fullscreen && '!fixed inset-0 z-50 !rounded-none overflow-auto bg-bg')}>
       {/* Legend */}
-      <div className="flex items-center gap-4 mb-3 flex-wrap">
+      <div className="flex items-center gap-x-3 gap-y-1 mb-3 flex-wrap">
         {Object.entries(MARKER_LABELS).map(([k, v]) => (
           <button key={k} type="button" aria-pressed={!hiddenTypes.has(k)} onClick={() => toggleType(k)}
             title={hiddenTypes.has(k) ? t('cmp_map.showLayer') : t('cmp_map.hideLayer')}
@@ -754,9 +773,17 @@ export function LeafletMap({
             <button onClick={() => { setSelectedMarker(null); if (highlightRef.current) highlightRef.current.clearLayers(); }} className="text-tx3 hover:text-tx1 ml-1">✕</button>
           </div>
         )}
+        <div role="group" aria-label={t('cmp_map.baseMap')} className="ml-auto flex rounded border border-brd overflow-hidden text-xs">
+          {(['osm', 'sat'] as BaseMap[]).map(b => (
+            <button key={b} type="button" aria-pressed={baseMap === b} onClick={() => pickBase(b)}
+              className={cn('px-2.5 py-1.5', baseMap === b ? 'bg-accent text-white' : 'bg-surface text-tx2 hover:text-tx1')}>
+              {b === 'osm' ? t('cmp_map.baseStreet') : t('cmp_map.baseSatellite')}
+            </button>
+          ))}
+        </div>
         <button type="button" onClick={() => setFullscreen(f => !f)} aria-label={fullscreen ? t('cmp_map.exitFullscreen') : t('cmp_map.fullscreen')}
           title={fullscreen ? t('cmp_map.exitFullscreen') : t('cmp_map.fullscreen')}
-          className="ml-auto p-1.5 rounded border border-brd bg-surface text-tx2 hover:text-tx1">
+          className="p-1.5 rounded border border-brd bg-surface text-tx2 hover:text-tx1">
           {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
         </button>
       </div>
