@@ -805,7 +805,7 @@ export function RegisterWizard() {
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 md:gap-3 min-w-0">
-          <Button variant="icon" onClick={() => step > 1 && step <= 4 ? setStep(step - 1) : navigate('/dashboard/onus/add')}
+          <Button variant="icon" onClick={() => step > 1 && step <= 4 ? setStep(step - 1) : navigate('/dashboard/onus/unconfigured')}
             className="flex-shrink-0">
             <ArrowLeft size={18} />
           </Button>
