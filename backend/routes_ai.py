@@ -51,6 +51,26 @@ def ask():
     return jsonify({'success': True, 'answer': answer})
 
 
+@bp.route('/api/ai/transcribe', methods=['POST'])
+@login_required
+def transcribe():
+    """Rekaman suara (multipart 'audio') → teks. Untuk PWA/WebView tanpa pengenalan suara bawaan."""
+    if not (current_user.is_super_admin or current_user.has_permission(ai_agent.PERM)):
+        return jsonify({'success': False, 'message': 'Tidak punya izin AI Agent'}), 403
+    if ai_agent.get_config()['ai_enabled'] != '1':
+        return jsonify({'success': False, 'message': 'AI agent NMS belum diaktifkan.'}), 400
+    f = request.files.get('audio')
+    if not f:
+        return jsonify({'success': False, 'message': 'Rekaman tidak ada'}), 400
+    audio = f.read(ai_agent.STT_MAX_BYTES + 1)
+    ctype = (f.mimetype or 'audio/webm')[:60]
+    ext = 'mp4' if 'mp4' in ctype else 'ogg' if 'ogg' in ctype else 'wav' if 'wav' in ctype else 'webm'
+    ok, out = ai_agent.transcribe(audio, f'voice.{ext}', ctype, request.form.get('lang', 'id'))
+    if not ok:
+        return jsonify({'success': False, 'message': out}), 502
+    return jsonify({'success': True, 'text': out})
+
+
 @bp.route('/api/internal/ai/wa-inbound', methods=['POST'])
 def wa_inbound():
     """Dipanggil gateway WhatsApp (lokal) untuk tiap pesan teks masuk.

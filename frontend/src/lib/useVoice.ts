@@ -29,13 +29,31 @@ export function toSpeakable(text: string): string {
     .trim();
 }
 
-export function useVoice(lang: string, onFinal: (text: string) => void) {
+type Engine = 'browser' | 'server';
+const ENGINE_KEY = 'ai-voice-engine';
+const canRecordAudio = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
+const pickMime = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported?.(m)) || '';
+
+/** onFinal = teks hasil; transcribe = (opsional) kirim rekaman ke server → teks (cadangan untuk PWA/WebView). */
+export function useVoice(lang: string, onFinal: (text: string) => void, transcribe?: (blob: Blob) => Promise<string>) {
   const Ctor = typeof window !== 'undefined' ? getCtor() : null;
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+  const canRecord = !!transcribe && canRecordAudio();
+  const [engine, setEngineState] = useState<Engine>(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(ENGINE_KEY); } catch { /* abaikan */ }
+    if (saved === 'server' && canRecordAudio() && transcribe) return 'server';
+    return Ctor ? 'browser' : 'server';
+  });
+  const setEngine = useCallback((e: Engine) => { setEngineState(e); try { localStorage.setItem(ENGINE_KEY, e); } catch { /* abaikan */ } }, []);
+  const mediaRef = useRef<{ stop: () => void; cancel: () => void } | null>(null);
+  const transcribeRef = useRef(transcribe);
+  useEffect(() => { transcribeRef.current = transcribe; }, [transcribe]);
   const recRef = useRef<RecognitionLike | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finalRef = useRef(onFinal);
@@ -46,7 +64,7 @@ export function useVoice(lang: string, onFinal: (text: string) => void) {
     setSpeaking(false);
   }, [canSpeak]);
 
-  const start = useCallback(() => {
+  const startBrowser = useCallback(() => {
     if (!Ctor || recRef.current) return;
     stopSpeaking(); setError(null); setInterim('');
     const rec = new Ctor();
@@ -72,14 +90,21 @@ export function useVoice(lang: string, onFinal: (text: string) => void) {
       finalText = fin; liveText = live || fin;
       setInterim(live || fin);
     };
-    rec.onerror = e => { if (e.error !== 'aborted') setError(e.error); };
+    rec.onerror = e => {
+      if (e.error === 'aborted') return;
+      // Browser/PWA yang menolak pengenalan suara bawaan → pindah otomatis ke transkripsi server.
+      if (['service-not-allowed', 'network', 'language-not-supported'].includes(e.error) && canRecordAudio() && transcribeRef.current) {
+        setEngine('server'); setError(e.error === 'network' ? 'fallback-server' : e.error); return;
+      }
+      setError(e.error);
+    };
     rec.onend = finish;
     (rec as RecognitionLike & { finish?: () => void }).finish = finish;
     recRef.current = rec; setListening(true);
     try { rec.start(); } catch { recRef.current = null; setListening(false); setError('start-failed'); }
-  }, [Ctor, lang, stopSpeaking]);
+  }, [Ctor, lang, stopSpeaking, setEngine]);
 
-  const stop = useCallback(() => {
+  const stopBrowser = useCallback(() => {
     const rec = recRef.current as (RecognitionLike & { finish?: () => void }) | null;
     if (!rec) { setListening(false); return; }
     try { rec.stop(); } catch { /* abaikan */ }
@@ -87,6 +112,47 @@ export function useVoice(lang: string, onFinal: (text: string) => void) {
     if (stopTimer.current) clearTimeout(stopTimer.current);
     stopTimer.current = setTimeout(() => { try { rec.abort(); } catch { /* abaikan */ } rec.finish?.(); }, 1500);
   }, []);
+
+  const startServer = useCallback(async () => {
+    if (!canRecordAudio() || mediaRef.current) return;
+    stopSpeaking(); setError(null); setInterim('');
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { setError((e as DOMException).name === 'NotFoundError' ? 'audio-capture' : 'not-allowed'); return; }
+    const mime = pickMime();
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks: Blob[] = [];
+    let cancelled = false; let heardVoice = false; let silentSince = 0; let raf = 0;
+    const ctx = new AudioContext(); const an = ctx.createAnalyser(); an.fftSize = 512;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const maxTimer = setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, 30000);
+    const tick = () => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (const v of buf) sum += (v - 128) * (v - 128);
+      const level = Math.sqrt(sum / buf.length);
+      const now = performance.now();
+      if (level > 6) { heardVoice = true; silentSince = 0; }
+      else if (heardVoice) { if (!silentSince) silentSince = now; else if (now - silentSince > 1600 && rec.state !== 'inactive') { rec.stop(); return; } }
+      raf = requestAnimationFrame(tick);
+    };
+    const cleanup = () => { clearTimeout(maxTimer); cancelAnimationFrame(raf); stream.getTracks().forEach(t => t.stop()); void ctx.close(); mediaRef.current = null; };
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = async () => {
+      cleanup(); setListening(false);
+      if (cancelled || !heardVoice) { if (!cancelled) setError('no-speech'); return; }
+      setTranscribing(true);
+      try {
+        const text = (await transcribeRef.current!(new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }))).trim();
+        if (text) finalRef.current(text); else setError('no-speech');
+      } catch (e) { setError(`server:${(e as Error).message}`); } finally { setTranscribing(false); }
+    };
+    mediaRef.current = { stop: () => { if (rec.state !== 'inactive') rec.stop(); }, cancel: () => { cancelled = true; if (rec.state !== 'inactive') rec.stop(); else cleanup(); } };
+    setListening(true); rec.start(); raf = requestAnimationFrame(tick);
+  }, [stopSpeaking]);
+
+  const start = useCallback(() => { if (engine === 'server' && canRecord) void startServer(); else startBrowser(); }, [engine, canRecord, startServer, startBrowser]);
+  const stop = useCallback(() => { if (mediaRef.current) mediaRef.current.stop(); else stopBrowser(); }, [stopBrowser]);
 
   const speak = useCallback((text: string, onEnd?: () => void) => {
     if (!canSpeak) { onEnd?.(); return; }
@@ -103,9 +169,9 @@ export function useVoice(lang: string, onFinal: (text: string) => void) {
     window.speechSynthesis.speak(u);
   }, [canSpeak, lang]);
 
-  useEffect(() => () => { recRef.current?.abort(); if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
+  useEffect(() => () => { recRef.current?.abort(); mediaRef.current?.cancel(); if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
 
-  return { supported: !!Ctor, canSpeak, listening, interim, speaking, error, start, stop, speak, stopSpeaking };
+  return { supported: engine === 'server' ? canRecord : !!Ctor, canRecord, engine, setEngine, transcribing, hasBrowserStt: !!Ctor, canSpeak, listening, interim, speaking, error, start, stop, speak, stopSpeaking };
 }
 
 /** Kunci i18n pg_ai untuk kode error SpeechRecognition. */
@@ -116,6 +182,12 @@ export function voiceErrorKey(code: string): string {
     case 'network': return 'pg_ai.voiceErrNetwork';
     case 'no-speech': return 'pg_ai.voiceErrNoSpeech';
     case 'audio-capture': return 'pg_ai.voiceErrAudio';
+    case 'fallback-server': return 'pg_ai.voiceFallbackServer';
     default: return 'pg_ai.voiceError';
   }
+}
+
+/** Teks error siap tampil: pesan server apa adanya, selain itu lewat i18n. */
+export function voiceErrorText(t: (k: string) => string, code: string): string {
+  return code.startsWith('server:') ? code.slice(7) : t(voiceErrorKey(code));
 }

@@ -7,7 +7,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card } from '../components/ui';
 import { WaText } from '../components/WaText';
 import { api } from '../lib/api';
-import { useVoice, voiceErrorKey } from '../lib/useVoice';
+import { useVoice, voiceErrorText } from '../lib/useVoice';
 
 type Msg = { role: 'user' | 'ai'; text: string };
 
@@ -29,7 +29,8 @@ export function AiAssistant() {
   const handsFreeRef = useRef(handsFree);
   const startRef = useRef<() => void>(() => {});
 
-  const voice = useVoice(lang, useCallback((q: string) => askFn.current(q), []));
+  const transcribe = useCallback(async (blob: Blob) => (await api.aiTranscribe(blob, lang)).text, [lang]);
+  const voice = useVoice(lang, useCallback((q: string) => askFn.current(q), []), transcribe);
   useEffect(() => { handsFreeRef.current = handsFree; }, [handsFree]);
   useEffect(() => { startRef.current = voice.start; });
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [chat, asking, voice.interim]);
@@ -53,7 +54,7 @@ export function AiAssistant() {
   const toggleHands = () => { const v = !handsFree; setHandsFree(v); savePref('ai-voice-handsfree', v); };
   const mic = () => { if (voice.listening) voice.stop(); else { voice.stopSpeaking(); voice.start(); } };
 
-  const state = voice.listening ? 'listening' : asking ? 'thinking' : voice.speaking ? 'speaking' : 'idle';
+  const state = voice.listening ? 'listening' : voice.transcribing ? 'transcribing' : asking ? 'thinking' : voice.speaking ? 'speaking' : 'idle';
 
   return (
     <PageContainer>
@@ -79,7 +80,7 @@ export function AiAssistant() {
 
           <div className="flex flex-col items-center gap-2 border-t border-brd pt-4">
             {voice.supported ? (
-              <button type="button" onClick={mic} disabled={asking}
+              <button type="button" onClick={mic} disabled={asking || voice.transcribing}
                 aria-label={voice.listening ? t('pg_ai.voiceStop') : t('pg_ai.voiceStart')}
                 className={`flex h-16 w-16 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-50 ${voice.listening ? 'border-danger bg-danger/15 text-danger' : 'border-accent bg-accent/10 text-accent hover:bg-accent/20'}`}>
                 {voice.listening ? <Square size={24} /> : <Mic size={26} />}
@@ -89,7 +90,7 @@ export function AiAssistant() {
             )}
             <p className="text-xs text-tx3" aria-live="polite">
               {t(`pg_ai.voiceState_${state}`)}
-              {voice.error && !voice.listening && <span className="ml-2 text-warning">{t(voiceErrorKey(voice.error))}</span>}
+              {voice.error && !voice.listening && <span className="ml-2 text-warning">{voiceErrorText(t, voice.error)}</span>}
             </p>
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tx2">
               <button type="button" onClick={toggleRead} aria-pressed={readAloud} className="inline-flex items-center gap-1 hover:text-tx1">
@@ -98,6 +99,12 @@ export function AiAssistant() {
               {voice.supported && (
                 <button type="button" onClick={toggleHands} aria-pressed={handsFree} className="inline-flex items-center gap-1 hover:text-tx1" title={t('pg_ai.voiceHandsFreeHelp')}>
                   <Repeat size={13} className={handsFree ? 'text-accent' : ''} />{t('pg_ai.voiceHandsFree')}
+                </button>
+              )}
+              {voice.canRecord && voice.hasBrowserStt && (
+                <button type="button" onClick={() => voice.setEngine(voice.engine === 'server' ? 'browser' : 'server')}
+                  className="inline-flex items-center gap-1 hover:text-tx1" title={t('pg_ai.voiceEngineHelp')}>
+                  <Mic size={13} />{t(voice.engine === 'server' ? 'pg_ai.voiceEngineServer' : 'pg_ai.voiceEngineBrowser')}
                 </button>
               )}
               {voice.speaking && (

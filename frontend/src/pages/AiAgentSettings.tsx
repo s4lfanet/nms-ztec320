@@ -6,14 +6,14 @@ import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card, Input } from '../components/ui';
 import { api } from '../lib/api';
-import { useVoice, voiceErrorKey } from '../lib/useVoice';
+import { useVoice, voiceErrorText } from '../lib/useVoice';
 import { WaText } from '../components/WaText';
 
 type Provider = 'anthropic' | 'openai';
 interface Cfg {
   ai_enabled: string; ai_provider: Provider; ai_base_url: string; ai_model: string;
   ai_max_tokens: string; ai_allowed_senders: string; ai_channel_whatsapp: string;
-  ai_channel_telegram: string; has_key: boolean;
+  ai_channel_telegram: string; has_key: boolean; has_stt_key?: boolean; ai_stt_base_url?: string; ai_stt_model?: string;
 }
 
 // Penyedia → format API, alamat, model bawaan, dan tempat membuat API key.
@@ -58,6 +58,7 @@ export function AiAgentSettings() {
   const { t, i18n } = useTranslation();
   const [cfg, setCfg] = useState<Cfg | null>(null);
   const [apiKey, setApiKey] = useState('');
+  const [sttKey, setSttKey] = useState('');
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [providerId, setProviderId] = useState<string>('');
@@ -67,7 +68,8 @@ export function AiAgentSettings() {
   const [autoSpeak, setAutoSpeak] = useState(() => { try { return localStorage.getItem('ai-voice-reply') === '1'; } catch { return false; } });
   const voiceLang = i18n.language?.startsWith('en') ? 'en-US' : 'id-ID';
   const askFn = useRef<(text: string) => void>(() => {});
-  const voice = useVoice(voiceLang, useCallback((text: string) => askFn.current(text), []));
+  const transcribe = useCallback(async (blob: Blob) => (await api.aiTranscribe(blob, voiceLang)).text, [voiceLang]);
+  const voice = useVoice(voiceLang, useCallback((text: string) => askFn.current(text), []), transcribe);
 
   useEffect(() => {
     api.aiSettings().then(r => {
@@ -98,9 +100,9 @@ export function AiAgentSettings() {
   const save = async () => {
     setSaving(true);
     try {
-      const r = await api.aiSaveSettings({ ...cfg, ...(apiKey ? { api_key: apiKey } : {}) });
+      const r = await api.aiSaveSettings({ ...cfg, ...(apiKey ? { api_key: apiKey } : {}), ...(sttKey ? { stt_api_key: sttKey } : {}) });
       const c = r.config as unknown as Cfg;
-      setCfg(c); setApiKey(''); setProviderId(presetFor(c));
+      setCfg(c); setApiKey(''); setSttKey(''); setProviderId(presetFor(c));
       toast.success(t('pg_ai.aiAgentSettingsSaved'));
     } catch (e) { toast.error((e as Error).message); } finally { setSaving(false); }
   };
@@ -199,6 +201,20 @@ export function AiAgentSettings() {
               </div>
             </details>
 
+            <details className="group rounded-lg border border-brd">
+              <summary className="flex items-center justify-between cursor-pointer select-none px-3 py-2 text-sm text-tx2">
+                {t('pg_ai.sttTitle')}
+                <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="space-y-3 px-3 pb-3">
+                <p className="text-xs text-tx3">{t('pg_ai.sttHelp')}</p>
+                <Input label={t('pg_ai.sttBaseUrl')} value={cfg.ai_stt_base_url || ''} placeholder="https://api.openai.com/v1" onChange={e => set('ai_stt_base_url', e.target.value)} />
+                <Input label={t('pg_ai.sttModel')} value={cfg.ai_stt_model || ''} placeholder="whisper-1" onChange={e => set('ai_stt_model', e.target.value)} />
+                <Input label={t('pg_ai.sttKey')} type="password" value={sttKey} onChange={e => setSttKey(e.target.value)} autoComplete="off"
+                  placeholder={cfg.has_stt_key ? t('pg_ai.apiKeyKeep') : t('pg_ai.apiKeyPaste')} icon={<KeyRound size={15} />} />
+              </div>
+            </details>
+
             <p className="text-xs text-tx3">{t('pg_ai.subscriptionNote')}</p>
           </div>
         </Card>
@@ -255,7 +271,7 @@ export function AiAgentSettings() {
         {(voice.supported || voice.canSpeak) && (
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-tx3" aria-live="polite">
             {voice.listening && <span className="text-danger">{t('pg_ai.voiceListening')}{voice.interim ? `: ${voice.interim}` : ''}</span>}
-            {voice.error && !voice.listening && <span className="text-warning">{t(voiceErrorKey(voice.error))}</span>}
+            {voice.error && !voice.listening && <span className="text-warning">{voiceErrorText(t, voice.error)}</span>}
             {voice.canSpeak && (
               <button type="button" onClick={toggleAutoSpeak} aria-pressed={autoSpeak}
                 className="inline-flex items-center gap-1 hover:text-tx1">
