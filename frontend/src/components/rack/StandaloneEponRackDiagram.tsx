@@ -192,7 +192,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
       {/* Floating Tooltip */}
       {tooltip && (
         <div
-          className="fixed z-50 pointer-events-none px-3 py-2 rounded-lg bg-surface border border-brd shadow-xl"
+          className="fixed z-50 pointer-events-none px-3 py-2 rounded-lg bg-surface border border-brd shadow-lg"
           style={{ left: tooltip.x + 12, top: tooltip.y + 12 }}
         >
           {tooltip.content}

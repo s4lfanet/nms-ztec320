@@ -415,7 +415,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
     return createPortal(
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setSelectedPort(null)}>
         <div className="modal-overlay" />
-        <div className="relative w-[calc(100vw-2rem)] max-w-sm mx-4 rounded-xl border shadow-2xl overflow-y-auto max-h-[90vh]"
+        <div className="relative w-[calc(100vw-2rem)] max-w-sm mx-4 rounded-xl border shadow-lg overflow-y-auto max-h-[90vh]"
           style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-hover)' }}
           onClick={e => e.stopPropagation()}>
           {/* Header */}
@@ -568,7 +568,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
             zIndex: 9999,
             pointerEvents: 'none',
           }}
-          className="bg-surface p-2 rounded shadow-xl whitespace-nowrap border-brd"
+          className="bg-surface p-2 rounded shadow-lg whitespace-nowrap border-brd"
         >
           {tooltip.content}
         </div>,

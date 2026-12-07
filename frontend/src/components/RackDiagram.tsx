@@ -166,7 +166,7 @@ function PonPortPanel({ oltId, port, slot, onClose, onRefresh }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="modal-overlay" />
-      <div className="relative w-full max-w-sm mx-4 rounded-xl border shadow-2xl"
+      <div className="relative w-full max-w-sm mx-4 rounded-xl border shadow-lg"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-hover)' }}
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--border-color)' }}>
@@ -316,7 +316,7 @@ function UplinkPanel({ oltId, port, slot, onClose, onRefresh }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="modal-overlay" />
-      <div className="relative w-full max-w-sm mx-4 rounded-xl border shadow-2xl overflow-y-auto max-h-[90vh]"
+      <div className="relative w-full max-w-sm mx-4 rounded-xl border shadow-lg overflow-y-auto max-h-[90vh]"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-hover)' }}
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--border-color)' }}>
@@ -761,7 +761,7 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
       )}
 
       {/* Rack panel */}
-      <div className="rounded-xl overflow-hidden shadow-xl border"
+      <div className="rounded-xl overflow-hidden shadow-lg border"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
 
         {/* Header */}

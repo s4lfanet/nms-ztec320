@@ -397,7 +397,7 @@ export function ViewOnu() {
 
       {/* Ringkasan ONU (redesign Fase 2): nama, status, dan redaman langsung
           terlihat di layar pertama HP, aksi tepat di bawahnya. */}
-      <section className="glass-card rounded-2xl p-4 md:p-5 flex flex-col gap-4">
+      <section className="glass-card rounded-xl p-4 md:p-5 flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -856,7 +856,7 @@ function SearchableSelect({ label, value, onChange, options, placeholder }: {
       </button>
       {open && (
         <div
-          className="absolute z-[9999] mt-1 w-full rounded-xl border border-brd shadow-2xl shadow-black/40 overflow-hidden"
+          className="absolute z-[9999] mt-1 w-full rounded-xl border border-brd shadow-lg overflow-hidden"
           style={{ background: 'var(--bg-surface)' }}
           onMouseDown={e => e.stopPropagation()} // Prevent modal scroll from closing this
         >
