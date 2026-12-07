@@ -98,7 +98,8 @@
     "secTools": "Alat & log",
     "secSettings": "Pengaturan",
     "onuTemplates": "Template ONU",
-    "devices": "Monitoring SNMP"
+    "devices": "Monitoring SNMP",
+    "aiVoice": "Asisten Suara AI"
   },
   "topbar": {
     "syncAgo": "Sinkron {{ago}}",
@@ -1711,7 +1712,17 @@
     "voiceError": "Suara tidak tertangkap, coba lagi.",
     "voiceReadAnswers": "Bacakan jawaban",
     "voiceStopReading": "Berhenti membaca",
-    "voiceUnsupported": "Input suara tidak didukung browser ini (pakai Chrome/Edge/Safari)."
+    "voiceUnsupported": "Input suara tidak didukung browser ini (pakai Chrome/Edge/Safari).",
+    "voicePageTitle": "Asisten Suara AI",
+    "voicePageDesc": "Ngobrol dengan AI Agent NMS lewat suara",
+    "voiceEmpty": "Tekan mikrofon lalu tanyakan, mis. \"ringkasan OLT\" atau \"ONU mana yang LOS?\". AI hanya membaca data NMS.",
+    "voiceState_idle": "Siap. Tekan mikrofon untuk bicara.",
+    "voiceState_listening": "Mendengarkan…",
+    "voiceState_thinking": "AI sedang menjawab…",
+    "voiceState_speaking": "Membacakan jawaban…",
+    "voiceHandsFree": "Percakapan bebas tangan",
+    "voiceHandsFreeHelp": "Setelah jawaban selesai dibacakan, mikrofon aktif lagi otomatis",
+    "voiceClear": "Hapus percakapan"
   },
   "pg_ftth": {
     "deleted": "Terhapus",

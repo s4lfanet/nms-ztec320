@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Server, Radio,
-  Sliders, ChevronDown, ChevronRight, ChevronLeft, X, Zap, ScrollText, Activity, BookOpen, MonitorSmartphone, Terminal as TerminalIcon, Heart, Siren, BarChart3, LayoutTemplate, History, Router, Send
-} from 'lucide-react';
+  Sliders, ChevronDown, ChevronRight, ChevronLeft, X, Zap, ScrollText, Activity, BookOpen, MonitorSmartphone, Terminal as TerminalIcon, Heart, Siren, BarChart3, LayoutTemplate, History, Router, Send, Mic } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import { cn } from '../../lib/utils';
@@ -30,6 +29,7 @@ const ICON_COLOR: Record<string, string> = {
   'nav.infrastructure': '#f59e0b',
   'nav.templates': '#ec4899',
   'nav.terminal': '#22c55e',
+  'nav.aiVoice': '#d946ef',
   'nav.oltLogs': '#6366f1',
   'nav.alertHistory': '#f97316',
   'nav.activityLog': '#64748b',
@@ -78,6 +78,7 @@ const navItems: NavItem[] = [
     ],
   },
   { section: 'nav.secTools', labelKey: 'nav.terminal', icon: <TerminalIcon size={20} />, path: '/dashboard/terminal', permission: 'olt_terminal' },
+  { section: 'nav.secTools', labelKey: 'nav.aiVoice', icon: <Mic size={20} />, path: '/dashboard/ai-assistant', permission: 'ai_agent' },
   { section: 'nav.secTools', labelKey: 'nav.oltLogs', icon: <MonitorSmartphone size={20} />, path: '/dashboard/olt-logs', permission: 'view_dashboard' },
   { section: 'nav.secTools', labelKey: 'nav.alertHistory', icon: <History size={20} />, path: '/dashboard/alerts/history', permission: 'view_dashboard' },
   { section: 'nav.secTools', labelKey: 'nav.activityLog', icon: <ScrollText size={20} />, path: '/dashboard/logs', permission: 'manage_users' },

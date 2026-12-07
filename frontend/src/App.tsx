@@ -33,6 +33,7 @@ const IncidentsPage = lazy(() => import('./pages/Incidents').then(m => ({ defaul
 const IncidentDetailPage = lazy(() => import('./pages/IncidentDetail').then(m => ({ default: m.IncidentDetail })));
 const AlertHistoryPage = lazy(() => import('./pages/AlertHistory').then(m => ({ default: m.AlertHistory })));
 const Traffic = lazy(() => import('./pages/Traffic').then(m => ({ default: m.Traffic })));
+const AiAssistant = lazy(() => import('./pages/AiAssistant').then(m => ({ default: m.AiAssistant })));
 const AiAgentSettings = lazy(() => import('./pages/AiAgentSettings').then(m => ({ default: m.AiAgentSettings })));
 const CloudflareTunnel = lazy(() => import('./pages/CloudflareTunnel').then(m => ({ default: m.CloudflareTunnel })));
 const GuidePage = lazy(() => import('./pages/GuidePage').then(m => ({ default: m.GuidePage })));
@@ -211,6 +212,7 @@ export default function App() {
         <Route path="profile" element={<MyProfile />} />
         <Route path="settings/alerts" element={<AlertSettings />} />
         <Route path="settings/cloudflare" element={<CloudflareTunnel />} />
+        <Route path="ai-assistant" element={<AiAssistant />} />
         <Route path="settings/ai" element={<AiAgentSettings />} />
         <Route path="settings/auto-provision" element={<AutoProvision />} />
         <Route path="alerts/history" element={<AlertHistoryPage />} />

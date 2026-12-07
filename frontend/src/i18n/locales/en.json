@@ -98,7 +98,8 @@
     "secTools": "Tools & logs",
     "secSettings": "Settings",
     "onuTemplates": "ONU templates",
-    "devices": "SNMP Monitoring"
+    "devices": "SNMP Monitoring",
+    "aiVoice": "AI Voice Assistant"
   },
   "topbar": {
     "syncAgo": "Synced {{ago}}",
@@ -1711,7 +1712,17 @@
     "voiceError": "Could not hear you, try again.",
     "voiceReadAnswers": "Read answers aloud",
     "voiceStopReading": "Stop reading",
-    "voiceUnsupported": "Voice input is not supported in this browser (use Chrome/Edge/Safari)."
+    "voiceUnsupported": "Voice input is not supported in this browser (use Chrome/Edge/Safari).",
+    "voicePageTitle": "AI Voice Assistant",
+    "voicePageDesc": "Talk to the NMS AI Agent by voice",
+    "voiceEmpty": "Press the microphone and ask, e.g. \"OLT summary\" or \"which ONUs are LOS?\". The AI only reads NMS data.",
+    "voiceState_idle": "Ready. Press the microphone to speak.",
+    "voiceState_listening": "Listening…",
+    "voiceState_thinking": "AI is answering…",
+    "voiceState_speaking": "Reading the answer…",
+    "voiceHandsFree": "Hands-free conversation",
+    "voiceHandsFreeHelp": "The microphone reopens automatically after the answer is read",
+    "voiceClear": "Clear conversation"
   },
   "pg_ftth": {
     "deleted": "Deleted",

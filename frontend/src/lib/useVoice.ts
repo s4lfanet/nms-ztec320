@@ -71,18 +71,18 @@ export function useVoice(lang: string, onFinal: (text: string) => void) {
 
   const stop = useCallback(() => { recRef.current?.stop(); }, []);
 
-  const speak = useCallback((text: string) => {
-    if (!canSpeak) return;
+  const speak = useCallback((text: string, onEnd?: () => void) => {
+    if (!canSpeak) { onEnd?.(); return; }
     const clean = toSpeakable(text);
-    if (!clean) return;
+    if (!clean) { onEnd?.(); return; }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean.slice(0, 1200));
     u.lang = lang;
     const v = window.speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
     if (v) u.voice = v;
     u.onstart = () => setSpeaking(true);
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
+    u.onend = () => { setSpeaking(false); onEnd?.(); };
+    u.onerror = () => { setSpeaking(false); onEnd?.(); };
     window.speechSynthesis.speak(u);
   }, [canSpeak, lang]);
 
