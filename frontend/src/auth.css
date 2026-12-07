@@ -1,0 +1,32 @@
+/* Halaman masuk: ilustrasi serat optik. Warna tetap (panel selalu gelap). */
+.auth-art { background: #0b1220; }
+.fiber-net .fiber { fill: none; stroke: #22314a; stroke-width: 1.6; stroke-linecap: round;
+  stroke-dasharray: 100; stroke-dashoffset: 100; animation: fiber-draw 1.4s cubic-bezier(.4,0,.2,1) forwards; }
+.fiber-net .pulse { fill: none; stroke-linecap: round; stroke-dasharray: 7 93; stroke-dashoffset: 7; opacity: 0;
+  animation: pulse-travel var(--dur, 3.5s) linear var(--delay, 2s) infinite, pulse-show 0s linear var(--delay, 2s) forwards; }
+.fiber-net .pulse.down { stroke: #38bdf8; stroke-width: 2.4; }
+.fiber-net .pulse.up { stroke: #f59e0b; stroke-width: 1.8; animation-direction: reverse, normal; }
+.fiber-net .olt-body, .fiber-net .onu-body { fill: #111b2e; stroke: #2b3d5b; stroke-width: 1.2; }
+.fiber-net .olt-label { fill: #8fa3bf; font: 600 11px 'JetBrains Mono Variable', monospace; }
+.fiber-net .tag { fill: #5d7391; font: 500 10px 'JetBrains Mono Variable', monospace; }
+.fiber-net .split { fill: #0b1220; stroke: #38bdf8; stroke-width: 1.6; }
+.fiber-net .port { fill: #22c55e; animation: led 3.4s steps(1) infinite; }
+.fiber-net .port.p1 { animation-delay: .7s; } .fiber-net .port.p2 { animation-delay: 1.9s; } .fiber-net .port.p3 { animation-delay: 2.6s; }
+.fiber-net .dot { fill: #22c55e; }
+.fiber-net .dot.flap { animation: onu-flap 17s steps(1) 6s infinite; }
+.fiber-net .dot.slow { animation: onu-breathe 4.5s ease-in-out infinite; }
+.fiber-net .node-in { opacity: 0; animation: node-in .5s ease-out .6s forwards; }
+
+@keyframes fiber-draw { to { stroke-dashoffset: 0; } }
+@keyframes pulse-travel { from { stroke-dashoffset: 7; } to { stroke-dashoffset: -93; } }
+@keyframes pulse-show { to { opacity: .95; } }
+@keyframes node-in { to { opacity: 1; } }
+@keyframes led { 0%, 78% { opacity: 1; } 80%, 88% { opacity: .25; } 90%, 100% { opacity: 1; } }
+@keyframes onu-flap { 0%, 70% { fill: #22c55e; } 70.01%, 80% { fill: #ef4444; } 80.01%, 100% { fill: #22c55e; } }
+@keyframes onu-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fiber-net .fiber { animation: none; stroke-dashoffset: 0; }
+  .fiber-net .pulse { display: none; }
+  .fiber-net .port, .fiber-net .dot.flap, .fiber-net .dot.slow, .fiber-net .node-in { animation: none; opacity: 1; }
+}
