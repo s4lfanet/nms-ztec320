@@ -59,7 +59,7 @@ export function PushPrompt() {
 
   return (
     <div className="fixed z-[70] left-3 right-3 bottom-20 md:bottom-6 md:left-auto md:right-6 md:w-96">
-      <div className="bg-surface border border-brd rounded-2xl shadow-2xl p-4 flex gap-3 items-start">
+      <div className="bg-surface border border-brd rounded-xl shadow-lg p-4 flex gap-3 items-start">
         <BellRing size={20} className="text-accent shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-tx1">{t('cmp_pprompt.turnOnProblemNotifications')}</p>

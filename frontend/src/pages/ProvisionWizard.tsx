@@ -998,10 +998,10 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   {/* WAN mode */}
                   <select value={svc.wan_mode} onChange={e => updateService(svc.id, 'wan_mode', e.target.value)}
                     className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs font-medium">
-                    <option value="bridge">🔗 Bridge</option>
-                    <option value="dhcp">📡 DHCP</option>
-                    <option value="pppoe">🔑 PPPoE</option>
-                    <option value="pppoe-nat">🔒 PPPoE NAT</option>
+                    <option value="bridge">Bridge</option>
+                    <option value="dhcp">DHCP</option>
+                    <option value="pppoe">PPPoE</option>
+                    <option value="pppoe-nat">PPPoE NAT</option>
                   </select>
 
                   {data.services.length > 1 && (

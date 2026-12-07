@@ -143,7 +143,7 @@ export function ActionMenu({ actions, label, title, iconOnly, className }: Actio
         <div
           ref={popRef}
           style={{ position: 'fixed', top: pos.top, right: pos.right }}
-          className="z-[70] w-60 max-h-[70vh] overflow-y-auto p-1.5 rounded-xl border border-brd shadow-2xl shadow-black/30 animate-fade-in"
+          className="z-[70] w-60 max-h-[70vh] overflow-y-auto p-1.5 rounded-xl border border-brd shadow-lg animate-fade-in"
         >
           <div className="absolute inset-0 -z-10 rounded-xl" style={{ background: 'var(--bg-surface)' }} />
           {list(false)}

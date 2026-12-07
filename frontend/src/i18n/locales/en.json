@@ -1,5 +1,5 @@
 {
-  "a11y": { "menu": "Open menu", "userMenu": "Account menu", "moveUp": "Move up", "moveDown": "Move down", "prevPage": "Previous page", "nextPage": "Next page" },
+  "a11y": { "togglePassword": "Show or hide password", "menu": "Open menu", "userMenu": "Account menu", "moveUp": "Move up", "moveDown": "Move down", "prevPage": "Previous page", "nextPage": "Next page" },
   "common": {
     "loadFailed": "Failed to load",
     "loadFailedHint": "Something went wrong. Try again.",

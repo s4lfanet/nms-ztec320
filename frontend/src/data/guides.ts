@@ -95,7 +95,7 @@ export const guides: Guide[] = [
       },
     ],
     tips: [
-      'Lonceng 🔔 di topbar: notifikasi gangguan ODP/ODC/JC/OTB langsung membuka insidennya',
+      'Ikon lonceng di topbar: notifikasi gangguan ODP/ODC/JC/OTB langsung membuka insidennya',
       'Banner merah "N gangguan aktif" di Dashboard membawa ke daftar insiden',
       'Status hanya bisa maju (Terima → Berangkat → Sampai → Selesai); tombol yang dilewati otomatis tercatat',
       'Insiden dengan dugaan listrik padam: cek info PLN/adaptor dulu sebelum berangkat',
