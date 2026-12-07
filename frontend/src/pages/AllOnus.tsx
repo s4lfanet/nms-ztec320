@@ -935,9 +935,9 @@ function TableSkeleton() {
     <div className="space-y-6 animate-pulse">
       <div className="h-8 w-48 bg-glass rounded-lg" />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[...Array(4)].map((_, i) => <div key={i} className="glass-card p-4 h-24" />)}
+        {[...Array(4)].map((_, i) => <div key={i} className="surface-card p-4 h-24" />)}
       </div>
-      <div className="glass-card h-96" />
+      <div className="surface-card h-96" />
     </div>
   );
 }
@@ -1064,7 +1064,7 @@ function MacMatchPanel({ onApply, applying }: {
                   </td>
                   <td className="px-3 py-2 font-mono text-tx2">{r.serial}</td>
                   <td className="px-3 py-2">
-                    <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase',
+                    <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-semibold uppercase',
                       r.match === 'exact' ? 'bg-success/15 text-success'
                         : r.collision ? 'bg-danger/15 text-danger' : 'bg-warning/15 text-warning')}>
                       {r.collision ? t('macMatch.ambiguous') : r.match}

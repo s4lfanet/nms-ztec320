@@ -59,7 +59,7 @@ export function ConfirmDialog() {
       <div className="modal-overlay" onClick={() => handle(false)} />
       <div
         role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg"
-        className="relative glass-card w-full max-w-md p-5 sm:p-6 animate-fade-in"
+        className="relative surface-card w-full max-w-md p-5 sm:p-6 animate-fade-in"
       >
         <button onClick={() => handle(false)} aria-label={t('common.close')}
           className="absolute top-3 right-3 p-1.5 rounded-lg text-tx3 hover:text-tx1 hover:bg-glass">

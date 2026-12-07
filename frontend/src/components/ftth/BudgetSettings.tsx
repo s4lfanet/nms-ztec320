@@ -39,7 +39,7 @@ export function BudgetSettings({ canManage }: { canManage: boolean }) {
   };
 
   return (
-    <section className="glass-card p-3 md:p-4">
+    <section className="surface-card p-3 md:p-4">
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="w-full flex items-center gap-2 text-left">
         <Gauge size={18} className="text-accent shrink-0" aria-hidden="true" />
         <span className="flex-1">

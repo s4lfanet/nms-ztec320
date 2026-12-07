@@ -79,7 +79,7 @@ export function AlertSettings() {
           type="button"
           onClick={() => setActiveSection('whatsapp')}
           className={cn(
-            'glass-card p-3.5 text-left transition-all flex items-start justify-between gap-3',
+            'surface-card p-3.5 text-left transition-all flex items-start justify-between gap-3',
             activeSection === 'whatsapp' && 'border-accent/60 ring-1 ring-accent/30'
           )}
         >
@@ -102,7 +102,7 @@ export function AlertSettings() {
           type="button"
           onClick={() => setActiveSection('rules')}
           className={cn(
-            'glass-card p-3.5 text-left transition-all flex items-start justify-between gap-3',
+            'surface-card p-3.5 text-left transition-all flex items-start justify-between gap-3',
             activeSection === 'rules' && 'border-accent/60 ring-1 ring-accent/30'
           )}
         >
@@ -125,7 +125,7 @@ export function AlertSettings() {
           type="button"
           onClick={() => setActiveSection('telegram')}
           className={cn(
-            'glass-card p-3.5 text-left transition-all flex items-start justify-between gap-3',
+            'surface-card p-3.5 text-left transition-all flex items-start justify-between gap-3',
             activeSection === 'telegram' && 'border-accent/60 ring-1 ring-accent/30'
           )}
         >
@@ -149,7 +149,7 @@ export function AlertSettings() {
             type="button"
             onClick={() => setActiveSection('whatsapp_native')}
             className={cn(
-              'glass-card p-3.5 text-left transition-all flex items-start justify-between gap-3',
+              'surface-card p-3.5 text-left transition-all flex items-start justify-between gap-3',
               activeSection === 'whatsapp_native' && 'border-accent/60 ring-1 ring-accent/30'
             )}
           >
@@ -1351,7 +1351,7 @@ function WhatsAppSection({
                     <span className="truncate">{gw.name}</span>
                     {gw.tag && (
                       <span className={cn(
-                        'ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono flex-shrink-0',
+                        'ml-1.5 px-1.5 py-0.5 rounded text-[11px] font-mono flex-shrink-0',
                         active ? 'bg-accent/20 text-accent' : 'bg-surface text-tx3'
                       )}>
                         {gw.tag}
@@ -1930,9 +1930,9 @@ function TechnicianAreasCard() {
                   {rows.map(a => (
                     <span key={a.id} className={cn('inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-md border text-xs',
                       a.role === 'primary' ? 'border-accent/40 bg-accent/10 text-tx1' : 'border-brd bg-surface text-tx2')}>
-                      <span className="font-mono text-[10px] text-tx3">{a.node_type.toUpperCase()}</span>
+                      <span className="font-mono text-[11px] text-tx3">{a.node_type.toUpperCase()}</span>
                       {a.node_name}
-                      {a.role === 'backup' && <span className="text-[10px] text-tx3">({t('pg_alerts.areaBackup')})</span>}
+                      {a.role === 'backup' && <span className="text-[11px] text-tx3">({t('pg_alerts.areaBackup')})</span>}
                       {canEdit && (
                         <button type="button" onClick={() => remove(a)} aria-label={t('pg_alerts.areaRemoveTitle')}
                           className="p-1 rounded hover:bg-danger/10 text-tx3 hover:text-danger">
@@ -1985,7 +1985,7 @@ function TechnicianAreasCard() {
                 {visibleNodes.map(n => (
                   <label key={key(n)} className="flex items-center gap-2 px-3 py-2 text-sm text-tx1 cursor-pointer hover:bg-glass">
                     <input type="checkbox" checked={picked.has(key(n))} onChange={() => toggleNode(n)} />
-                    <span className="font-mono text-[10px] text-tx3 w-8">{n.type.toUpperCase()}</span>
+                    <span className="font-mono text-[11px] text-tx3 w-8">{n.type.toUpperCase()}</span>
                     <span className="truncate">{n.name}</span>
                   </label>
                 ))}

@@ -82,7 +82,7 @@ export function DeviceDetail() {
         )}
       />
 
-      <div className="glass-card p-3 md:p-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      <div className="surface-card p-3 md:p-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <span className="inline-flex items-center gap-2 font-medium">
           <span className={cn('w-2.5 h-2.5 rounded-full', STATUS_DOT[d.status])} />{t(`dev.st.${d.status}`)}
         </span>

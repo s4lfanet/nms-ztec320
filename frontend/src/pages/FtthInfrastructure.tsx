@@ -309,7 +309,7 @@ export function FtthInfrastructure() {
           {(ponList?.items || []).filter(p => matchQ(p.pon_name, p.olt_name, p.description)).map(p => {
             const onlinePct = p.total_onu > 0 ? Math.round((p.online_onu / p.total_onu) * 100) : 0;
             return (
-            <div key={p.id} className="glass-card p-3 hover:bg-glass/50 transition-colors">
+            <div key={p.id} className="surface-card p-3 hover:bg-glass/50 transition-colors">
               <div className="flex items-center gap-3">
                 <Cable size={18} className="text-accent flex-shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -331,7 +331,7 @@ export function FtthInfrastructure() {
               </div>
               {p.total_onu > 0 && (
                 <div className="mt-2">
-                  <div className="flex justify-between text-[10px] text-tx3 mb-1">
+                  <div className="flex justify-between text-[11px] text-tx3 mb-1">
                     <span>Online: {p.online_onu} / Offline: {p.offline_onu}</span>
                     <span className={cn('font-bold', onlinePct > 80 ? 'text-success' : onlinePct > 50 ? 'text-warning' : 'text-danger')}>{onlinePct}%</span>
                   </div>
@@ -356,7 +356,7 @@ export function FtthInfrastructure() {
           {(otbList?.items || []).filter(o => matchQ(o.name, o.olt_name, o.pon_port, o.location)).map(o => {
             const util = o.total_cores > 0 ? Math.round((o.used_cores / o.total_cores) * 100) : 0;
             return (
-            <div key={o.id} className="glass-card p-3 hover:bg-glass/50 transition-colors">
+            <div key={o.id} className="surface-card p-3 hover:bg-glass/50 transition-colors">
               <div className="flex items-center gap-3">
                 <Server size={18} className="text-accent flex-shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -379,7 +379,7 @@ export function FtthInfrastructure() {
                 </div>
               </div>
               <div className="mt-2">
-                <div className="flex justify-between text-[10px] text-tx3 mb-1"><span>{t('pg_ftth.coresUsed', { used: o.used_cores, total: o.total_cores })}</span><span className={cn('font-bold', util > 80 ? 'text-danger' : util > 60 ? 'text-warning' : 'text-success')}>{util}%</span></div>
+                <div className="flex justify-between text-[11px] text-tx3 mb-1"><span>{t('pg_ftth.coresUsed', { used: o.used_cores, total: o.total_cores })}</span><span className={cn('font-bold', util > 80 ? 'text-danger' : util > 60 ? 'text-warning' : 'text-success')}>{util}%</span></div>
                 <div className="h-1.5 rounded-full bg-glass overflow-hidden"><div className={cn('h-full rounded-full transition-all', util > 80 ? 'bg-danger' : util > 60 ? 'bg-warning' : 'bg-success')} style={{ width: `${util}%` }} /></div>
               </div>
             </div>
@@ -397,7 +397,7 @@ export function FtthInfrastructure() {
               action={canEdit && <Button variant="primary" icon={<Plus size={16} />} onClick={() => openAdd('jc')}>{t('pg_ftth.addFirstJc')}</Button>} />
           )}
           {(jcList?.items || []).filter(j => matchQ(j.name, j.parent_name, j.location)).map(j => (
-            <div key={j.id} className="glass-card p-3 hover:bg-glass/50 transition-colors">
+            <div key={j.id} className="surface-card p-3 hover:bg-glass/50 transition-colors">
               <div className="flex items-center gap-3">
                 <GitMerge size={18} className="text-purple-400 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -433,7 +433,7 @@ export function FtthInfrastructure() {
           {(odcList?.items || []).filter(o => matchQ(o.name, o.otb_name, o.jc_name, o.location)).map(o => {
             const util = o.total_cores > 0 ? Math.round((o.used_cores / o.total_cores) * 100) : 0;
             return (
-            <div key={o.id} className="glass-card p-3 hover:bg-glass/50 transition-colors">
+            <div key={o.id} className="surface-card p-3 hover:bg-glass/50 transition-colors">
               <div className="flex items-center gap-3">
                 <Box size={18} className="text-warning flex-shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -456,7 +456,7 @@ export function FtthInfrastructure() {
                 </div>
               </div>
               <div className="mt-2">
-                <div className="flex justify-between text-[10px] text-tx3 mb-1"><span>{t('pg_ftth.coresUsed', { used: o.used_cores, total: o.total_cores })}</span><span className={cn('font-bold', util > 80 ? 'text-danger' : util > 60 ? 'text-warning' : 'text-success')}>{util}%</span></div>
+                <div className="flex justify-between text-[11px] text-tx3 mb-1"><span>{t('pg_ftth.coresUsed', { used: o.used_cores, total: o.total_cores })}</span><span className={cn('font-bold', util > 80 ? 'text-danger' : util > 60 ? 'text-warning' : 'text-success')}>{util}%</span></div>
                 <div className="h-1.5 rounded-full bg-glass overflow-hidden"><div className={cn('h-full rounded-full transition-all', util > 80 ? 'bg-danger' : util > 60 ? 'bg-warning' : 'bg-success')} style={{ width: `${util}%` }} /></div>
               </div>
             </div>
@@ -475,7 +475,7 @@ export function FtthInfrastructure() {
           {(odpList?.items || []).filter(o => matchQ(o.name, o.odc_name, o.jc_name, o.parent_odp_name, o.location)).map(o => {
             const util = o.total_ports > 0 ? Math.round((o.used_ports / o.total_ports) * 100) : 0;
             return (
-            <div key={o.id} className="glass-card p-3 hover:bg-glass/50 transition-colors">
+            <div key={o.id} className="surface-card p-3 hover:bg-glass/50 transition-colors">
               <div className="flex items-center gap-3">
                 <Split size={18} className="text-success flex-shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -499,7 +499,7 @@ export function FtthInfrastructure() {
                 </div>
               </div>
               <div className="mt-2">
-                <div className="flex justify-between text-[10px] text-tx3 mb-1"><span>{t('pg_ftth.portsUsedOf', { used: o.used_ports, total: o.total_ports })}</span><span className={cn('font-bold', util > 80 ? 'text-danger' : util > 60 ? 'text-warning' : 'text-success')}>{util}%</span></div>
+                <div className="flex justify-between text-[11px] text-tx3 mb-1"><span>{t('pg_ftth.portsUsedOf', { used: o.used_ports, total: o.total_ports })}</span><span className={cn('font-bold', util > 80 ? 'text-danger' : util > 60 ? 'text-warning' : 'text-success')}>{util}%</span></div>
                 <div className="h-1.5 rounded-full bg-glass overflow-hidden"><div className={cn('h-full rounded-full transition-all', util > 80 ? 'bg-danger' : util > 60 ? 'bg-warning' : 'bg-success')} style={{ width: `${util}%` }} /></div>
               </div>
             </div>
@@ -673,13 +673,13 @@ function OverviewTab({ stats, onTab }: { stats: FTTHStats | undefined; onTab: (t
           { key: 'odp', value: infra.total_odp, label: 'ODP', icon: <Split size={20} className="text-success" /> },
         ] as const).map(c => (
           <button key={c.key} type="button" onClick={() => onTab(c.key)}
-            className="glass-card p-3 md:p-4 flex items-center gap-3 text-left hover:border-accent/40 transition-colors">
+            className="surface-card p-3 md:p-4 flex items-center gap-3 text-left hover:border-accent/40 transition-colors">
             <span className="flex-shrink-0">{c.icon}</span>
             <span><span className="block text-lg font-bold text-tx1">{c.value}</span><span className="block text-xs text-tx3">{c.label}</span></span>
           </button>
         ))}
         <button type="button" onClick={() => onTab('odp')}
-          className="glass-card p-3 md:p-4 flex items-center gap-3 text-left hover:border-accent/40 transition-colors">
+          className="surface-card p-3 md:p-4 flex items-center gap-3 text-left hover:border-accent/40 transition-colors">
           <Network size={20} className="text-accent flex-shrink-0" />
           <span><span className="block text-lg font-bold text-tx1">{infra.used_odp_ports}<span className="text-tx3 text-sm font-normal">/{infra.total_odp_ports}</span></span>
             <span className="block text-xs text-tx3">{t('pg_ftth.odpPortsUsed')}</span></span>
@@ -688,7 +688,7 @@ function OverviewTab({ stats, onTab }: { stats: FTTHStats | undefined; onTab: (t
 
       {/* ODP Port Utilization Bar */}
       {infra.total_odp_ports > 0 && (
-        <div className="glass-card p-3 md:p-4">
+        <div className="surface-card p-3 md:p-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-tx2">{t('pg_ftth.odpPortUtilization')}</span>
             <span className={cn('text-xs font-bold', portUtil > 80 ? 'text-danger' : portUtil > 60 ? 'text-warning' : 'text-success')}>{portUtil}%</span>
@@ -696,7 +696,7 @@ function OverviewTab({ stats, onTab }: { stats: FTTHStats | undefined; onTab: (t
           <div className="h-2 rounded-full bg-glass overflow-hidden">
             <div className={cn('h-full rounded-full transition-all', portUtil > 80 ? 'bg-danger' : portUtil > 60 ? 'bg-warning' : 'bg-success')} style={{ width: `${portUtil}%` }} />
           </div>
-          <div className="flex justify-between mt-1 text-[10px] text-tx3">
+          <div className="flex justify-between mt-1 text-[11px] text-tx3">
             <span>{t('pg_ftth.portsUsed', { n: infra.used_odp_ports })}</span>
             <span>{t('pg_ftth.portsFree', { n: infra.available_odp_ports })}</span>
           </div>
@@ -714,7 +714,7 @@ function OverviewTab({ stats, onTab }: { stats: FTTHStats | undefined; onTab: (t
             {stats.per_olt.map(olt => {
               const oltUtil = olt.total > 0 ? Math.round((olt.online / olt.total) * 100) : 0;
               return (
-                <div key={olt.olt_id} className="glass-card p-3 md:p-4 cursor-pointer hover:bg-glass/50 transition-colors" onClick={() => onDrillDown()}>
+                <div key={olt.olt_id} className="surface-card p-3 md:p-4 cursor-pointer hover:bg-glass/50 transition-colors" onClick={() => onDrillDown()}>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={cn('w-2 h-2 rounded-full flex-shrink-0', olt.is_online ? 'bg-success' : 'bg-danger')} />
@@ -744,7 +744,7 @@ function OverviewTab({ stats, onTab }: { stats: FTTHStats | undefined; onTab: (t
       {stats.per_pon.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold mb-2 flex items-center gap-2"><Cable size={16} /> {t('pg_ftth.perPonPort')}</h3>
-          <div className="glass-card overflow-hidden">
+          <div className="surface-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="border-b border-brd">
@@ -803,7 +803,7 @@ function OtbNode({ otb, expanded, toggleExpand, canEdit, onAddOdc, onEditOtb, on
   const isOpen = expanded[key] ?? false;
   const cb: TreeCallbacks = { expanded, toggleExpand, canEdit, onAddOdc, onEditOdc, onDeleteOdc, onAddOdp, onEditOdp, onDeleteOdp, onAddJc, onEditJc, onDeleteJc, onShowImpact };
   return (
-    <div className="glass-card overflow-hidden">
+    <div className="surface-card overflow-hidden">
       <div className="flex items-center gap-2 p-3 hover:bg-glass/50 transition-colors">
         <button onClick={() => toggleExpand(key)} className="p-1 rounded hover:bg-glass">
           {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -1077,7 +1077,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
       <div className="modal-overlay" />
-      <div className="relative glass-card w-full max-w-3xl max-h-[90vh] md:max-h-[85vh] flex flex-col rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in">
+      <div className="relative surface-card w-full max-w-3xl max-h-[90vh] md:max-h-[85vh] flex flex-col rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in">
         <div className="px-4 md:px-5 py-3 md:py-4 border-b border-brd flex items-center justify-between sticky top-0 bg-surface z-10 rounded-t-2xl md:rounded-t-2xl">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold flex items-center gap-2 truncate"><Split size={16} /> {odp.name} — Port Management</h2>
@@ -1122,11 +1122,11 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
                   >
                     {p.feed_source === 'jc' && <GitMerge size={10} className="absolute top-0.5 left-0.5 text-purple-400" />}
                     <button onClick={() => openEditPort(p)} className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 p-1">
-                      <span className="text-[10px] font-mono text-tx3 leading-none">#{p.port_number}</span>
+                      <span className="text-[11px] font-mono text-tx3 leading-none">#{p.port_number}</span>
                       <span className={cn('text-[11px] font-semibold leading-tight text-center line-clamp-2 px-0.5', p.customer_name ? 'text-tx1' : 'text-tx3 italic font-normal')}>
                         {p.customer_name || t('pg_ftth.available')}
                       </span>
-                      {p.onu_id && <span className="text-[9px] text-success leading-none truncate w-full text-center px-0.5">{p.onu_name}</span>}
+                      {p.onu_id && <span className="text-[11px] text-success leading-none truncate w-full text-center px-0.5">{p.onu_name}</span>}
                     </button>
                     <button
                       onClick={() => p.onu_id ? unlink(p) : setShowLink(p.id)}
@@ -1154,7 +1154,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
                 <tr key={p.id} className="border-b border-brd/50 hover:bg-glass/30">
                   <td className="px-2 py-2.5 font-medium">
                     Port {p.port_number}
-                    {p.feed_source === 'jc' && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] text-purple-400" title={`via JC ${p.jc_name}`}><GitMerge size={10} /> JC</span>}
+                    {p.feed_source === 'jc' && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] text-purple-400" title={`via JC ${p.jc_name}`}><GitMerge size={10} /> JC</span>}
                   </td>
                   <td className="px-2 py-2.5"><span className={cn('px-2 py-0.5 rounded text-xs font-medium', p.status === 'used' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{p.status}</span></td>
                   <td className="px-2 py-2.5">
@@ -1184,9 +1184,9 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-sm flex items-center gap-1.5">
                     Port {p.port_number}
-                    {p.feed_source === 'jc' && <span className="inline-flex items-center gap-0.5 text-[10px] text-purple-400"><GitMerge size={10} /> JC</span>}
+                    {p.feed_source === 'jc' && <span className="inline-flex items-center gap-0.5 text-[11px] text-purple-400"><GitMerge size={10} /> JC</span>}
                   </span>
-                  <span className={cn('px-2 py-0.5 rounded text-[10px] font-medium', p.status === 'used' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{p.status}</span>
+                  <span className={cn('px-2 py-0.5 rounded text-[11px] font-medium', p.status === 'used' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{p.status}</span>
                 </div>
                 {p.customer_name && (
                   <div className="text-xs">
@@ -1216,7 +1216,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
           {editingPort && (
             <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
               <div className="modal-overlay" onClick={() => setEditingPort(null)} />
-              <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
+              <div className="relative surface-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
                 <h3 className="text-sm font-semibold">Edit Port {editingPort.port_number}</h3>
                 <FormField label={t('pg_ftth.customerName')}><input className="input-field" defaultValue={editingPort.customer_name} onChange={e => editingPort.customer_name = e.target.value} /></FormField>
                 <FormField label={t('pg_ftth.customerPhone')}><input className="input-field" defaultValue={editingPort.customer_phone} onChange={e => editingPort.customer_phone = e.target.value} /></FormField>
@@ -1274,7 +1274,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
           {showLink !== null && (
             <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
               <div className="modal-overlay" onClick={() => setShowLink(null)} />
-              <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
+              <div className="relative surface-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
                 <h3 className="text-sm font-semibold">{t('pg_ftth.linkOnuToPort')}</h3>
                 {availableOnus.length === 0 ? (
                   <p className="text-tx3 text-sm">{t('pg_ftth.noAvailableOnusAll')}</p>
@@ -1333,7 +1333,7 @@ function OtbPortDiagram({ otb, ports, canEdit, onClose, onUpdated }: {
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
       <div className="modal-overlay" onClick={onClose} />
-      <div className="relative glass-card w-full max-w-4xl max-h-[90vh] md:max-h-[85vh] flex flex-col rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in">
+      <div className="relative surface-card w-full max-w-4xl max-h-[90vh] md:max-h-[85vh] flex flex-col rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in">
         <div className="px-4 md:px-5 py-3 md:py-4 border-b border-brd flex items-center justify-between sticky top-0 bg-surface z-10 rounded-t-2xl md:rounded-t-2xl">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold flex items-center gap-2 truncate"><Cable size={16} /> {otb.name} — Port Diagram</h2>
@@ -1373,12 +1373,12 @@ function OtbPortDiagram({ otb, ports, canEdit, onClose, onUpdated }: {
                       <span className="w-1.5 h-1.5 rounded-full border border-black/10" style={{ backgroundColor: cc.tubeColorHex }} />
                       <span className="w-1.5 h-1.5 rounded-full border border-black/10" style={{ backgroundColor: cc.coreColorHex }} />
                     </span>
-                    <span className="text-[10px] font-mono text-tx3 leading-none">#{p.port_number}</span>
+                    <span className="text-[11px] font-mono text-tx3 leading-none">#{p.port_number}</span>
                     <span className={cn('text-[11px] font-semibold leading-tight text-center line-clamp-2 px-0.5', p.label ? 'text-tx1' : 'text-tx3 italic font-normal')}>
                       {p.label || (canEdit ? 'Unnamed' : '—')}
                     </span>
                     {p.status === 'used' && (
-                      <span className="text-[9px] text-success leading-none truncate w-full text-center px-0.5">{p.odc_name}</span>
+                      <span className="text-[11px] text-success leading-none truncate w-full text-center px-0.5">{p.odc_name}</span>
                     )}
                   </button>
                   );
@@ -1392,7 +1392,7 @@ function OtbPortDiagram({ otb, ports, canEdit, onClose, onUpdated }: {
         {editingPort && (
           <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4">
             <div className="modal-overlay" onClick={() => setEditingPort(null)} />
-            <div className="relative glass-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
+            <div className="relative surface-card w-full max-w-md p-4 md:p-5 space-y-3 rounded-t-xl md:rounded-xl animate-slide-up md:animate-fade-in" onClick={e => e.stopPropagation()}>
               <h3 className="text-sm font-semibold">Name Core #{editingPort.port_number}</h3>
               <p className="text-xs"><CoreColorTag coreNumber={editingPort.port_number} fibersPerTube={otb.fibers_per_tube} /></p>
               {editingPort.status === 'used' && (
@@ -1499,7 +1499,7 @@ function CoreStatusPanel({ ownerType, ownerId, totalCores }: { ownerType: 'otb' 
               key={n} type="button"
               onClick={() => open(n)}
               aria-pressed={selected === n}
-              className={cn('w-7 h-7 rounded text-[10px] font-medium border flex items-center justify-center transition-colors cursor-pointer hover:opacity-80', CORE_STATUS_STYLE[status], selected === n && 'ring-2 ring-accent')}
+              className={cn('w-7 h-7 rounded text-[11px] font-medium border flex items-center justify-center transition-colors cursor-pointer hover:opacity-80', CORE_STATUS_STYLE[status], selected === n && 'ring-2 ring-accent')}
               title={`Core ${n}: ${t(`ftthf.core.${status}`)}${core?.assigned_to_type ? ` — ${core.assigned_to_type} #${core.assigned_to_id}` : ''}`}
             >
               {n}
@@ -1507,7 +1507,7 @@ function CoreStatusPanel({ ownerType, ownerId, totalCores }: { ownerType: 'otb' 
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[10px] text-tx3">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-tx3">
         {(['available', 'used', 'reserved', 'damaged'] as const).map(st => (
           <span key={st} className="inline-flex items-center gap-1"><span className={cn('w-2.5 h-2.5 rounded-sm border', CORE_STATUS_STYLE[st])} />{t(`ftthf.core.${st}`)}</span>
         ))}
@@ -2177,7 +2177,7 @@ function JcModal({ item, parent, parentKind, otbList, odcList, jcList, ponList, 
           )}
           <div className="space-y-1.5 p-2 rounded-lg bg-glass/50">
             <div>
-              <span className="text-[10px] text-tx3 font-medium block mb-1">Core In — dari {form.parent_type ? `${form.parent_type.toUpperCase()}${parentNode ? ` (${parentNode.name})` : ''}` : 'parent'}</span>
+              <span className="text-[11px] text-tx3 font-medium block mb-1">Core In — dari {form.parent_type ? `${form.parent_type.toUpperCase()}${parentNode ? ` (${parentNode.name})` : ''}` : 'parent'}</span>
               <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 items-center">
                 <input className="input-field !text-xs" type="number" min={1} placeholder="Tube" title={t('pg_ftth.tubeNumberFreeForm')} value={spliceForm.tubeIn} onChange={e => setSpliceForm({ ...spliceForm, tubeIn: parseInt(e.target.value) || 1 })} />
                 <input className="input-field !text-xs" type="number" min={1} placeholder={t('pg_ftth.coreInTube')} value={spliceForm.posIn} onChange={e => setSpliceForm({ ...spliceForm, posIn: parseInt(e.target.value) || 1 })} />
@@ -2186,7 +2186,7 @@ function JcModal({ item, parent, parentKind, otbList, odcList, jcList, ponList, 
               <input className="input-field !text-xs mt-1.5" placeholder={t('pg_ftth.manualTubeNameColour')} value={spliceForm.tubeInLabel} onChange={e => setSpliceForm({ ...spliceForm, tubeInLabel: e.target.value })} />
             </div>
             <div>
-              <span className="text-[10px] text-tx3 font-medium block mb-1">{t('pg_ftth.coreOutDownstreamThis')}</span>
+              <span className="text-[11px] text-tx3 font-medium block mb-1">{t('pg_ftth.coreOutDownstreamThis')}</span>
               <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 items-center">
                 <input className="input-field !text-xs" type="number" min={1} placeholder="Tube" title={t('pg_ftth.tubeNumberFreeForm')} value={spliceForm.tubeOut} onChange={e => setSpliceForm({ ...spliceForm, tubeOut: parseInt(e.target.value) || 1 })} />
                 <input className="input-field !text-xs" type="number" min={1} placeholder={t('pg_ftth.coreInTube')} value={spliceForm.posOut} onChange={e => setSpliceForm({ ...spliceForm, posOut: parseInt(e.target.value) || 1 })} />
@@ -2223,9 +2223,9 @@ function ImpactModal({ target, onClose }: { target: { type: 'otb' | 'jc' | 'odc'
         <>
           <p className="text-xs text-tx3">{t('pg_ftth.ifThisPointBreaks')}</p>
           <div className="grid grid-cols-3 gap-2 text-center mt-3">
-            <div className="p-2.5 rounded-lg bg-glass"><div className="text-lg font-bold">{data.total}</div><div className="text-[10px] text-tx3">Total</div></div>
-            <div className="p-2.5 rounded-lg bg-success/10"><div className="text-lg font-bold text-success">{data.online}</div><div className="text-[10px] text-tx3">Online</div></div>
-            <div className="p-2.5 rounded-lg bg-danger/10"><div className="text-lg font-bold text-danger">{data.offline}</div><div className="text-[10px] text-tx3">Offline</div></div>
+            <div className="p-2.5 rounded-lg bg-glass"><div className="text-lg font-bold">{data.total}</div><div className="text-[11px] text-tx3">Total</div></div>
+            <div className="p-2.5 rounded-lg bg-success/10"><div className="text-lg font-bold text-success">{data.online}</div><div className="text-[11px] text-tx3">Online</div></div>
+            <div className="p-2.5 rounded-lg bg-danger/10"><div className="text-lg font-bold text-danger">{data.offline}</div><div className="text-[11px] text-tx3">Offline</div></div>
           </div>
           {data.total === 0 ? (
             <p className="text-xs text-tx3 text-center py-4">{t('pg_ftth.noDownstreamCustomersFrom')}</p>

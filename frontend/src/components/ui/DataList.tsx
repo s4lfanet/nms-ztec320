@@ -43,7 +43,7 @@ export function DataList<T>({ rows, columns, rowKey, onRowClick, renderCard, row
       {/* HP: kartu */}
       <ul className="md:hidden flex flex-col gap-2">
         {rows.map(r => (
-          <li key={rowKey(r)} className={cn('glass-card rounded-xl', rowClassName?.(r))}>
+          <li key={rowKey(r)} className={cn('surface-card rounded-xl', rowClassName?.(r))}>
             <div
               role={onRowClick ? 'button' : undefined}
               tabIndex={onRowClick ? 0 : undefined}

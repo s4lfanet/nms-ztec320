@@ -113,7 +113,7 @@ export function AppShell() {
                     // "Semua ONU" dan "Gangguan" berbagi path; bedakan dari ?filter=problem
                     const active = isProblems ? onProblems : (item.path === '/dashboard/onus' ? isActive && !onProblems : isActive);
                     return cn(
-                      'bnav-item flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-[10px] font-medium transition-colors relative z-[1]',
+                      'bnav-item flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-[11px] font-medium transition-colors relative z-[1]',
                       active ? 'bnav-active text-accent' : 'text-tx3',
                     );
                   }}
@@ -128,7 +128,7 @@ export function AppShell() {
                         )}>
                           <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
                           {badge > 0 && (
-                            <div className={cn('absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center', badgeCls)}>
+                            <div className={cn('absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[11px] font-bold flex items-center justify-center', badgeCls)}>
                               {badge > 99 ? '99+' : badge}
                             </div>
                           )}
@@ -145,7 +145,7 @@ export function AppShell() {
               onClick={() => setMobileOpen(true)}
               aria-expanded={mobileOpen}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-[10px] font-medium transition-all',
+                'flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-[11px] font-medium transition-all',
                 mobileOpen ? 'text-accent' : 'text-tx3',
               )}
             >

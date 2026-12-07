@@ -402,7 +402,7 @@ export function AddOnu() {
                   <input type="number" value={slot} onChange={e => setSlot(Number(e.target.value))} className="input-field" placeholder="Auto" />
                 </>
               )}
-              {slots.length === 0 && oltId && <p className="text-[10px] text-tx3 mt-1">{t('pg_addonu.syncOltToLoad')}</p>}
+              {slots.length === 0 && oltId && <p className="text-[11px] text-tx3 mt-1">{t('pg_addonu.syncOltToLoad')}</p>}
             </div>
             <div>
               {slots.length > 0 ? (() => {
@@ -430,7 +430,7 @@ export function AddOnu() {
                 ]}
               />
               {technicians.length === 0 && (
-                <p className="text-[10px] text-tx3 mt-1">{t('pg_addonu.noUsersWithThe')}</p>
+                <p className="text-[11px] text-tx3 mt-1">{t('pg_addonu.noUsersWithThe')}</p>
               )}
             </div>
         </Card>
@@ -510,7 +510,7 @@ export function AddOnu() {
                   <input type="text" value={wanIpProfile} onChange={e => setWanIpProfile(e.target.value)}
                     className="input-field" placeholder={wanMode === 'pppoe' ? 'pppoe' : 'genieacs'} />
                 )}
-                <p className="text-[10px] text-tx3 mt-1">
+                <p className="text-[11px] text-tx3 mt-1">
                   {wanMode === 'pppoe' ? 'PPPoE profile name — ONU handles auth via this profile' : 'DHCP profile name (e.g. genieacs)'}
                 </p>
               </div>
@@ -548,7 +548,7 @@ export function AddOnu() {
                   <option value="">{t('pg_addonu.selectProfile')}</option>
                   {tr069Profiles.map(p => <option key={p.id} value={p.id}>{p.name} — {p.acs_url}</option>)}
                 </select>
-                <p className="text-[10px] text-tx3 mt-1">{t('pg_addonu.pickASavedTr069')}</p>
+                <p className="text-[11px] text-tx3 mt-1">{t('pg_addonu.pickASavedTr069')}</p>
               </div>
               <div className="md:col-span-2"><label className="label-sm mb-1">ACS URL *</label>
                 <input type="text" value={acsUrl} onChange={e => setAcsUrl(e.target.value)} className="input-field"
@@ -581,7 +581,7 @@ export function AddOnu() {
                       <option value={tr069Vlan}>{tr069Vlan} (custom)</option>
                     )}
                   </select>
-                  <p className="text-[10px] text-tx3 mt-1">{t('pg_addonu.selectAVlanFrom')}</p>
+                  <p className="text-[11px] text-tx3 mt-1">{t('pg_addonu.selectAVlanFrom')}</p>
                   <input type="number" value={tr069Vlan} onChange={e => setTr069Vlan(Number(e.target.value))}
                     min={1} max={4094} className="input-field mt-1" placeholder={t('pg_addonu.customVlanId')} />
                 </div>
@@ -613,7 +613,7 @@ export function AddOnu() {
               ...(tr069Enabled ? [['TR069 ACS', acsUrl], ['TR069 Mode', tr069TagMode === 'tag' ? `VLAN ${tr069Vlan}` : 'untag']] : []),
             ].map(([label, val]) => (
               <div key={label as string} className="p-2 rounded-lg bg-glass">
-                <div className="text-[10px] text-tx3 font-semibold">{label}</div>
+                <div className="text-[11px] text-tx3 font-semibold">{label}</div>
                 <div className="text-sm font-medium truncate">{val as string || '-'}</div>
               </div>
             ))}

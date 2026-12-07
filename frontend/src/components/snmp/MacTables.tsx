@@ -90,7 +90,7 @@ export function DeviceTables({ deviceId, canEdit }: { deviceId: number; canEdit:
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
 
-  if (isLoading || !data) return <div className="glass-card h-48 skeleton-shimmer" />;
+  if (isLoading || !data) return <div className="surface-card h-48 skeleton-shimmer" />;
   const activeCount = (l: SnmpMacRow[]) => l.filter(r => r.active).length;
 
   return (

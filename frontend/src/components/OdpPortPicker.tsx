@@ -142,7 +142,7 @@ export function OdpPortPicker({ tree, value, onChange, origin, compact, defaultO
                         )}
                       >
                         <span>{p.number}</span>
-                        {!usable && p.who && <span className="text-[9px] font-normal truncate max-w-full">{p.who}</span>}
+                        {!usable && p.who && <span className="text-[11px] font-normal truncate max-w-full">{p.who}</span>}
                       </button>
                     );
                   })}

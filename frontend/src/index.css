@@ -114,13 +114,13 @@ h1, h2, h3, h4, h5, h6,
 /* ─── Signature: Fiber Beam (retired with the Indigo Slate redesign) ─── */
 /* Kept as a harmless no-op so existing className="fiber-beam" usages don't
    need touching — the crisper flat-card direction dropped the animated
-   gradient in favor of a plain shadow (see .glass-card below). */
+   gradient in favor of a plain shadow (see .surface-card below). */
 .fiber-beam {
   position: relative;
 }
 
 /* ─── Card (Instrument Panel Surface) ─── */
-.glass-card {
+.surface-card {
   --card-tint: 14, 165, 233;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -129,14 +129,14 @@ h1, h2, h3, h4, h5, h6,
   position: relative;
   transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
-button.glass-card:hover,
-a.glass-card:hover,
-[role="button"].glass-card:hover {
+button.surface-card:hover,
+a.surface-card:hover,
+[role="button"].surface-card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-hover);
 }
 @media (prefers-reduced-motion: reduce) {
-  .glass-card { transition: none; }
+  .surface-card { transition: none; }
 }
 
 /* Subtle accent highlight */
@@ -366,7 +366,7 @@ html:not(.light) .map-tiles-dark {
 /* Small phones (≤375px) */
 @media (max-width: 375px) {
   html { font-size: 14px; }
-  .glass-card { border-radius: 10px; padding: 10px; }
+  .surface-card { border-radius: 10px; padding: 10px; }
   main { padding: 8px !important; }
 }
 
@@ -385,7 +385,7 @@ html:not(.light) .map-tiles-dark {
   }
 
   /* Cards */
-  .glass-card {
+  .surface-card {
     border-radius: 12px;
   }
 
@@ -461,7 +461,7 @@ html:not(.light) .map-tiles-dark {
   button { -webkit-tap-highlight-color: transparent; }
 
   /* Glass card width constraint */
-  .glass-card[class*="max-w"] {
+  .surface-card[class*="max-w"] {
     max-width: calc(100vw - 1.5rem) !important;
   }
 
@@ -475,7 +475,7 @@ html:not(.light) .map-tiles-dark {
 @media (min-width: 641px) and (max-width: 1023px) {
   html { font-size: 15px; }
   .input-field { height: 40px; }
-  .glass-card { border-radius: 12px; }
+  .surface-card { border-radius: 12px; }
   button:not(.touch-sm) {
     min-height: 40px;
     min-width: 40px;
@@ -685,7 +685,7 @@ html.light .glow-accent {
 }
 /* Light theme: drop the heavy dark-mode card shadow — hairline borders
    carry the separation on white surfaces. */
-html.light .glass-card {
+html.light .surface-card {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 /* Ambient top highlight + auth dot-grid were tuned for a dark canvas —

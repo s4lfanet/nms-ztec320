@@ -124,7 +124,7 @@ export function Terminal() {
           status === 'connecting' ? 'bg-warning/20 text-warning' :
           'bg-glass text-tx3'}`}>{status}</span>
       </div>
-      <div className="text-[10px] text-tx3 mb-2">
+      <div className="text-[11px] text-tx3 mb-2">
         {t('pg_terminal.limits')}
       </div>
       <div className="relative">

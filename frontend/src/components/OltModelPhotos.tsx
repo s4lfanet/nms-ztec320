@@ -110,7 +110,7 @@ export function OltModelPhotos({ canManage, bare = false }: { canManage: boolean
             <div className="space-y-2">
               <div className="text-warning font-medium">{t('olts.engineOff')}</div>
               <div className="text-tx3">{installing ? t(`olts.engineStep_${inst?.step === 'model' ? 'model' : 'pip'}`) : (bg.error || t('olts.engineOffHint'))}</div>
-              {inst?.state === 'failed' && inst.log && <pre className="text-[10px] text-danger whitespace-pre-wrap break-all max-h-24 overflow-auto">{inst.log}</pre>}
+              {inst?.state === 'failed' && inst.log && <pre className="text-[11px] text-danger whitespace-pre-wrap break-all max-h-24 overflow-auto">{inst.log}</pre>}
               {user?.is_super_admin
                 ? <Button variant="primary" onClick={startInstall} loading={installing} disabled={installing}>{t('olts.engineInstall')}</Button>
                 : <div className="text-tx3">{t('olts.engineAdminOnly')}</div>}

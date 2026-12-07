@@ -190,7 +190,7 @@ const INITIAL_STATE: WizardState = {
 function InfoBox({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-glass border border-brd p-2.5">
-      <div className="text-[10px] text-tx3 font-semibold mb-0.5">{label}</div>
+      <div className="text-[11px] text-tx3 font-semibold mb-0.5">{label}</div>
       <div className="text-xs md:text-sm font-medium truncate">{value}</div>
     </div>
   );
@@ -208,7 +208,7 @@ function ConfigRow({ label, value }: { label: string; value: string }) {
 function ServiceTypeBadge({ type }: { type: string }) {
   const st = SERVICE_TYPES.find(s => s.value === type) || SERVICE_TYPES[0];
   return (
-    <span className={cn('inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded font-medium', `bg-current/10 ${st.color}`)}>
+    <span className={cn('inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded font-medium', `bg-current/10 ${st.color}`)}>
       {st.icon} {st.label}
     </span>
   );
@@ -787,12 +787,12 @@ export function OnuWizard({ mode }: { mode: WizardMode }) {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="font-mono text-xs md:text-sm font-medium truncate">{onu.sn}</div>
-                          <div className="text-[10px] md:text-xs text-tx3 truncate">
+                          <div className="text-[11px] md:text-xs text-tx3 truncate">
                             Port: {onu.pon_port} {onu.vendor ? `\u2022 ${onu.vendor}` : ''} {onu.model ? `\u2022 ${onu.model}` : ''}
                           </div>
                         </div>
                         {onu.matched_type && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/15 text-accent font-medium flex-shrink-0">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-accent/15 text-accent font-medium flex-shrink-0">
                             {onu.matched_type}
                           </span>
                         )}
@@ -867,7 +867,7 @@ export function OnuWizard({ mode }: { mode: WizardMode }) {
                 </select>
                 {state.ontStyle === 'nokia' && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-tx3 whitespace-nowrap">web port:</span>
+                    <span className="text-[11px] text-tx3 whitespace-nowrap">web port:</span>
                     <input type="text" value={state.securityWebPort} onChange={e => update('securityWebPort', e.target.value)}
                       className="input-field !h-8 !text-xs w-20" placeholder="212" />
                   </div>
@@ -1088,7 +1088,7 @@ export function OnuWizard({ mode }: { mode: WizardMode }) {
               vlanList={vlanList}
             />
             {state.ontStyle === 'nokia' && (
-              <p className="text-[10px] text-tx3">{t('wiz.nokiaLanHint')}</p>
+              <p className="text-[11px] text-tx3">{t('wiz.nokiaLanHint')}</p>
             )}
           </div>
 
@@ -1175,7 +1175,7 @@ export function OnuWizard({ mode }: { mode: WizardMode }) {
                 ]}
               />
               {technicians.length === 0 && (
-                <p className="text-[10px] text-tx3 mt-1">{t('wiz.noTechUsers')}</p>
+                <p className="text-[11px] text-tx3 mt-1">{t('wiz.noTechUsers')}</p>
               )}
             </div>
         </Card>

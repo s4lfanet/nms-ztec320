@@ -38,15 +38,15 @@ export function LossBudget({ budget }: { budget: FTTHLossBudget }) {
     <div className="mt-3 space-y-2.5">
       <dl className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-glass border border-brd p-2">
-          <dt className="text-[10px] text-tx3">{t('lossb.total')}</dt>
+          <dt className="text-[11px] text-tx3">{t('lossb.total')}</dt>
           <dd className="text-sm font-semibold text-tx1 tabular-nums">{fmt(budget.total_db, 'dB')}</dd>
         </div>
         <div className="rounded-lg bg-glass border border-brd p-2">
-          <dt className="text-[10px] text-tx3">{t('lossb.expected')}</dt>
+          <dt className="text-[11px] text-tx3">{t('lossb.expected')}</dt>
           <dd className="text-sm font-semibold text-tx1 tabular-nums">{fmt(budget.expected_rx_dbm, 'dBm')}</dd>
         </div>
         <div className="rounded-lg bg-glass border border-brd p-2">
-          <dt className="text-[10px] text-tx3">{t('lossb.measured')}</dt>
+          <dt className="text-[11px] text-tx3">{t('lossb.measured')}</dt>
           <dd className="text-sm font-semibold text-tx1 tabular-nums">{fmt(budget.measured_rx_dbm, 'dBm')}</dd>
         </div>
       </dl>
@@ -95,14 +95,14 @@ export function LossBudget({ budget }: { budget: FTTHLossBudget }) {
               <tr>
                 <td className="px-2.5 py-1.5 text-tx2">{t('lossb.oltTx')}</td>
                 <td className="px-2.5 py-1.5 text-right tabular-nums text-tx1 whitespace-nowrap align-top">
-                  {budget.olt_tx_dbm.toFixed(2)} dBm{budget.olt_tx_assumed && <span className="block sm:inline text-[10px] sm:text-xs text-tx3"><span className="hidden sm:inline"> · </span>{t('lossb.standard')}</span>}
+                  {budget.olt_tx_dbm.toFixed(2)} dBm{budget.olt_tx_assumed && <span className="block sm:inline text-[11px] sm:text-xs text-tx3"><span className="hidden sm:inline"> · </span>{t('lossb.standard')}</span>}
                 </td>
               </tr>
               {budget.items.map((i, idx) => (
                 <tr key={idx}>
                   <td className="px-2.5 py-1.5 text-tx2 break-words">{i.label}</td>
                   <td className="px-2.5 py-1.5 text-right tabular-nums text-tx1 whitespace-nowrap align-top">
-                    −{i.db.toFixed(2)} dB{i.assumed && <span className="block sm:inline text-[10px] sm:text-xs text-tx3"><span className="hidden sm:inline"> · </span>{t('lossb.standard')}</span>}
+                    −{i.db.toFixed(2)} dB{i.assumed && <span className="block sm:inline text-[11px] sm:text-xs text-tx3"><span className="hidden sm:inline"> · </span>{t('lossb.standard')}</span>}
                   </td>
                 </tr>
               ))}

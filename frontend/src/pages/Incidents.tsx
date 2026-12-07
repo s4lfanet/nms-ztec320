@@ -158,7 +158,7 @@ function IncidentReportView() {
             <ol className="space-y-1.5 text-sm">
               {data.top_nodes.map(n => (
                 <li key={`${n.node_type}:${n.node_id}`} className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-tx3 w-9">{n.node_type.toUpperCase()}</span>
+                  <span className="text-[11px] font-mono text-tx3 w-9">{n.node_type.toUpperCase()}</span>
                   <span className="flex-1 truncate">{n.node_name}</span>
                   <span className="font-semibold tabular-nums">{t('pg_incidents.rTimes', { n: n.count })}</span>
                 </li>

@@ -14,7 +14,7 @@ interface CardProps {
 export function Card({ title, icon, action, children, className, bodyClassName, onClick }: CardProps) {
   return (
     <div
-      className={cn('glass-card', className)}
+      className={cn('surface-card', className)}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}

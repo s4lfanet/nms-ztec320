@@ -6,7 +6,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function SkeletonCard({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="glass-card p-4 md:p-5 space-y-3">
+    <div className="surface-card p-4 md:p-5 space-y-3">
       <Skeleton className="h-5 w-32" />
       {Array.from({ length: lines }).map((_, i) => (
         <Skeleton key={i} className={cn('h-4', i === lines - 1 ? 'w-2/3' : 'w-full')} />
@@ -17,7 +17,7 @@ export function SkeletonCard({ lines = 3 }: { lines?: number }) {
 
 export function SkeletonTable({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
   return (
-    <div className="glass-card overflow-hidden">
+    <div className="surface-card overflow-hidden">
       <div className="section-header">
         <Skeleton className="h-5 w-40" />
       </div>

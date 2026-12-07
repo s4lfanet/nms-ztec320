@@ -67,7 +67,7 @@ export function PortMapEditor({ value, onChange, includeWifi = false, vlanList }
         </button>
       </div>
       {rows.length === 0 && (
-        <p className="text-[10px] text-tx3">{t('cmp_portmap.emptyNoExplicitPort')}</p>
+        <p className="text-[11px] text-tx3">{t('cmp_portmap.emptyNoExplicitPort')}</p>
       )}
       <div className="space-y-2">
         {rows.map((r, i) => (

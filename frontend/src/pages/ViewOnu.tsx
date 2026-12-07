@@ -397,7 +397,7 @@ export function ViewOnu() {
 
       {/* Ringkasan ONU (redesign Fase 2): nama, status, dan redaman langsung
           terlihat di layar pertama HP, aksi tepat di bawahnya. */}
-      <section className="glass-card rounded-xl p-4 md:p-5 flex flex-col gap-4">
+      <section className="surface-card rounded-xl p-4 md:p-5 flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -538,11 +538,11 @@ export function ViewOnu() {
           <div className="flex gap-2 md:gap-4 mt-4">
             <div className="flex-1 flex items-center gap-2 md:gap-3 p-2 md:p-3 rounded-lg bg-glass">
               <ArrowDown size={18} className="text-success flex-shrink-0" />
-              <div className="min-w-0"><div className="text-[10px] md:text-xs text-tx3 font-semibold">{t('viewOnu.download')}</div><div className="text-sm md:text-base font-bold text-success truncate">{trafficData?.traffic?.downstream_kbps || '0 Kbps'}</div></div>
+              <div className="min-w-0"><div className="text-[11px] md:text-xs text-tx3 font-semibold">{t('viewOnu.download')}</div><div className="text-sm md:text-base font-bold text-success truncate">{trafficData?.traffic?.downstream_kbps || '0 Kbps'}</div></div>
             </div>
             <div className="flex-1 flex items-center gap-2 md:gap-3 p-2 md:p-3 rounded-lg bg-glass">
               <ArrowUp size={18} className="text-accent flex-shrink-0" />
-              <div className="min-w-0"><div className="text-[10px] md:text-xs text-tx3 font-semibold">{t('viewOnu.upload')}</div><div className="text-sm md:text-base font-bold text-accent truncate">{trafficData?.traffic?.upstream_kbps || '0 Kbps'}</div></div>
+              <div className="min-w-0"><div className="text-[11px] md:text-xs text-tx3 font-semibold">{t('viewOnu.upload')}</div><div className="text-sm md:text-base font-bold text-accent truncate">{trafficData?.traffic?.upstream_kbps || '0 Kbps'}</div></div>
             </div>
           </div>
           {/* Traffic live chart */}
@@ -564,8 +564,8 @@ export function ViewOnu() {
                       <stop offset="95%" stopColor="var(--color-accent)" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <XAxis dataKey="t" tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} interval="preserveStartEnd" />
-                  <YAxis tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} unit=" K" />
+                  <XAxis dataKey="t" tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} interval="preserveStartEnd" />
+                  <YAxis tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} unit=" K" />
                   <Tooltip contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 11 }} labelStyle={{ color: 'var(--text-2)' }} formatter={(v, name) => [`${v ?? 0} Kbps`, name === 'dl' ? t('viewOnu.download') : t('viewOnu.upload')]} />
                   <Area type="monotone" dataKey="dl" stroke="var(--color-success)" fill="url(#dlGrad)" strokeWidth={1.5} dot={false} />
                   <Area type="monotone" dataKey="ul" stroke="var(--color-accent)" fill="url(#ulGrad)" strokeWidth={1.5} dot={false} />
@@ -699,7 +699,7 @@ export function ViewOnu() {
               <div className="flex items-center gap-2 mb-1.5 px-1">
                 <div className={cn('w-2 h-2 rounded-full', label.includes('5G') ? 'bg-info' : 'bg-accent')} />
                 <span className="text-[11px] font-semibold text-tx2">{label}</span>
-                <span className="text-[10px] text-tx3">({entries.length} SSID{entries.length > 1 ? 's' : ''})</span>
+                <span className="text-[11px] text-tx3">({entries.length} SSID{entries.length > 1 ? 's' : ''})</span>
               </div>
               <DataTable headers={['Port','Status','Mode','Access VLAN','Trunk VLANs','SSID','Auth','Password','Action']}>
                 {entries.map((w, i) => (
@@ -1196,10 +1196,10 @@ function WanEditModal({ data, onuId, oltId, serialNumber, onClose, onSuccess }: 
         </div>
 
         {/* Mode */}
-        <div><label className="label-sm mb-1">Mode {useVeip && <span className="text-[10px] text-info bg-info/10 px-1.5 py-0.5 rounded">VEIP (host 1)</span>}</label>
+        <div><label className="label-sm mb-1">Mode {useVeip && <span className="text-[11px] text-info bg-info/10 px-1.5 py-0.5 rounded">VEIP (host 1)</span>}</label>
           <div className="flex flex-col gap-2">
             {[{v:'PPPoE NAT',l:'PPPoE NAT',disabled:!!useVeip},{v:'Wan-IP',l:'Wan-IP'},{v:'Bridge / ONU Webpage',l:'Bridge / ONU Webpage'}].map(m => (
-              <label key={m.v} className={`flex items-center gap-2 text-sm ${m.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}><input type="radio" name="wanMode" checked={mode === m.v} onChange={() => setMode(m.v)} disabled={m.disabled} /> {m.l} {m.disabled && <span className="text-[10px] text-danger">{t('vo.notSupported')}</span>}</label>
+              <label key={m.v} className={`flex items-center gap-2 text-sm ${m.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}><input type="radio" name="wanMode" checked={mode === m.v} onChange={() => setMode(m.v)} disabled={m.disabled} /> {m.l} {m.disabled && <span className="text-[11px] text-danger">{t('vo.notSupported')}</span>}</label>
             ))}
           </div>
         </div>
@@ -1822,13 +1822,13 @@ function FtthPathCard({ onuId }: { onuId: number }) {
             {h.type === 'gap' ? (
               <div className="flex flex-col items-center gap-1 px-3 py-2 rounded-lg bg-danger/10 border border-danger/30 text-danger min-w-[110px]">
                 <AlertTriangle size={16} />
-                <span className="text-[10px] text-center leading-tight">{h.message}</span>
+                <span className="text-[11px] text-center leading-tight">{h.message}</span>
               </div>
             ) : (
               <div className={cn('flex flex-col items-center gap-1 px-3 py-2 rounded-lg min-w-[110px]', FTTH_HOP_COLOR[h.type])}>
                 {FTTH_HOP_ICON[h.type]}
                 <span className="text-xs font-medium text-center leading-tight truncate max-w-[110px]" title={h.name}>{h.name || '-'}</span>
-                <span className="text-[10px] text-tx3 text-center leading-tight">
+                <span className="text-[11px] text-tx3 text-center leading-tight">
                   {h.type === 'olt' && h.detail}
                   {h.type === 'otb' && `Core ${h.core}`}
                   {h.type === 'jc' && `${h.core_in ?? '?'} → ${h.core_out}`}
@@ -1897,7 +1897,7 @@ function DataTable({ headers, children }: { headers: string[]; children: React.R
   return (<div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-brd">{headers.map(h => <th key={h} className="px-3 py-2.5 text-left text-xs font-medium text-tx3">{h}</th>)}</tr></thead><tbody className="[&>tr]:border-b [&>tr]:border-brd/50 [&>tr:hover]:bg-glass/50 [&>tr]:transition-colors">{children}</tbody></table></div>);
 }
 function Skeleton() {
-  return (<div className="space-y-5 animate-pulse"><div className="h-5 w-48 bg-glass rounded-lg" /><div className="glass-card h-64" /><div className="flex gap-2">{[...Array(5)].map((_, i) => <div key={i} className="h-9 w-24 bg-glass rounded-xl" />)}</div><div className="glass-card h-48" /><div className="glass-card h-48" /></div>);
+  return (<div className="space-y-5 animate-pulse"><div className="h-5 w-48 bg-glass rounded-lg" /><div className="surface-card h-64" /><div className="flex gap-2">{[...Array(5)].map((_, i) => <div key={i} className="h-9 w-24 bg-glass rounded-xl" />)}</div><div className="surface-card h-48" /><div className="surface-card h-48" /></div>);
 }
 
 function LocationEditModal({ latitude, longitude, onSave, onClose, loading, mapLocked, onToggleLock }: {
@@ -1960,7 +1960,7 @@ function LocationEditModal({ latitude, longitude, onSave, onClose, loading, mapL
             {mapLocked ? <Lock size={12} /> : <Unlock size={12} />}
             {mapLocked ? t('vo.pinLockedLabel') : t('vo.pinOpenLabel')}
           </button>
-          <span className="text-[10px] text-tx3">
+          <span className="text-[11px] text-tx3">
             {mapLocked ? t('vo.pinLockedHint') : t('vo.pinOpenHint')}
           </span>
         </div>
@@ -2045,8 +2045,8 @@ function RxHistoryChart({ onuId }: { onuId: number }) {
                 <stop offset="95%" stopColor="var(--color-accent)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="t" tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} interval="preserveStartEnd" minTickGap={20} />
-            <YAxis tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} unit=" dBm" domain={['dataMin - 2', 'dataMax + 2']} />
+            <XAxis dataKey="t" tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} interval="preserveStartEnd" minTickGap={20} />
+            <YAxis tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} unit=" dBm" domain={['dataMin - 2', 'dataMax + 2']} />
             <Tooltip contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 11 }} labelStyle={{ color: 'var(--text-2)' }}
               formatter={((v: unknown, name: string) => v == null ? ['—', name] : [`${Number(v).toFixed(2)} dBm`, name === 'rx' ? 'RX (OLT)' : name === 'rx_min' ? 'Min' : name === 'rx_max' ? 'Max' : 'RX (ONU)']) as never} />
             {range !== '24h' && (
@@ -2062,7 +2062,7 @@ function RxHistoryChart({ onuId }: { onuId: number }) {
           </AreaChart>
         </ResponsiveContainer>
       )}
-      <div className="flex items-center gap-4 mt-1 text-[10px] text-tx3">
+      <div className="flex items-center gap-4 mt-1 text-[11px] text-tx3">
         <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5 bg-accent"></span> RX Power (OLT)</span>
         {range === '24h' && <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5 bg-success"></span> RX Power (ONU)</span>}
         {range !== '24h' && <span className="flex items-center gap-1"><span className="inline-block w-3 h-2 bg-accent opacity-20"></span> Min–Max band</span>}
@@ -2154,7 +2154,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
             )}>
               <Wifi size={11} />
               {s.ssid}
-              <span className="text-[9px] opacity-70">{s.band}{s.channel ? ` · ch ${s.channel}` : ''}</span>
+              <span className="text-[11px] opacity-70">{s.band}{s.channel ? ` · ch ${s.channel}` : ''}</span>
             </span>
           ))}
         </div>
@@ -2162,7 +2162,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {groups.map(g => (
           <div key={g.label} className="space-y-1.5">
-            <div className="text-[10px] font-bold text-tx3">{g.label}</div>
+            <div className="text-[11px] font-bold text-tx3">{g.label}</div>
             {g.rows.map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-2 text-xs px-2 py-1 rounded bg-glass">
                 <span className="text-tx3 shrink-0">{k}</span>
@@ -2214,8 +2214,8 @@ function Tr069Panel({ onuId }: { onuId: number }) {
               {/* WiFi — edit per instance, prefilled existing */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-tx3">WiFi SSID</span>
-                  {!tr181 && <button className="text-[10px] text-accent hover:underline" onClick={() =>
+                  <span className="text-[11px] font-bold text-tx3">WiFi SSID</span>
+                  {!tr181 && <button className="text-[11px] text-accent hover:underline" onClick={() =>
                     api.onuTr069AddObject(onuId, 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.')
                       .then(r => { if (r.success) { toast.success(t('vo.wifiCreated', { n: r.instance || '' })); refetch(); } else toast.error(r.message); })
                   }>{t('wiz.addSsid')}</button>}
@@ -2224,7 +2224,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
                   const ed = wifiEdit[s.index] || { ssid: s.ssid, pass: '' };
                   return (
                     <div key={s.index} className="flex flex-col sm:flex-row sm:items-center gap-1.5 p-1.5 rounded bg-glass">
-                      <span className="text-[9px] font-mono text-tx3 sm:w-14 shrink-0">#{s.index} {s.band}</span>
+                      <span className="text-[11px] font-mono text-tx3 sm:w-14 shrink-0">#{s.index} {s.band}</span>
                       <input className="w-full sm:flex-1 sm:min-w-0 bg-bg2 border border-brd rounded px-2 py-1 text-xs"
                         value={ed.ssid} onChange={e => setWifiEdit({ ...wifiEdit, [s.index]: { ...ed, ssid: e.target.value } })} />
                       <input className="w-full sm:w-28 bg-bg2 border border-brd rounded px-2 py-1 text-xs" type="password"
@@ -2253,7 +2253,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
           )}
           {/* Task history */}
           {tasks.length > 0 && (
-            <div className="text-[10px] text-tx3 space-y-0.5">
+            <div className="text-[11px] text-tx3 space-y-0.5">
               <span className="font-bold">{t('vo.acsTasks')}</span>
               {tasks.map(t => (
                 <div key={t._id} className="flex justify-between font-mono">

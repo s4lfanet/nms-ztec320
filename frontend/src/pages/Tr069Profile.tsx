@@ -127,7 +127,7 @@ export default function Tr069Profile() {
                   </td>
                   <td className="px-4 py-3 font-mono text-xs">{p.vlan_mode === 'tag' ? p.vlan : 'untag'}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] border ${p.vlan_mode === 'tag' ? 'border-accent/30 text-accent bg-accent/5' : 'border-brd text-tx3'}`}>{p.vlan_mode === 'tag' ? 'Tag' : 'Untag'}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[11px] border ${p.vlan_mode === 'tag' ? 'border-accent/30 text-accent bg-accent/5' : 'border-brd text-tx3'}`}>{p.vlan_mode === 'tag' ? 'Tag' : 'Untag'}</span>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-2">
@@ -159,7 +159,7 @@ export default function Tr069Profile() {
                     </div>
                     <div className="text-xs text-tx3 font-mono mt-0.5 truncate">{p.acs_url}</div>
                   </div>
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] border flex-shrink-0 ${p.vlan_mode === 'tag' ? 'border-accent/30 text-accent bg-accent/5' : 'border-brd text-tx3'}`}>{p.vlan_mode === 'tag' ? 'Tag' : 'Untag'}</span>
+                  <span className={`px-1.5 py-0.5 rounded text-[11px] border flex-shrink-0 ${p.vlan_mode === 'tag' ? 'border-accent/30 text-accent bg-accent/5' : 'border-brd text-tx3'}`}>{p.vlan_mode === 'tag' ? 'Tag' : 'Untag'}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>

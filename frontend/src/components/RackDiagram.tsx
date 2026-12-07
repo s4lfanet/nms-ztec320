@@ -184,7 +184,7 @@ function PonPortPanel({ oltId, port, slot, onClose, onRefresh }: {
               <div className={cn('text-sm font-bold', isUp ? 'text-success' : 'text-danger')}>
                 Admin {isUp ? 'UP' : 'DOWN'}
               </div>
-              {port.description && <div className="text-[10px] text-tx3">{port.description}</div>}
+              {port.description && <div className="text-[11px] text-tx3">{port.description}</div>}
             </div>
           </div>
 
@@ -196,7 +196,7 @@ function PonPortPanel({ oltId, port, slot, onClose, onRefresh }: {
             ].map(([label, val, cls]) => (
               <div key={String(label)} className="p-2 rounded" style={{ background: 'var(--bg-glass)' }}>
                 <div className={cn('text-lg font-bold', String(cls))}>{String(val)}</div>
-                <div className="text-[9px] text-tx3">{String(label)}</div>
+                <div className="text-[11px] text-tx3">{String(label)}</div>
               </div>
             ))}
           </div>
@@ -204,7 +204,7 @@ function PonPortPanel({ oltId, port, slot, onClose, onRefresh }: {
           {/* Progress */}
           {port.onuCount > 0 && (
             <div>
-              <div className="flex justify-between text-[10px] text-tx3 mb-1">
+              <div className="flex justify-between text-[11px] text-tx3 mb-1">
                 <span>ONU Online</span>
                 <span>{port.onlineCount}/{port.onuCount} ({Math.round(port.onlineCount / port.onuCount * 100)}%)</span>
               </div>
@@ -234,7 +234,7 @@ function PonPortPanel({ oltId, port, slot, onClose, onRefresh }: {
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-info">
                 <Activity size={12} /> Optical Module Info
               </div>
-              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10px]">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                 {optical.vendor && (<><span className="text-tx3">Vendor</span><span className="text-tx1 font-mono text-right">{optical.vendor}</span></>)}
                 {optical.type && (<><span className="text-tx3">Part Number</span><span className="text-tx1 font-mono text-right">{optical.type}</span></>)}
                 {optical.serial && (<><span className="text-tx3">Serial</span><span className="text-tx1 font-mono text-right">{optical.serial}</span></>)}
@@ -250,7 +250,7 @@ function PonPortPanel({ oltId, port, slot, onClose, onRefresh }: {
             </div>
           )}
           {optical && !opticalLoading && Object.keys(optical).length === 0 && (
-            <div className="text-[10px] text-tx3 text-center p-2 rounded" style={{ background: 'var(--bg-glass)' }}>
+            <div className="text-[11px] text-tx3 text-center p-2 rounded" style={{ background: 'var(--bg-glass)' }}>
               No optical module data available
             </div>
           )}
@@ -322,7 +322,7 @@ function UplinkPanel({ oltId, port, slot, onClose, onRefresh }: {
         <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--border-color)' }}>
           <div>
             <div className="text-sm font-bold text-tx1 font-mono">{port.iface || `Uplink ${port.port}`}</div>
-            <div className="text-[10px] text-info">{slot.cardType}</div>
+            <div className="text-[11px] text-info">{slot.cardType}</div>
           </div>
           <button onClick={onClose} className="text-tx3 hover:text-tx1"><X size={16} /></button>
         </div>
@@ -332,7 +332,7 @@ function UplinkPanel({ oltId, port, slot, onClose, onRefresh }: {
             <div className={cn('w-2.5 h-2.5 rounded-full flex-shrink-0', statusColor.dot)} />
             <div className="min-w-0">
               <div className={cn('text-sm font-bold', statusColor.text)}>{statusColor.label}</div>
-              <div className="text-[10px] text-tx3 truncate">
+              <div className="text-[11px] text-tx3 truncate">
                 Admin: {port.adminStatus ?? '—'} · Link: {port.linkStatus ?? '—'} · {port.speed || '—'}
               </div>
             </div>
@@ -347,7 +347,7 @@ function UplinkPanel({ oltId, port, slot, onClose, onRefresh }: {
               ['Type', port.physicalType === 'xge' ? '10GE' : 'GE'],
             ].map(([k, v]) => (
               <div key={String(k)} className="p-2 rounded" style={{ background: 'var(--bg-glass)' }}>
-                <div className="text-[9px] text-tx3">{String(k)}</div>
+                <div className="text-[11px] text-tx3">{String(k)}</div>
                 <div className="text-xs text-tx1 font-mono mt-0.5">{String(v)}</div>
               </div>
             ))}
@@ -356,7 +356,7 @@ function UplinkPanel({ oltId, port, slot, onClose, onRefresh }: {
           {/* Traffic */}
           {(port.inputRate || port.outputRate) && (
             <div className="p-3 rounded-lg space-y-1.5" style={{ background: 'var(--bg-glass)' }}>
-              <div className="text-[10px] text-tx2 flex items-center gap-1"><Activity size={10} /> Traffic</div>
+              <div className="text-[11px] text-tx2 flex items-center gap-1"><Activity size={10} /> Traffic</div>
               <div className="flex justify-between text-[11px]">
                 <span className="text-tx3">↓ In</span>
                 <span className="text-success font-mono">{port.inputRate} <span className="text-tx3">({port.inputUtil})</span></span>
@@ -371,12 +371,12 @@ function UplinkPanel({ oltId, port, slot, onClose, onRefresh }: {
           {/* VLANs */}
           {vlans.length > 0 && (
             <div>
-              <div className="text-[10px] text-tx3 mb-1.5">VLANs ({vlans.length})</div>
+              <div className="text-[11px] text-tx3 mb-1.5">VLANs ({vlans.length})</div>
               <div className="flex flex-wrap gap-1">
                 {vlans.slice(0, 30).map(v => (
-                  <span key={v} className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-info/10 border border-info/30 text-info">{v}</span>
+                  <span key={v} className="px-1.5 py-0.5 rounded text-[11px] font-mono bg-info/10 border border-info/30 text-info">{v}</span>
                 ))}
-                {vlans.length > 30 && <span className="text-[9px] text-tx3">+{vlans.length - 30} more</span>}
+                {vlans.length > 30 && <span className="text-[11px] text-tx3">+{vlans.length - 30} more</span>}
               </div>
             </div>
           )}
@@ -384,8 +384,8 @@ function UplinkPanel({ oltId, port, slot, onClose, onRefresh }: {
           {/* SFP */}
           {port.sfpVendor && (
             <div className="p-3 rounded-lg" style={{ background: 'var(--bg-glass)' }}>
-              <div className="text-[10px] text-tx2 mb-1.5">SFP / Transceiver</div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[10px]">
+              <div className="text-[11px] text-tx2 mb-1.5">SFP / Transceiver</div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[11px]">
                 {port.sfpVendor && <><span className="text-tx3">Vendor</span><span className="text-tx1">{port.sfpVendor}</span></>}
                 {port.sfpType && <><span className="text-tx3">Type</span><span className="text-tx1">{port.sfpType}</span></>}
                 {port.sfpWavelength && <><span className="text-tx3">λ</span><span className="text-tx1">{port.sfpWavelength}</span></>}
@@ -426,7 +426,7 @@ function FanColumn({ fans, summary, isOnline }: { fans: FanInfo[]; summary: stri
       style={{ minWidth: 32, background: 'var(--bg-glass)', border: '1px solid var(--border-color)' }}>
       <div className="flex items-center gap-0.5 sm:gap-1">
         <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-info" />
-        <span className="text-[8px] sm:text-[9px] text-tx2 font-mono font-bold">FAN</span>
+        <span className="text-[8px] sm:text-[11px] text-tx2 font-mono font-bold">FAN</span>
       </div>
       <div className="flex flex-col items-center gap-2 sm:gap-3 my-1 sm:my-2">
         {fanList.map(f => {
@@ -448,7 +448,7 @@ function FanColumn({ fans, summary, isOnline }: { fans: FanInfo[]; summary: stri
         })}
       </div>
       <div className="text-center">
-        <div className="text-[9px] sm:text-[10px] font-bold font-mono" style={{ color: isOnline ? 'var(--color-success)' : 'var(--text-3)' }}>{summary || '—'}</div>
+        <div className="text-[11px] sm:text-[11px] font-bold font-mono" style={{ color: isOnline ? 'var(--color-success)' : 'var(--text-3)' }}>{summary || '—'}</div>
         <div className="text-[7px] sm:text-[8px] text-tx3">Active</div>
       </div>
     </div>
@@ -499,7 +499,7 @@ function SlotRow({ slot, onSelectPort }: { slot: ChassisSlot; onSelectPort: (por
               <HardDrive size={13} className="hidden sm:block flex-shrink-0" style={{ color: labelColor }} />
             )}
             <div className="flex flex-col">
-              <span className="text-[10px] sm:text-xs font-bold font-mono" style={{ color: labelColor }}>{slot.cardType}</span>
+              <span className="text-[11px] sm:text-xs font-bold font-mono" style={{ color: labelColor }}>{slot.cardType}</span>
               {temp != null && temp >= 50 && (
                 <span className="text-[7px] sm:text-[8px] font-mono leading-none" style={{ color: temp >= 65 ? 'var(--color-danger)' : temp >= 55 ? 'var(--color-warning)' : 'var(--color-warning)' }}>{temp}°C</span>
               )}
@@ -517,7 +517,7 @@ function SlotRow({ slot, onSelectPort }: { slot: ChassisSlot; onSelectPort: (por
             )}
           </>
         ) : (
-          <span className="text-[10px] sm:text-xs text-tx3 font-mono">—</span>
+          <span className="text-[11px] sm:text-xs text-tx3 font-mono">—</span>
         )}
       </div>
 
@@ -636,7 +636,7 @@ function SlotRow({ slot, onSelectPort }: { slot: ChassisSlot; onSelectPort: (por
 
       {/* Slot number */}
       <div className="px-1.5 sm:px-3 text-right" style={{ minWidth: 24 }}>
-        <span className="text-[9px] sm:text-xs text-tx3 font-mono">{slot.index}</span>
+        <span className="text-[11px] sm:text-xs text-tx3 font-mono">{slot.index}</span>
       </div>
     </div>
   );
@@ -771,16 +771,16 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-sm bg-success" />
               <span className="font-semibold text-xs sm:text-sm text-tx1">ZTE — Port Map</span>
-              {oltName && <span className="text-[10px] sm:text-xs text-tx2 ml-1 truncate">— {oltName}</span>}
+              {oltName && <span className="text-[11px] sm:text-xs text-tx2 ml-1 truncate">— {oltName}</span>}
             </div>
-            <div className="text-[10px] sm:text-[11px] text-tx3 mt-0.5">
+            <div className="text-[11px] sm:text-[11px] text-tx3 mt-0.5">
               {t('cmp_rack.syncedAt')} {lastSync ? new Date(lastSync).toLocaleTimeString(i18n.language === 'en' ? 'en-GB' : 'id-ID') : '—'}
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 mt-1.5 sm:mt-0">
-            {oltIp && <span className="text-[10px] sm:text-xs text-tx3 font-mono">{oltIp}</span>}
+            {oltIp && <span className="text-[11px] sm:text-xs text-tx3 font-mono">{oltIp}</span>}
             <button onClick={fetchChassis} disabled={loading}
-              className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs rounded-lg border text-tx2 hover:bg-glass-hover disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-xs rounded-lg border text-tx2 hover:bg-glass-hover disabled:opacity-50"
               style={{ borderColor: 'var(--border-hover)' }}>
               <RefreshCw className={cn('w-3.5 h-3.5 sm:w-3 sm:h-3', loading && 'animate-spin')} />
               <span className="hidden sm:inline">{t('cmp_rack.refresh')}</span>
@@ -844,7 +844,7 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
                   <div className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full" style={{ background: item.dot }} />
                 </div>
               )}
-              <span className="text-[8px] sm:text-[9px] text-tx2">{item.label}</span>
+              <span className="text-[8px] sm:text-[11px] text-tx2">{item.label}</span>
             </div>
           ))}
         </div>
@@ -852,7 +852,7 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
 
       {/* Detail Per Port PON */}
       {Object.keys(portStats).length > 0 && (
-        <div className="glass-card p-3 md:p-4">
+        <div className="surface-card p-3 md:p-4">
           <h3 className="text-xs md:text-sm font-semibold mb-2 md:mb-3">{t('cmp_rack.perPonPortDetail')}</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 md:gap-2">
             {Object.entries(portStats)
@@ -867,16 +867,16 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-mono text-xs font-semibold text-tx2">PON {key}</span>
                       {isEmpty ? (
-                        <span className="text-[10px] text-tx3">—</span>
+                        <span className="text-[11px] text-tx3">—</span>
                       ) : (
-                        <span className={cn('text-[10px] font-bold',
+                        <span className={cn('text-[11px] font-bold',
                           pct === 100 ? 'text-success' : pct === 0 ? 'text-danger' : 'text-warning')}>
                           {online}/{total}
                         </span>
                       )}
                     </div>
                     {isEmpty ? (
-                      <div className="text-[9px] text-tx3 text-center py-1">{t('cmp_rack.noOnu')}</div>
+                      <div className="text-[11px] text-tx3 text-center py-1">{t('cmp_rack.noOnu')}</div>
                     ) : (
                       <>
                         <div className="w-full bg-glass rounded-full h-1.5 mb-1 overflow-hidden">
@@ -884,7 +884,7 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
                             pct === 100 ? 'bg-success' : pct === 0 ? 'bg-danger' : 'bg-warning')}
                             style={{ width: `${Math.max(pct, 4)}%` }} />
                         </div>
-                        <div className="flex justify-between text-[9px] text-tx3 gap-1">
+                        <div className="flex justify-between text-[11px] text-tx3 gap-1">
                           <span>
                             {total} ONU
                             {(port.losCount ?? 0) > 0 && ` · ${port.losCount} LOS`}

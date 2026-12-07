@@ -41,7 +41,7 @@ export function SnmpSettings() {
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
   const dirty = Object.entries(form).some(([k, v]) => v !== current[k]);
 
-  if (!data) return <div className="glass-card h-64 skeleton-shimmer" />;
+  if (!data) return <div className="surface-card h-64 skeleton-shimmer" />;
 
   const def = { ...data.general_defaults, ...data.defaults } as Record<string, number>;
   const defHint = (k: string, txt?: string) => (

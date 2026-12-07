@@ -127,31 +127,31 @@ export function CloudflareTunnel() {
       <div className="grid grid-cols-3 gap-3">
         <Card bodyClassName="p-4">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-tx3">cloudflared</span>
+            <span className="text-[11px] text-tx3">cloudflared</span>
             {installed ? <CheckCircle2 size={16} className="text-success" /> : <XCircle size={16} className="text-danger" />}
           </div>
           <div className="text-sm font-semibold">{installed ? 'Installed' : 'Not Installed'}</div>
-          {status?.version && <div className="text-[10px] text-tx3 mt-0.5 font-mono truncate">{status.version}</div>}
+          {status?.version && <div className="text-[11px] text-tx3 mt-0.5 font-mono truncate">{status.version}</div>}
         </Card>
 
         <Card bodyClassName="p-4">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-tx3">Tunnel</span>
+            <span className="text-[11px] text-tx3">Tunnel</span>
             {running ? <span className="w-2 h-2 rounded-full bg-success animate-pulse" /> : <span className="w-2 h-2 rounded-full bg-danger" />}
           </div>
           <div className="text-sm font-semibold">{running ? 'Running' : 'Stopped'}</div>
-          {status?.tunnel_name && <div className="text-[10px] text-tx3 mt-0.5">{status.tunnel_name}</div>}
+          {status?.tunnel_name && <div className="text-[11px] text-tx3 mt-0.5">{status.tunnel_name}</div>}
         </Card>
 
         <Card bodyClassName="p-4">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-tx3">Domain</span>
+            <span className="text-[11px] text-tx3">Domain</span>
             {configured ? <CheckCircle2 size={16} className="text-success" /> : <XCircle size={16} className="text-tx3" />}
           </div>
           <div className="text-sm font-semibold truncate">{status?.domain || 'Not set'}</div>
           {configured && status?.domain && (
             <a href={`https://${status.domain}`} target="_blank" rel="noopener noreferrer"
-              className="text-[10px] text-accent hover:underline mt-0.5 inline-flex items-center gap-0.5">
+              className="text-[11px] text-accent hover:underline mt-0.5 inline-flex items-center gap-0.5">
               {status.domain} <ExternalLink size={9} />
             </a>
           )}
@@ -161,7 +161,7 @@ export function CloudflareTunnel() {
       {/* Step 1: Install cloudflared */}
       {!installed && (
         <Card
-          icon={<span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-[10px] font-bold flex items-center justify-center">1</span>}
+          icon={<span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-[11px] font-bold flex items-center justify-center">1</span>}
           title="Install cloudflared"
         >
           <p className="text-xs text-tx3 mb-3">
@@ -181,7 +181,7 @@ export function CloudflareTunnel() {
       {/* Step 2: Configure Tunnel */}
       {installed && (
         <Card
-          icon={<span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-[10px] font-bold flex items-center justify-center">2</span>}
+          icon={<span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-[11px] font-bold flex items-center justify-center">2</span>}
           title={t('pg_cf.configureTunnel')}
         >
           <p className="text-xs text-tx3 mb-4">
@@ -227,7 +227,7 @@ export function CloudflareTunnel() {
       {/* Step 3: Control */}
       {installed && configured && (
         <Card
-          icon={<span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-[10px] font-bold flex items-center justify-center">3</span>}
+          icon={<span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-[11px] font-bold flex items-center justify-center">3</span>}
           title={t('pg_cf.tunnelControl')}
         >
           <div className="flex items-center gap-2">
@@ -254,7 +254,7 @@ export function CloudflareTunnel() {
 
           {showLogs && (
             <div className="mt-3">
-              <pre className="text-[10px] font-mono text-tx2 bg-glass rounded-lg p-3 max-h-64 overflow-auto border border-brd whitespace-pre-wrap">{logs}</pre>
+              <pre className="text-[11px] font-mono text-tx2 bg-glass rounded-lg p-3 max-h-64 overflow-auto border border-brd whitespace-pre-wrap">{logs}</pre>
             </div>
           )}
         </Card>

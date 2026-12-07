@@ -103,7 +103,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
                 <div className="text-xs font-bold text-tx1 leading-none">
                   {data.brand} <span className="text-tx2 font-normal ml-1">{data.model}</span>
                 </div>
-                <div className="text-[10px] text-tx3 mt-1 font-mono">
+                <div className="text-[11px] text-tx3 mt-1 font-mono">
                   {ponPorts.length} PON · {uplinkPorts.length} Uplink
                   {data.chassisTemp != null ? ` · ${data.chassisTemp}°C` : ''}
                 </div>
@@ -127,7 +127,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
           <div className="flex flex-wrap items-center gap-4 p-3 rounded-lg bg-glass border border-brd">
             {/* PON Ports */}
             <div className="space-y-1.5">
-              <div className="text-[10px] font-semibold text-tx3">PON Ports</div>
+              <div className="text-[11px] font-semibold text-tx3">PON Ports</div>
               <div className="flex flex-wrap gap-2">
                 {ponPorts.map(p => {
                   const c = portColor(p);
@@ -147,7 +147,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
                         />
                         <span className="text-[11px] font-mono font-semibold text-tx1">P{p.portIndex}</span>
                       </div>
-                      <span className="text-[10px] font-mono tabular-nums text-tx3">
+                      <span className="text-[11px] font-mono tabular-nums text-tx3">
                         {p.online}/{p.total}
                       </span>
                     </button>
@@ -159,7 +159,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
             {/* Uplink Ports */}
             {uplinkPorts.length > 0 && (
               <div className="space-y-1.5 pl-3 border-l border-brd">
-                <div className="text-[10px] font-semibold text-tx3">Uplink</div>
+                <div className="text-[11px] font-semibold text-tx3">Uplink</div>
                 <div className="flex flex-wrap gap-2">
                   {uplinkPorts.map(p => {
                     const c = uplColor(p);
@@ -176,7 +176,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
                             {p.description || `G${p.portIndex}`}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono text-tx3">
+                        <span className="text-[11px] font-mono text-tx3">
                           {p.operUp ? 'UP' : 'DOWN'}
                         </span>
                       </div>

@@ -241,7 +241,7 @@ export function ActionLogs() {
             <div key={l.id} className="p-3.5 space-y-1.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-tx3 font-mono bg-glass rounded px-1.5 py-0.5">#{(page - 1) * perPage + i + 1}</span>
+                  <span className="text-[11px] text-tx3 font-mono bg-glass rounded px-1.5 py-0.5">#{(page - 1) * perPage + i + 1}</span>
                   <span className="font-medium text-sm">{l.username || '—'}</span>
                 </div>
                 <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium', categoryColors[l.category] || categoryColors.general)}>

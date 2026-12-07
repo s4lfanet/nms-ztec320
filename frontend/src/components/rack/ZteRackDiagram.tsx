@@ -161,14 +161,14 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
     const sourceLabel = port.source === 'ifmib' ? 'IF-MIB (SNMP)' : port.source === 'onu-data' ? 'Data ONU (DB)' : port.source === 'card-status' ? 'Status Kartu' : 'Unknown';
 
     const tooltipContent = (
-      <div className="text-[10px]">
+      <div className="text-[11px]">
         {port.description && <div className="font-semibold text-info mb-1">{port.description}</div>}
         <div className="font-bold text-accent mb-1">Port {slot.slotIndex}/{port.portIndex}</div>
         {isCardStatus ? (
           <>
             <div>{t('cmp_zte.card')} <span className={slot.cardStatus === 'inservice' ? 'text-success' : 'text-danger'}>{slot.cardStatus?.toUpperCase()}</span></div>
             {slot.cardRole && <div>Role: <span className="text-warning">{slot.cardRole === 'main' ? 'Main (Aktif)' : 'Standby'}</span></div>}
-            <div className="text-[9px] text-tx3 mt-1">{t('cmp_zte.portDetailNotAvailable')}</div>
+            <div className="text-[11px] text-tx3 mt-1">{t('cmp_zte.portDetailNotAvailable')}</div>
           </>
         ) : (
           <>
@@ -176,7 +176,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
             <div>Oper: <span className={port.operUp === true ? 'text-success' : 'text-danger'}>{port.operUp === true ? 'UP' : 'DOWN'}</span></div>
           </>
         )}
-        <div className="text-[9px] text-tx3 mt-0.5">Sumber: {sourceLabel}</div>
+        <div className="text-[11px] text-tx3 mt-0.5">Sumber: {sourceLabel}</div>
         {isPonPort && (
           <div className="border-t border-brd mt-1 pt-1 space-y-0.5">
             <div>Total ONU: <span className="font-medium">{port.total}</span></div>
@@ -240,7 +240,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
     if (!slot || !slot.isPresent) {
       return (
         <div className="w-full h-full bg-glass-hover border-brd flex items-center justify-center">
-          <span className="text-tx3 text-[10px] font-medium">
+          <span className="text-tx3 text-[11px] font-medium">
             {slot ? formatCardType(slot.cardType) : 'EMPTY'}
           </span>
         </div>
@@ -269,7 +269,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
     const slotTooltipContent = (
       <div className="text-xs">
         <div className="font-bold text-accent mb-1">{formatCardType(slot.cardType)} — Slot {slot.slotIndex}</div>
-        <div className="text-[10px] space-y-0.5">
+        <div className="text-[11px] space-y-0.5">
           <div>Status: <span className={slot.operStatus === 'up' ? 'text-success' : 'text-danger'}>{slot.operStatus.toUpperCase()}</span></div>
           {slot.cardRole && <div>Role: <span className="text-warning">{slot.cardRole.toUpperCase()}</span></div>}
           {slot.cpuUsage != null && <div>CPU: {slot.cpuUsage}%</div>}
@@ -314,7 +314,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
 
   const renderFanBlock = (fan: { index: number; status: string; rpm: number | null; speedLevel: number | null }) => {
     const fanTooltipContent = (
-      <div className="text-[10px]">
+      <div className="text-[11px]">
         <div className="font-bold text-accent">FAN {fan.index}</div>
         <div>Status: <span className={fan.status === 'active' ? 'text-success' : 'text-danger'}>{fan.status.toUpperCase()}</span></div>
         {fan.rpm != null && <div>RPM: {fan.rpm}</div>}
@@ -357,7 +357,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
             <div className="flex-1">{renderSlotContent(leftSlots[0])}</div>
             <div className="flex-1">{renderSlotContent(leftSlots[1])}</div>
           </div>
-          <div className="text-[10px] text-tx2 mt-1 font-medium">0/1</div>
+          <div className="text-[11px] text-tx2 mt-1 font-medium">0/1</div>
         </div>
 
         {/* Middle: slots 2-18 (always render, including empty) */}
@@ -368,7 +368,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
             style={{ width: 40 }}
           >
             <div style={{ height: 360 }} className="w-full">{renderSlotContent(slot)}</div>
-            <div className="text-[10px] text-tx2 mt-1 font-medium">{idx + 2}</div>
+            <div className="text-[11px] text-tx2 mt-1 font-medium">{idx + 2}</div>
           </div>
         ))}
 
@@ -378,7 +378,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
             <div className="flex-1">{renderSlotContent(rightSlots[0])}</div>
             <div className="flex-1">{renderSlotContent(rightSlots[1])}</div>
           </div>
-          <div className="text-[10px] text-tx2 mt-1 font-medium">19/20</div>
+          <div className="text-[11px] text-tx2 mt-1 font-medium">19/20</div>
         </div>
       </div>
     );
@@ -393,7 +393,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
         {miniSlots.map((slot) => (
           <div key={slot.slotIndex} className="flex flex-col items-center" style={{ minWidth: 44, flex: 1 }}>
             <div style={{ height: 300 }}>{renderSlotContent(slot)}</div>
-            <div className="text-[10px] text-tx2 mt-1 font-medium">{slot.slotIndex}</div>
+            <div className="text-[11px] text-tx2 mt-1 font-medium">{slot.slotIndex}</div>
           </div>
         ))}
       </div>
@@ -424,7 +424,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
               <div className="text-sm font-bold text-tx1 font-mono">
                 {isPon ? `PON ${slot.slotIndex}/${port.portIndex}` : `Uplink ${slot.slotIndex}/${port.portIndex}`}
               </div>
-              <div className="text-[10px] text-info">{slot.cardType} — Slot {slot.slotIndex}</div>
+              <div className="text-[11px] text-info">{slot.cardType} — Slot {slot.slotIndex}</div>
             </div>
             <button onClick={() => setSelectedPort(null)} className="text-tx3 hover:text-tx1"><X size={16} /></button>
           </div>
@@ -441,8 +441,8 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
                   isDisabled ? 'text-tx2' : isOnline ? 'text-success' : 'text-warning')}>
                   {isDisabled ? 'Disabled' : isOnline ? 'Online' : 'Admin UP / Oper DOWN'}
                 </div>
-                {isCardStatus && <div className="text-[10px] text-tx3">Card status: {slot.cardStatus?.toUpperCase()}</div>}
-                {!isCardStatus && <div className="text-[10px] text-tx3">
+                {isCardStatus && <div className="text-[11px] text-tx3">Card status: {slot.cardStatus?.toUpperCase()}</div>}
+                {!isCardStatus && <div className="text-[11px] text-tx3">
                   Admin: {port.adminUp === false ? 'DOWN' : 'UP'} · Oper: {port.operUp === true ? 'UP' : 'DOWN'}
                 </div>}
               </div>
@@ -459,7 +459,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
                 ].map(([label, val, cls]) => (
                   <div key={String(label)} className="p-2 rounded" style={{ background: 'var(--bg-glass)' }}>
                     <div className={cn('text-lg font-bold', String(cls))}>{String(val)}</div>
-                    <div className="text-[9px] text-tx3">{String(label)}</div>
+                    <div className="text-[11px] text-tx3">{String(label)}</div>
                   </div>
                 ))}
               </div>
@@ -468,7 +468,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
             {/* PON progress bar */}
             {isPon && port.total > 0 && (
               <div>
-                <div className="flex justify-between text-[10px] text-tx3 mb-1">
+                <div className="flex justify-between text-[11px] text-tx3 mb-1">
                   <span>ONU Online</span>
                   <span>{port.online}/{port.total} ({Math.round(port.online / port.total * 100)}%)</span>
                 </div>
@@ -480,7 +480,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
 
             {/* Additional ONU stats */}
             {isPon && (port.dyinggasp > 0 || port.unconfigCount > 0) && (
-              <div className="flex gap-2 text-[10px]">
+              <div className="flex gap-2 text-[11px]">
                 {port.dyinggasp > 0 && <span className="text-warning">Dying Gasp: {port.dyinggasp}</span>}
                 {port.unconfigCount > 0 && <span className="text-warning">Unconfig: {port.unconfigCount}</span>}
               </div>
@@ -492,7 +492,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-info">
                   <Activity size={12} /> Optical Module
                 </div>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10px]">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                   {port.sfpVendor && (<><span className="text-tx3">Vendor</span><span className="text-tx1 font-mono text-right">{port.sfpVendor}</span></>)}
                   {port.sfpModel && (<><span className="text-tx3">Model</span><span className="text-tx1 font-mono text-right">{port.sfpModel}</span></>)}
                   {port.sfpWavelength != null && (<><span className="text-tx3">Wavelength</span><span className="text-tx1 font-mono text-right">{port.sfpWavelength} nm</span></>)}
@@ -507,7 +507,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
 
             {/* Card info (for card-status ports) */}
             {isCardStatus && (
-              <div className="p-3 rounded-lg space-y-1.5 text-[10px]" style={{ background: 'var(--bg-glass)' }}>
+              <div className="p-3 rounded-lg space-y-1.5 text-[11px]" style={{ background: 'var(--bg-glass)' }}>
                 <div className="text-tx2 font-semibold mb-1">{t('cmp_zte.cardInfo')}</div>
                 <div className="flex justify-between"><span className="text-tx3">Card Type</span><span className="text-tx1 font-mono">{slot.cardType}</span></div>
                 <div className="flex justify-between"><span className="text-tx3">Status</span><span className={slot.cardStatus === 'inservice' ? 'text-success' : 'text-danger'}>{slot.cardStatus?.toUpperCase()}</span></div>
@@ -515,14 +515,14 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
                 {slot.cpuUsage != null && <div className="flex justify-between"><span className="text-tx3">CPU</span><span className="text-tx1">{slot.cpuUsage}%</span></div>}
                 {slot.memoryUsage != null && <div className="flex justify-between"><span className="text-tx3">Memory</span><span className="text-tx1">{slot.memoryUsage}%</span></div>}
                 {slot.temperature != null && <div className="flex justify-between"><span className="text-tx3">Temp</span><span className="text-warning">{slot.temperature}°C</span></div>}
-                <div className="text-[9px] text-tx3 mt-1">{t('cmp_zte.portDetailNotAvailable2')}</div>
+                <div className="text-[11px] text-tx3 mt-1">{t('cmp_zte.portDetailNotAvailable2')}</div>
               </div>
             )}
 
             {/* Traffic (uplink) */}
             {!isPon && (port.inOctets != null || port.outOctets != null) && (
               <div className="p-3 rounded-lg space-y-1.5" style={{ background: 'var(--bg-glass)' }}>
-                <div className="text-[10px] text-tx2 flex items-center gap-1"><Activity size={10} /> Traffic</div>
+                <div className="text-[11px] text-tx2 flex items-center gap-1"><Activity size={10} /> Traffic</div>
                 {port.inOctets != null && <div className="flex justify-between text-[11px]"><span className="text-tx3">↓ In</span><span className="text-success font-mono">{(port.inOctets / 1e6).toFixed(2)} MB</span></div>}
                 {port.outOctets != null && <div className="flex justify-between text-[11px]"><span className="text-tx3">↑ Out</span><span className="text-info font-mono">{(port.outOctets / 1e6).toFixed(2)} MB</span></div>}
               </div>
@@ -534,7 +534,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
             )}
 
             {/* Source */}
-            <div className="text-[9px] text-tx3 text-center">
+            <div className="text-[11px] text-tx3 text-center">
               Source: {port.source === 'ifmib' ? 'IF-MIB (SNMP)' : port.source === 'onu-data' ? 'ONU Data (DB)' : port.source === 'card-status' ? 'Card Status' : 'Unknown'}
             </div>
           </div>
@@ -583,7 +583,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
         <button
           onClick={refresh}
           disabled={refreshing}
-          className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs bg-accent text-tx1 rounded hover:bg-accent-hover disabled:opacity-50 transition-colors flex-shrink-0"
+          className="px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs bg-accent text-tx1 rounded hover:bg-accent-hover disabled:opacity-50 transition-colors flex-shrink-0"
         >
           {refreshing ? '...' : 'Refresh'}
         </button>
@@ -595,7 +595,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
           {/* FAN row */}
           {data.fans.length > 0 && (
             <div className="mb-2">
-              <div className="text-[9px] font-semibold text-tx3 mb-0.5">FAN</div>
+              <div className="text-[11px] font-semibold text-tx3 mb-0.5">FAN</div>
               <div className="flex gap-0 w-full">
                 {data.fans.map(fan => renderFanBlock(fan))}
               </div>
@@ -609,7 +609,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
 
       {/* Detail per port PON (sama seperti C320) */}
       {ponStats.length > 0 && (
-        <div className="glass-card p-3 md:p-4 mt-3">
+        <div className="surface-card p-3 md:p-4 mt-3">
           <h3 className="text-xs md:text-sm font-semibold mb-2 md:mb-3">{t('cmp_rack.perPonPortDetail')}</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 md:gap-2">
             {ponStats.map(({ key, port }) => {
@@ -622,16 +622,16 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-mono text-xs font-semibold text-tx2">PON {key}</span>
                     {isEmpty ? (
-                      <span className="text-[10px] text-tx3">—</span>
+                      <span className="text-[11px] text-tx3">—</span>
                     ) : (
-                      <span className={cn('text-[10px] font-bold',
+                      <span className={cn('text-[11px] font-bold',
                         pct === 100 ? 'text-success' : pct === 0 ? 'text-danger' : 'text-warning')}>
                         {online}/{total}
                       </span>
                     )}
                   </div>
                   {isEmpty ? (
-                    <div className="text-[9px] text-tx3 text-center py-1">{t('cmp_rack.noOnu')}</div>
+                    <div className="text-[11px] text-tx3 text-center py-1">{t('cmp_rack.noOnu')}</div>
                   ) : (
                     <>
                       <div className="w-full bg-glass rounded-full h-1.5 mb-1 overflow-hidden">
@@ -639,7 +639,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
                           pct === 100 ? 'bg-success' : pct === 0 ? 'bg-danger' : 'bg-warning')}
                           style={{ width: `${Math.max(pct, 4)}%` }} />
                       </div>
-                      <div className="text-[9px] text-tx3">
+                      <div className="text-[11px] text-tx3">
                         {total} ONU
                         {port.los > 0 && ` · ${port.los} LOS`}
                         {port.dyinggasp > 0 && ` · ${port.dyinggasp} DG`}
@@ -655,7 +655,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
 
       {/* Summary bar */}
       {metrics && (
-        <div className="mt-2 flex flex-wrap gap-x-3 sm:gap-x-4 gap-y-1 text-[10px] text-tx3">
+        <div className="mt-2 flex flex-wrap gap-x-3 sm:gap-x-4 gap-y-1 text-[11px] text-tx3">
           <span>Cards: <span className="text-tx1">{metrics.activeCards}</span></span>
           <span>Fans: <span className={metrics.fansActive === metrics.fansTotal ? 'text-success' : 'text-danger'}>{metrics.fansActive}/{metrics.fansTotal}</span></span>
           {metrics.losTotal > 0 && <span className="text-danger font-semibold">LOS: {metrics.losTotal}</span>}
@@ -664,7 +664,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
       )}
 
       {/* Legend */}
-      <div className="mt-3 flex flex-wrap gap-2 sm:gap-4 text-[10px] text-tx3">
+      <div className="mt-3 flex flex-wrap gap-2 sm:gap-4 text-[11px] text-tx3">
         {[
           { color: 'bg-success', Icon: ArrowDownUp, label: 'Online' },
           { color: 'bg-tx3', Icon: LockKeyhole, label: 'Disabled' },

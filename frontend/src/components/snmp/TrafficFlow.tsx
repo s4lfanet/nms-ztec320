@@ -321,7 +321,7 @@ export function TrafficFlow({ canEdit, deviceId, deviceName }: { canEdit: boolea
                         <span className="block text-[11px] text-tx3 truncate">{c.top_services.map(s => s.service).join(' · ')}</span>
                       </span>
                       <span className="text-xs tabular-nums text-tx2 shrink-0 text-right">{fmtBytes(c.total)}
-                        <span className="block text-[10px] text-tx3">↓{fmtBytes(c.down)} ↑{fmtBytes(c.up)}</span></span>
+                        <span className="block text-[11px] text-tx3">↓{fmtBytes(c.down)} ↑{fmtBytes(c.up)}</span></span>
                     </button>
                   </li>
                 ))}

@@ -33,7 +33,7 @@ export function FtthQualityPanel() {
   const critical = rows.filter(r => r.tone === 'crit').reduce((a, r) => a + data.counts[r.key], 0);
 
   return (
-    <section className="glass-card p-3 md:p-4" aria-labelledby="ftth-quality-title">
+    <section className="surface-card p-3 md:p-4" aria-labelledby="ftth-quality-title">
       <div className="flex items-center gap-2 mb-1">
         {rows.length === 0
           ? <ShieldCheck size={18} className="text-success shrink-0" aria-hidden="true" />
@@ -65,7 +65,7 @@ export function FtthQualityPanel() {
                   <ul className="px-3 pb-3 space-y-1.5 max-h-72 overflow-y-auto">
                     {items.map(i => (
                       <li key={`${i.kind}-${i.id}-${i.message}`} className="text-xs leading-snug">
-                        <span className="inline-block px-1.5 py-0.5 mr-1.5 rounded bg-glass border border-brd text-[10px] text-tx2">{KIND_LABEL[i.kind] || i.kind}</span>
+                        <span className="inline-block px-1.5 py-0.5 mr-1.5 rounded bg-glass border border-brd text-[11px] text-tx2">{KIND_LABEL[i.kind] || i.kind}</span>
                         <span className="font-medium text-tx1">{i.name}</span>
                         <span className="text-tx3"> — {i.message}</span>
                       </li>

@@ -99,16 +99,16 @@ html.light .skeleton-shimmer::after { background: linear-gradient(90deg, transpa
 
 /* 6) Kartu/baris yang bisa diketuk: sedikit terangkat saat disorot ──────── */
 @media (hover: hover) {
-  a.glass-card, button.glass-card, .card-hover {
+  a.surface-card, button.surface-card, .card-hover {
     transition: transform .18s var(--ease-out), border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
   }
-  a.glass-card:hover, button.glass-card:hover, .card-hover:hover {
+  a.surface-card:hover, button.surface-card:hover, .card-hover:hover {
     transform: translateY(-1px);
     border-color: var(--border-hover);
     box-shadow: 0 8px 22px -14px rgba(0, 0, 0, .55);
   }
 }
-a.glass-card:active, button.glass-card:active, .card-hover:active { transform: scale(.995); }
+a.surface-card:active, button.surface-card:active, .card-hover:active { transform: scale(.995); }
 
 /* 7) Ikon chevron/expand berputar halus */
 .rotate-smooth { transition: transform .22s var(--ease-out); }
@@ -116,9 +116,9 @@ a.glass-card:active, button.glass-card:active, .card-hover:active { transform: s
 @media (prefers-reduced-motion: reduce) {
   .slide-ind, .top-progress, .reveal, .skeleton-shimmer::after,
   .btn-primary, .btn-cancel, .btn-danger, .btn-warning, .btn-accent, .btn-ghost,
-  a.glass-card, button.glass-card, .card-hover, .bnav-item > div:first-child, .rotate-smooth {
+  a.surface-card, button.surface-card, .card-hover, .bnav-item > div:first-child, .rotate-smooth {
     transition: none !important; animation: none !important;
   }
   .btn-primary:active, .btn-cancel:active, .btn-danger:active, .btn-warning:active, .btn-accent:active, .btn-ghost:active,
-  a.glass-card:hover, button.glass-card:hover, .card-hover:hover { transform: none; }
+  a.surface-card:hover, button.surface-card:hover, .card-hover:hover { transform: none; }
 }
