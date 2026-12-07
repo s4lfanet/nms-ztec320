@@ -37,7 +37,13 @@ DEFAULTS = {
     'ai_allowed_senders': '',   # nomor WA / chat id Telegram, pisah koma/baris
     'ai_channel_whatsapp': '1',
     'ai_channel_telegram': '0',
+    'ai_stt_base_url': '',      # transkripsi suara (OpenAI-compatible /audio/transcriptions)
+    'ai_stt_model': '',
 }
+STT_DEFAULT_BASE = 'https://api.openai.com/v1'
+STT_DEFAULT_MODEL = 'whisper-1'
+STT_TIMEOUT = 60
+STT_MAX_BYTES = 8 * 1024 * 1024
 DEFAULT_MODEL = {'anthropic': 'claude-haiku-5-5', 'openai': 'gpt-4o-mini'}
 DEFAULT_BASE = {'anthropic': 'https://api.anthropic.com', 'openai': 'https://api.openai.com/v1'}
 
@@ -77,8 +83,11 @@ def get_config(include_key=False):
     _upgrade_retired_model(cfg)
     key = decrypt_field(rows.get('ai_api_key_enc', '') or '')
     cfg['has_key'] = bool(key)
+    stt_key = decrypt_field(rows.get('ai_stt_key_enc', '') or '')
+    cfg['has_stt_key'] = bool(stt_key)
     if include_key:
         cfg['api_key'] = key
+        cfg['stt_api_key'] = stt_key
     return cfg
 
 
@@ -99,7 +108,48 @@ def save_config(data):
         put('ai_api_key_enc', encrypt_field(str(data['api_key']).strip()))
     if data.get('clear_api_key'):
         put('ai_api_key_enc', '')
+    if data.get('stt_api_key'):
+        put('ai_stt_key_enc', encrypt_field(str(data['stt_api_key']).strip()))
+    if data.get('clear_stt_api_key'):
+        put('ai_stt_key_enc', '')
     db.session.commit()
+
+
+def transcribe(audio_bytes, filename='voice.webm', content_type='audio/webm', lang='id'):
+    """Ubah rekaman suara jadi teks lewat endpoint /audio/transcriptions (OpenAI-compatible).
+
+    Kunci: kunci STT khusus; bila kosong dan penyedia utama OpenAI-compatible
+    dengan base yang sama, pakai kunci AI utama. Return (ok, teks_atau_pesan)."""
+    cfg = get_config(include_key=True)
+    base = (cfg['ai_stt_base_url'] or STT_DEFAULT_BASE).rstrip('/')
+    model = cfg['ai_stt_model'] or STT_DEFAULT_MODEL
+    key = cfg.get('stt_api_key') or ''
+    if not key and cfg['ai_provider'] == 'openai' and cfg['ai_base_url'].rstrip('/') == base:
+        key = cfg.get('api_key') or ''
+    if not key and 'localhost' not in base and '127.0.0.1' not in base:
+        return False, 'Kunci API transkripsi suara belum diisi (Pengaturan AI Agent → Suara).'
+    if not audio_bytes:
+        return False, 'Rekaman kosong'
+    if len(audio_bytes) > STT_MAX_BYTES:
+        return False, 'Rekaman terlalu besar'
+    headers = {'authorization': f'Bearer {key}'} if key else {}
+    data = {'model': model, 'response_format': 'json'}
+    if lang:
+        data['language'] = lang[:2].lower()
+    try:
+        r = httpx.post(f'{base}/audio/transcriptions', headers=headers, data=data,
+                       files={'file': (filename, audio_bytes, content_type)}, timeout=STT_TIMEOUT)
+    except httpx.HTTPError as e:
+        logger.warning('stt gagal: %s', type(e).__name__)
+        return False, 'Layanan transkripsi tidak terjangkau'
+    if r.status_code != 200:
+        logger.warning('stt http %s', r.status_code)
+        return False, f'Transkripsi ditolak penyedia (HTTP {r.status_code}). Cek kunci/model/alamat.'
+    try:
+        text = (r.json().get('text') or '').strip()
+    except ValueError:
+        return False, 'Respons transkripsi tidak valid'
+    return (True, text) if text else (False, 'Tidak ada ucapan terdeteksi')
 
 
 def _digits(s):

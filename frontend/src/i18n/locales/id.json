@@ -1726,7 +1726,17 @@
     "voiceErrNetwork": "Layanan pengenalan suara tidak terjangkau (butuh internet; di Chrome memakai layanan Google). Coba ketik pertanyaannya.",
     "voiceErrNoSpeech": "Tidak ada suara terdengar. Cek mikrofon yang dipilih.",
     "voiceErrAudio": "Mikrofon tidak ditemukan.",
-    "voiceErrService": "Browser/aplikasi ini tidak mengizinkan pengenalan suara. Gunakan Chrome/Edge lewat HTTPS."
+    "voiceErrService": "Browser/aplikasi ini tidak mengizinkan pengenalan suara. Gunakan Chrome/Edge lewat HTTPS.",
+    "voiceFallbackServer": "Pengenalan suara browser tidak tersedia, beralih ke transkripsi server. Tekan mikrofon lagi.",
+    "voiceState_transcribing": "Mengubah suara jadi teks…",
+    "voiceEngineBrowser": "Mesin suara: browser",
+    "voiceEngineServer": "Mesin suara: server",
+    "voiceEngineHelp": "Ganti antara pengenalan suara browser dan transkripsi lewat server",
+    "sttTitle": "Suara (transkripsi server)",
+    "sttHelp": "Dipakai bila browser/PWA tidak punya pengenalan suara (mis. PWA Android). Butuh endpoint /audio/transcriptions OpenAI-compatible (OpenAI Whisper, Groq). Kosongkan kunci bila memakai OpenAI dengan kunci AI yang sama.",
+    "sttBaseUrl": "Alamat API transkripsi",
+    "sttModel": "Model transkripsi",
+    "sttKey": "API key transkripsi"
   },
   "pg_ftth": {
     "deleted": "Terhapus",

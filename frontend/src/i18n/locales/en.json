@@ -1726,7 +1726,17 @@
     "voiceErrNetwork": "Speech service unreachable (needs internet; Chrome uses a Google service). Try typing instead.",
     "voiceErrNoSpeech": "No speech heard. Check your selected microphone.",
     "voiceErrAudio": "No microphone found.",
-    "voiceErrService": "This browser/app does not allow speech recognition. Use Chrome/Edge over HTTPS."
+    "voiceErrService": "This browser/app does not allow speech recognition. Use Chrome/Edge over HTTPS.",
+    "voiceFallbackServer": "Browser speech recognition unavailable, switched to server transcription. Press the microphone again.",
+    "voiceState_transcribing": "Converting speech to text…",
+    "voiceEngineBrowser": "Voice engine: browser",
+    "voiceEngineServer": "Voice engine: server",
+    "voiceEngineHelp": "Switch between browser speech recognition and server transcription",
+    "sttTitle": "Voice (server transcription)",
+    "sttHelp": "Used when the browser/PWA has no speech recognition (e.g. Android PWA). Needs an OpenAI-compatible /audio/transcriptions endpoint (OpenAI Whisper, Groq). Leave the key empty to reuse the AI key when using OpenAI.",
+    "sttBaseUrl": "Transcription API URL",
+    "sttModel": "Transcription model",
+    "sttKey": "Transcription API key"
   },
   "pg_ftth": {
     "deleted": "Deleted",

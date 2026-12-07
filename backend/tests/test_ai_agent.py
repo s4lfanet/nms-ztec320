@@ -1,4 +1,5 @@
 """AI agent NMS: konfigurasi, whitelist pengirim, loop tool Claude/OpenAI, endpoint."""
+import io
 import json
 import os
 import secrets
@@ -413,3 +414,44 @@ def test_extra_tools_cover_ftth_olt_traffic_mikrotik_tr069(client, monkeypatch):
 
         d = ai_agent.run_tool('onu_detail', {'onu_id': ONU.query.filter_by(name='budi@rw01').first().id})
         assert d['odp'] == 'ODP-RW01 port 1'
+
+
+# ───────────────────── transkripsi suara (STT) ─────────────────────
+
+def test_transcribe_endpoint(client, monkeypatch):
+    seen = {}
+
+    def fake_post(url, headers=None, data=None, files=None, timeout=None):
+        seen.update(url=url, auth=headers.get('authorization'), model=data['model'], lang=data.get('language'))
+        return _Resp({'text': ' ringkasan olt '})
+
+    monkeypatch.setattr(ai_agent.httpx, 'post', fake_post)
+    _login(client, 'boss')
+    audio = {'audio': (io.BytesIO(b'RIFFfake'), 'v.webm', 'audio/webm')}
+    # AI belum aktif → ditolak
+    assert client.post('/api/ai/transcribe', data=audio, headers=H).status_code == 400
+    _enable('openai', ai_base_url='https://api.openai.com/v1')
+    r = client.post('/api/ai/transcribe', data={'audio': (io.BytesIO(b'RIFFfake'), 'v.webm', 'audio/webm'), 'lang': 'id-ID'}, headers=H)
+    assert r.status_code == 200 and r.get_json()['text'] == 'ringkasan olt'
+    assert seen['url'].endswith('/audio/transcriptions') and seen['model'] == 'whisper-1' and seen['lang'] == 'id'
+    assert seen['auth'].startswith('Bearer sk-')          # memakai kunci AI utama (OpenAI)
+    # tanpa berkas
+    assert client.post('/api/ai/transcribe', data={}, headers=H).status_code == 400
+
+
+def test_transcribe_needs_key_and_permission(client, monkeypatch):
+    monkeypatch.setattr(ai_agent.httpx, 'post', lambda *a, **k: _Resp({'text': 'x'}))
+    _enable('anthropic')                                   # Claude: tak punya STT, kunci STT kosong
+    _login(client, 'boss')
+    r = client.post('/api/ai/transcribe', data={'audio': (io.BytesIO(b'abc'), 'v.webm', 'audio/webm')}, headers=H)
+    assert r.status_code == 502 and 'Kunci' in r.get_json()['message']
+    with app.app_context():
+        ai_agent.save_config({'stt_api_key': 'gsk-' + secrets.token_hex(4), 'ai_stt_base_url': 'https://api.groq.com/openai/v1',
+                              'ai_stt_model': 'whisper-large-v3-turbo'})
+        cfg = ai_agent.get_config()
+    assert cfg['has_stt_key'] is True and 'stt_api_key' not in cfg
+    r = client.post('/api/ai/transcribe', data={'audio': (io.BytesIO(b'abc'), 'v.webm', 'audio/webm')}, headers=H)
+    assert r.status_code == 200
+    client.post('/api/auth/logout', headers=H)
+    _login(client, 'tech')                                 # tanpa izin ai_agent
+    assert client.post('/api/ai/transcribe', data={'audio': (io.BytesIO(b'abc'), 'v.webm', 'audio/webm')}, headers=H).status_code == 403

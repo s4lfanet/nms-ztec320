@@ -180,6 +180,13 @@ export const api = {
   aiSettings: () => request<{ success: boolean; config: Record<string, unknown> }>('/api/ai/settings'),
   aiSaveSettings: (data: Record<string, unknown>) => request<{ success: boolean; config: Record<string, unknown> }>('/api/ai/settings', { method: 'POST', body: JSON.stringify(data) }),
   aiTest: () => request<{ success: boolean; message: string }>('/api/ai/test', { method: 'POST' }),
+  aiTranscribe: async (audio: Blob, lang: string) => {
+    const fd = new FormData(); fd.append('audio', audio, 'voice'); fd.append('lang', lang);
+    const res = await fetch(`${BASE}/api/ai/transcribe`, { method: 'POST', body: fd, credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(data.message || `HTTP ${res.status}`, data.error_code, res.status, data);
+    return data as { success: boolean; text: string };
+  },
   aiAsk: (question: string) => request<{ success: boolean; answer: string }>('/api/ai/ask', { method: 'POST', body: JSON.stringify({ question }) }),
   onuTr069Reboot: (id: number) => request<{ success: boolean; message: string; queued?: boolean }>(`/api/onu/${id}/tr069/reboot`, { method: 'POST' }),
   onuTr069Refresh: (id: number) => request<{ success: boolean; message: string; queued?: boolean }>(`/api/onu/${id}/tr069/refresh`, { method: 'POST' }),
