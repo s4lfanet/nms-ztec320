@@ -25,12 +25,12 @@ const ONUS: { x: number; y: number; cls: string }[] = [
   { x: 402, y: 610, cls: '' }, { x: 522, y: 650, cls: 'slow' }, { x: 580, y: 570, cls: '' },
 ];
 
-export function FiberNetwork({ className }: { className?: string }) {
+export function FiberNetwork({ className, fit = 'meet' }: { className?: string; fit?: 'meet' | 'slice' }) {
   return (
     <svg
       className={`fiber-net ${className ?? ''}`}
       viewBox="0 -60 640 820"
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio={`xMidYMid ${fit}`}
       aria-hidden="true"
       focusable="false"
     >

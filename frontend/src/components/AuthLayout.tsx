@@ -43,14 +43,14 @@ export function AuthLayout({ children, brandName, logoUrl }: AuthLayoutProps) {
     <div className="auth-shell min-h-screen lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] bg-[var(--bg-primary)] text-tx1">
       {/* Panel ilustrasi: layar lebar saja */}
       <div className="auth-art relative hidden lg:block overflow-hidden">
-        <FiberNetwork className="absolute inset-0 w-full h-full" />
+        <FiberNetwork fit="meet" className="absolute inset-0 w-full h-full" />
         <div className="relative p-10"><Brand brandName={brandName} logoUrl={logoUrl} onDark /></div>
       </div>
 
       <div className="relative flex items-center justify-center p-4 min-h-screen lg:min-h-0 overflow-hidden">
         {/* HP/tablet: ilustrasi samar di belakang form */}
         <div className="auth-art absolute inset-0 lg:hidden" aria-hidden="true">
-          <FiberNetwork className="w-full h-full opacity-30" />
+          <FiberNetwork fit="slice" className="w-full h-full opacity-30" />
         </div>
         <div className="relative w-full max-w-sm">
           <div className="lg:hidden mb-6 rounded-md bg-[#0b1220]/85 p-3 inline-block"><Brand brandName={brandName} logoUrl={logoUrl} onDark /></div>
