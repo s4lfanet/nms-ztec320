@@ -19,6 +19,27 @@ interface NavItem {
   section?: string;
 }
 
+// Warna ikon per menu (tingkat 500/600 agar terbaca di mode gelap dan terang).
+const ICON_COLOR: Record<string, string> = {
+  'nav.dashboard': '#3b82f6',
+  'nav.incidents': '#ef4444',
+  'nav.devices': '#06b6d4',
+  'nav.traffic': '#10b981',
+  'nav.reports': '#8b5cf6',
+  'nav.onu': '#14b8a6',
+  'nav.infrastructure': '#f59e0b',
+  'nav.templates': '#ec4899',
+  'nav.terminal': '#22c55e',
+  'nav.oltLogs': '#6366f1',
+  'nav.alertHistory': '#f97316',
+  'nav.activityLog': '#64748b',
+  'nav.system': '#a855f7',
+  'nav.guide': '#ca8a04',
+};
+const NavIcon = ({ item }: { item: NavItem }) => (
+  <span className="shrink-0 inline-flex" style={{ color: ICON_COLOR[item.labelKey] }}>{item.icon}</span>
+);
+
 // Dikelompokkan per kebutuhan: pantau → kelola jaringan → alat/log → pengaturan.
 // `section` hanya ditulis pada item pertama tiap kelompok; judul kelompok
 // tampil di atas item pertama yang terlihat (sesuai izin user).
@@ -227,7 +248,7 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onMobileClose }: { co
                     !isExpanded && 'justify-center px-2',
                   )}
                 >
-                  {item.icon}
+                  <NavIcon item={item} />
                   {isExpanded && <span>{t(item.labelKey)}</span>}
                 </NavLink>
               ) : (
@@ -249,7 +270,7 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onMobileClose }: { co
                       !isExpanded && 'justify-center px-2',
                     )}
                   >
-                    {item.icon}
+                    <NavIcon item={item} />
                     {isExpanded && (
                       <>
                         <span className="flex-1 text-left">{t(item.labelKey)}</span>
