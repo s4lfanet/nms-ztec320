@@ -30,3 +30,6 @@
   .fiber-net .pulse { display: none; }
   .fiber-net .port, .fiber-net .dot.flap, .fiber-net .dot.slow, .fiber-net .node-in { animation: none; opacity: 1; }
 }
+
+/* Pita HP: pudar di tepi bawah supaya potongan jalur tidak terlihat kasar */
+.fiber-fade { -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
