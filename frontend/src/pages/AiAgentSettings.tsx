@@ -6,7 +6,7 @@ import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card, Input } from '../components/ui';
 import { api } from '../lib/api';
-import { useVoice } from '../lib/useVoice';
+import { useVoice, voiceErrorKey } from '../lib/useVoice';
 import { WaText } from '../components/WaText';
 
 type Provider = 'anthropic' | 'openai';
@@ -255,7 +255,7 @@ export function AiAgentSettings() {
         {(voice.supported || voice.canSpeak) && (
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-tx3" aria-live="polite">
             {voice.listening && <span className="text-danger">{t('pg_ai.voiceListening')}{voice.interim ? `: ${voice.interim}` : ''}</span>}
-            {voice.error && !voice.listening && <span className="text-warning">{t(voice.error === 'not-allowed' ? 'pg_ai.voiceDenied' : 'pg_ai.voiceError')}</span>}
+            {voice.error && !voice.listening && <span className="text-warning">{t(voiceErrorKey(voice.error))}</span>}
             {voice.canSpeak && (
               <button type="button" onClick={toggleAutoSpeak} aria-pressed={autoSpeak}
                 className="inline-flex items-center gap-1 hover:text-tx1">

@@ -37,6 +37,7 @@ export function useVoice(lang: string, onFinal: (text: string) => void) {
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recRef = useRef<RecognitionLike | null>(null);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finalRef = useRef(onFinal);
   useEffect(() => { finalRef.current = onFinal; }, [onFinal]);
 
@@ -46,30 +47,46 @@ export function useVoice(lang: string, onFinal: (text: string) => void) {
   }, [canSpeak]);
 
   const start = useCallback(() => {
-    if (!Ctor) return;
+    if (!Ctor || recRef.current) return;
     stopSpeaking(); setError(null); setInterim('');
     const rec = new Ctor();
     rec.lang = lang; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     let finalText = '';
-    rec.onresult = e => {
-      let live = '';
-      for (let i = 0; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finalText += r[0].transcript; else live += r[0].transcript;
-      }
-      setInterim(live || finalText);
-    };
-    rec.onerror = e => { setError(e.error); };
-    rec.onend = () => {
+    let liveText = '';
+    let finished = false;
+    // Selesaikan sekali saja: pakai hasil final, atau teks sementara bila berhenti sebelum final.
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (stopTimer.current) { clearTimeout(stopTimer.current); stopTimer.current = null; }
       setListening(false); setInterim(''); recRef.current = null;
-      const text = finalText.trim();
+      const text = (finalText || liveText).trim();
       if (text) finalRef.current(text);
     };
+    rec.onresult = e => {
+      let live = ''; let fin = '';
+      for (let i = 0; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) fin += r[0].transcript; else live += r[0].transcript;
+      }
+      finalText = fin; liveText = live || fin;
+      setInterim(live || fin);
+    };
+    rec.onerror = e => { if (e.error !== 'aborted') setError(e.error); };
+    rec.onend = finish;
+    (rec as RecognitionLike & { finish?: () => void }).finish = finish;
     recRef.current = rec; setListening(true);
-    try { rec.start(); } catch { setListening(false); }
+    try { rec.start(); } catch { recRef.current = null; setListening(false); setError('start-failed'); }
   }, [Ctor, lang, stopSpeaking]);
 
-  const stop = useCallback(() => { recRef.current?.stop(); }, []);
+  const stop = useCallback(() => {
+    const rec = recRef.current as (RecognitionLike & { finish?: () => void }) | null;
+    if (!rec) { setListening(false); return; }
+    try { rec.stop(); } catch { /* abaikan */ }
+    // Sebagian browser/WebView tidak memanggil onend setelah stop(): paksa selesai.
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    stopTimer.current = setTimeout(() => { try { rec.abort(); } catch { /* abaikan */ } rec.finish?.(); }, 1500);
+  }, []);
 
   const speak = useCallback((text: string, onEnd?: () => void) => {
     if (!canSpeak) { onEnd?.(); return; }
@@ -89,4 +106,16 @@ export function useVoice(lang: string, onFinal: (text: string) => void) {
   useEffect(() => () => { recRef.current?.abort(); if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
 
   return { supported: !!Ctor, canSpeak, listening, interim, speaking, error, start, stop, speak, stopSpeaking };
+}
+
+/** Kunci i18n pg_ai untuk kode error SpeechRecognition. */
+export function voiceErrorKey(code: string): string {
+  switch (code) {
+    case 'not-allowed': return 'pg_ai.voiceDenied';
+    case 'service-not-allowed': return 'pg_ai.voiceErrService';
+    case 'network': return 'pg_ai.voiceErrNetwork';
+    case 'no-speech': return 'pg_ai.voiceErrNoSpeech';
+    case 'audio-capture': return 'pg_ai.voiceErrAudio';
+    default: return 'pg_ai.voiceError';
+  }
 }
