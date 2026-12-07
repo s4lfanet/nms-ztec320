@@ -25,11 +25,11 @@ const ONUS: { x: number; y: number; cls: string }[] = [
   { x: 402, y: 610, cls: '' }, { x: 522, y: 650, cls: 'slow' }, { x: 580, y: 570, cls: '' },
 ];
 
-export function FiberNetwork({ className, fit = 'meet' }: { className?: string; fit?: 'meet' | 'slice' }) {
+export function FiberNetwork({ className, fit = 'meet', viewBox = '0 -60 640 820' }: { className?: string; fit?: 'meet' | 'slice'; viewBox?: string }) {
   return (
     <svg
       className={`fiber-net ${className ?? ''}`}
-      viewBox="0 -60 640 820"
+      viewBox={viewBox}
       preserveAspectRatio={`xMidYMid ${fit}`}
       aria-hidden="true"
       focusable="false"
