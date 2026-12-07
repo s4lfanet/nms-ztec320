@@ -1,5 +1,13 @@
 {
-  "a11y": { "togglePassword": "Show or hide password", "menu": "Open menu", "userMenu": "Account menu", "moveUp": "Move up", "moveDown": "Move down", "prevPage": "Previous page", "nextPage": "Next page" },
+  "a11y": {
+    "togglePassword": "Show or hide password",
+    "menu": "Open menu",
+    "userMenu": "Account menu",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "prevPage": "Previous page",
+    "nextPage": "Next page"
+  },
   "common": {
     "loadFailed": "Failed to load",
     "loadFailedHint": "Something went wrong. Try again.",
@@ -1695,7 +1703,15 @@
     "testConnection": "Test connection",
     "testHelp": "Sends one short message using the SAVED settings",
     "accessNote": "WhatsApp also accepts phone numbers of active users with the AI Agent permission (or super admins). Other senders are ignored without reply. The AI only reads NMS data — it cannot reboot or change configuration. After enabling WhatsApp, Start the gateway again in Alert Settings → WA Native so incoming messages are forwarded.",
-    "useDefaultModel": "Use the default model: {{model}} (then Save)"
+    "useDefaultModel": "Use the default model: {{model}} (then Save)",
+    "voiceStart": "Speak (microphone)",
+    "voiceStop": "Stop recording",
+    "voiceListening": "Listening",
+    "voiceDenied": "Microphone permission denied. Enable it in browser settings (needs HTTPS).",
+    "voiceError": "Could not hear you, try again.",
+    "voiceReadAnswers": "Read answers aloud",
+    "voiceStopReading": "Stop reading",
+    "voiceUnsupported": "Voice input is not supported in this browser (use Chrome/Edge/Safari)."
   },
   "pg_ftth": {
     "deleted": "Deleted",

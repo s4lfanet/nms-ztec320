@@ -1,5 +1,13 @@
 {
-  "a11y": { "togglePassword": "Tampilkan atau sembunyikan password", "menu": "Buka menu", "userMenu": "Menu akun", "moveUp": "Naikkan", "moveDown": "Turunkan", "prevPage": "Halaman sebelumnya", "nextPage": "Halaman berikutnya" },
+  "a11y": {
+    "togglePassword": "Tampilkan atau sembunyikan password",
+    "menu": "Buka menu",
+    "userMenu": "Menu akun",
+    "moveUp": "Naikkan",
+    "moveDown": "Turunkan",
+    "prevPage": "Halaman sebelumnya",
+    "nextPage": "Halaman berikutnya"
+  },
   "common": {
     "loadFailed": "Gagal memuat data",
     "loadFailedHint": "Terjadi kesalahan. Coba lagi.",
@@ -1695,7 +1703,15 @@
     "testConnection": "Tes koneksi",
     "testHelp": "Mengirim satu pesan pendek memakai pengaturan yang sudah DISIMPAN",
     "accessNote": "WhatsApp juga menerima nomor HP user aktif yang punya izin AI Agent (atau super admin). Pengirim lain diabaikan tanpa balasan. AI hanya membaca data NMS — tidak bisa reboot atau mengubah konfigurasi. Setelah mengaktifkan WhatsApp, klik Start ulang gateway di Pengaturan Alert → WA Native agar pesan masuk diteruskan.",
-    "useDefaultModel": "Gunakan model bawaan: {{model}} (lalu Simpan)"
+    "useDefaultModel": "Gunakan model bawaan: {{model}} (lalu Simpan)",
+    "voiceStart": "Bicara (mikrofon)",
+    "voiceStop": "Berhenti merekam",
+    "voiceListening": "Mendengarkan",
+    "voiceDenied": "Izin mikrofon ditolak. Aktifkan di pengaturan browser (butuh HTTPS).",
+    "voiceError": "Suara tidak tertangkap, coba lagi.",
+    "voiceReadAnswers": "Bacakan jawaban",
+    "voiceStopReading": "Berhenti membaca",
+    "voiceUnsupported": "Input suara tidak didukung browser ini (pakai Chrome/Edge/Safari)."
   },
   "pg_ftth": {
     "deleted": "Terhapus",

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bot, Save, Send, Loader2, ShieldCheck, KeyRound, ExternalLink, PlugZap, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Bot, Save, Send, Loader2, ShieldCheck, KeyRound, ExternalLink, PlugZap, ChevronDown, CheckCircle2, Mic, Square, Volume2, VolumeX } from 'lucide-react';
 import { toast } from '../components/Toast';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card, Input } from '../components/ui';
 import { api } from '../lib/api';
+import { useVoice } from '../lib/useVoice';
 
 type Provider = 'anthropic' | 'openai';
 interface Cfg {
@@ -59,7 +60,7 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
 }
 
 export function AiAgentSettings() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [cfg, setCfg] = useState<Cfg | null>(null);
   const [apiKey, setApiKey] = useState('');
   const [saving, setSaving] = useState(false);
@@ -68,6 +69,10 @@ export function AiAgentSettings() {
   const [q, setQ] = useState('');
   const [chat, setChat] = useState<{ role: 'user' | 'ai'; text: string }[]>([]);
   const [asking, setAsking] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(() => { try { return localStorage.getItem('ai-voice-reply') === '1'; } catch { return false; } });
+  const voiceLang = i18n.language?.startsWith('en') ? 'en-US' : 'id-ID';
+  const askFn = useRef<(text: string) => void>(() => {});
+  const voice = useVoice(voiceLang, useCallback((text: string) => askFn.current(text), []));
 
   useEffect(() => {
     api.aiSettings().then(r => {
@@ -105,14 +110,24 @@ export function AiAgentSettings() {
     } catch (e) { toast.error((e as Error).message); } finally { setSaving(false); }
   };
 
-  const ask = async (preset?: string) => {
+  const ask = async (preset?: string, viaVoice = false) => {
     const question = (preset ?? q).trim();
     if (!question) return;
     setChat(c => [...c, { role: 'user', text: question }]); setQ(''); setAsking(true);
     try {
       const r = await api.aiAsk(question);
       setChat(c => [...c, { role: 'ai', text: r.answer }]);
+      if (autoSpeak || viaVoice) voice.speak(r.answer);
     } catch (e) { toast.error((e as Error).message); } finally { setAsking(false); }
+  };
+
+  // latest-ref: onFinal suara selalu memanggil ask() versi render terbaru
+  // eslint-disable-next-line react-hooks/refs
+  askFn.current = text => { void ask(text, true); };
+  const toggleAutoSpeak = () => {
+    const v = !autoSpeak; setAutoSpeak(v);
+    try { localStorage.setItem('ai-voice-reply', v ? '1' : '0'); } catch { /* abaikan */ }
+    if (!v) voice.stopSpeaking();
   };
 
   return (
@@ -234,8 +249,32 @@ export function AiAgentSettings() {
         <div className="flex gap-2">
           <input className="input-field" value={q} onChange={e => setQ(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && ask()} placeholder={t('pg_ai.typeAQuestionReset')} />
+          {voice.supported && (
+            <Button variant={voice.listening ? 'danger' : 'secondary'} onClick={voice.listening ? voice.stop : voice.start}
+              icon={voice.listening ? <Square size={15} /> : <Mic size={15} />}
+              aria-label={voice.listening ? t('pg_ai.voiceStop') : t('pg_ai.voiceStart')}
+              title={voice.listening ? t('pg_ai.voiceStop') : t('pg_ai.voiceStart')} />
+          )}
           <Button onClick={() => ask()} loading={asking} icon={<Send size={15} />}>{t('pg_ai.send')}</Button>
         </div>
+        {(voice.supported || voice.canSpeak) && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-tx3" aria-live="polite">
+            {voice.listening && <span className="text-danger">{t('pg_ai.voiceListening')}{voice.interim ? `: ${voice.interim}` : ''}</span>}
+            {voice.error && !voice.listening && <span className="text-warning">{t(voice.error === 'not-allowed' ? 'pg_ai.voiceDenied' : 'pg_ai.voiceError')}</span>}
+            {voice.canSpeak && (
+              <button type="button" onClick={toggleAutoSpeak} aria-pressed={autoSpeak}
+                className="inline-flex items-center gap-1 hover:text-tx1">
+                {autoSpeak ? <Volume2 size={13} /> : <VolumeX size={13} />}{t('pg_ai.voiceReadAnswers')}
+              </button>
+            )}
+            {voice.speaking && (
+              <button type="button" onClick={voice.stopSpeaking} className="inline-flex items-center gap-1 text-accent hover:underline">
+                <Square size={12} />{t('pg_ai.voiceStopReading')}
+              </button>
+            )}
+            {!voice.supported && <span>{t('pg_ai.voiceUnsupported')}</span>}
+          </div>
+        )}
       </Card>
     </PageContainer>
   );
