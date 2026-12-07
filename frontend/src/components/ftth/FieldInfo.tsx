@@ -37,7 +37,7 @@ export function NodeStatusBadge({ status }: { status?: string | null }) {
   const s = status || 'active';
   if (s === 'active') return null; // normal → tidak perlu label
   return (
-    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium', STATUS_TONE[s] || STATUS_TONE.retired)}>
+    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-medium', STATUS_TONE[s] || STATUS_TONE.retired)}>
       {t(`ftthf.status.${s}`)}
     </span>
   );

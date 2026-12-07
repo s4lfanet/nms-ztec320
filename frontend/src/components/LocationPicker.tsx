@@ -239,7 +239,7 @@ function MapModal({ lat, lng, onPick, onClose }: {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="modal-overlay" />
-        <div className="relative glass-card w-full max-w-2xl p-6 text-center">
+        <div className="relative surface-card w-full max-w-2xl p-6 text-center">
           <p className="text-danger text-sm mb-3">{error}</p>
           <button onClick={onClose} className="btn-cancel text-sm">{t('cmp_loc.close')}</button>
         </div>
@@ -250,7 +250,7 @@ function MapModal({ lat, lng, onPick, onClose }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="modal-overlay" />
-      <div className="relative glass-card w-full max-w-2xl flex flex-col" style={{ maxHeight: '90vh' }}>
+      <div className="relative surface-card w-full max-w-2xl flex flex-col" style={{ maxHeight: '90vh' }}>
         <div className="px-4 py-3 border-b border-brd flex items-center justify-between">
           <h3 className="text-sm font-semibold flex items-center gap-2"><MapPin size={16} /> {t('cmp_loc.pickLocationOnMap')}</h3>
           <button onClick={onClose} className="text-tx3 hover:text-tx1"><X size={18} /></button>

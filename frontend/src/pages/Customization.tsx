@@ -108,7 +108,7 @@ export function Customization() {
     saveMutation.mutate(localColumns);
   };
 
-  if (isLoading) return <div className="animate-pulse glass-card h-64" />;
+  if (isLoading) return <div className="animate-pulse surface-card h-64" />;
 
   const columns = localColumns;
   const desktopColumns = columns.filter(c => c.visible_desktop);
@@ -211,7 +211,7 @@ export function Customization() {
                           }
                           return <td key={c.id} className="px-3 py-2 text-tx2">{val}</td>;
                         })}
-                        <td className="px-3 py-2"><span className="text-accent text-[10px]">{t('pg_cust.setting')}</span></td>
+                        <td className="px-3 py-2"><span className="text-accent text-[11px]">{t('pg_cust.setting')}</span></td>
                       </tr>
                     ))}
                   </tbody>
@@ -272,7 +272,7 @@ export function Customization() {
               <div className="text-xs text-tx3 mb-2 font-medium">{t('pg_cust.previewMobileCards')}</div>
               <div className="space-y-2 md:max-w-sm">
                 {PREVIEW_DATA.map((row, i) => (
-                  <div key={i} className="glass-card p-3 rounded-lg border border-brd/50">
+                  <div key={i} className="surface-card p-3 rounded-lg border border-brd/50">
                     <div className="flex items-center justify-between mb-2">
                       {mobileColumns.find(c => c.column_key === 'name') && (
                         <span className="font-medium text-sm">{row.name}</span>
@@ -369,7 +369,7 @@ function SignalFilterTab() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  if (isLoading) return <div className="p-6 animate-pulse h-40 glass-card" />;
+  if (isLoading) return <div className="p-6 animate-pulse h-40 surface-card" />;
 
   const range = MAX_VAL - MIN_VAL;
   const criticalPct = ((critical - MIN_VAL) / range) * 100;
@@ -423,13 +423,13 @@ function SignalFilterTab() {
         </div>
 
         {/* Drag labels */}
-        <div className="flex justify-between mt-2 text-[10px] text-tx3">
+        <div className="flex justify-between mt-2 text-[11px] text-tx3">
           <span>{t('pg_cust.dragToAdjustThe')}</span>
           <span>{t('pg_cust.dragToAdjustThe2')}</span>
         </div>
 
         {/* Scale */}
-        <div className="flex justify-between mt-3 text-[9px] md:text-[10px] text-tx3 overflow-x-auto">
+        <div className="flex justify-between mt-3 text-[11px] md:text-[11px] text-tx3 overflow-x-auto">
           {scaleValues.map(v => <span key={v} className="whitespace-nowrap">{v}</span>)}
         </div>
 
@@ -437,11 +437,11 @@ function SignalFilterTab() {
         <div className="flex justify-center gap-4 md:gap-8 mt-4">
           <div className="text-center">
             <div className="text-xl md:text-2xl font-bold text-danger">{critical.toFixed(1)} dBm</div>
-            <div className="text-[10px] text-tx3 mt-0.5">{t('pg_cust.criticalThreshold')}</div>
+            <div className="text-[11px] text-tx3 mt-0.5">{t('pg_cust.criticalThreshold')}</div>
           </div>
           <div className="text-center">
             <div className="text-xl md:text-2xl font-bold text-success">{good.toFixed(1)} dBm</div>
-            <div className="text-[10px] text-tx3 mt-0.5">{t('pg_cust.goodThreshold')}</div>
+            <div className="text-[11px] text-tx3 mt-0.5">{t('pg_cust.goodThreshold')}</div>
           </div>
         </div>
       </div>
@@ -570,26 +570,26 @@ function RxColorsTab() {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 min-w-0 order-none">
                 <div className="min-w-0">
-                  <label className="text-[10px] text-tx3 block mb-0.5">Min (dBm)</label>
+                  <label className="text-[11px] text-tx3 block mb-0.5">Min (dBm)</label>
                   <input type="number" step="0.5" value={r.min}
                     onChange={e => updateRange(i, 'min', parseFloat(e.target.value))}
                     className="w-full min-w-0 px-2 py-1.5 rounded-lg bg-glass border border-brd text-sm focus:border-accent focus:outline-none" />
                 </div>
                 <div className="min-w-0">
-                  <label className="text-[10px] text-tx3 block mb-0.5">Max (dBm)</label>
+                  <label className="text-[11px] text-tx3 block mb-0.5">Max (dBm)</label>
                   <input type="number" step="0.5" value={r.max}
                     onChange={e => updateRange(i, 'max', parseFloat(e.target.value))}
                     className="w-full min-w-0 px-2 py-1.5 rounded-lg bg-glass border border-brd text-sm focus:border-accent focus:outline-none" />
                 </div>
                 <div className="min-w-0">
-                  <label className="text-[10px] text-tx3 block mb-0.5">{t('pg_cust.colour')}</label>
+                  <label className="text-[11px] text-tx3 block mb-0.5">{t('pg_cust.colour')}</label>
                   <select value={r.color} onChange={e => updateRange(i, 'color', e.target.value)}
                     className="w-full min-w-0 px-2 py-1.5 rounded-lg bg-glass border border-brd text-sm focus:border-accent focus:outline-none">
                     {colorOptions.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
                 <div className="min-w-0">
-                  <label className="text-[10px] text-tx3 block mb-0.5">Label</label>
+                  <label className="text-[11px] text-tx3 block mb-0.5">Label</label>
                   <input type="text" value={r.label || ''} placeholder={t('pg_cust.eGGood')}
                     onChange={e => updateRange(i, 'label', e.target.value)}
                     className="w-full min-w-0 px-2 py-1.5 rounded-lg bg-glass border border-brd text-sm focus:border-accent focus:outline-none" />

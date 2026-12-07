@@ -55,7 +55,7 @@ function MiniTrafficChart({ points, portName }: { points: TrafficPoint[]; portNa
           </linearGradient>
         </defs>
         <XAxis dataKey="t" hide />
-        <YAxis tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} width={30} domain={yDomain} allowDataOverflow={false} />
+        <YAxis tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} width={30} domain={yDomain} allowDataOverflow={false} />
         <Tooltip
           contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 11 }}
           labelStyle={{ color: 'var(--text-2)' }}
@@ -110,8 +110,8 @@ function HistorySection({ title, subtitle, oltId, portType, portName, period }: 
                 <stop offset="95%" stopColor="var(--color-info)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="t" tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} interval="preserveStartEnd" />
-            <YAxis tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} width={35} domain={(() => { const mx = Math.max(...chartData.map(d => Math.max(d.dl, d.ul)), 0); return mx > 0 ? [0, mx * 1.1] : [0, 1]; })()} allowDataOverflow={false} />
+            <XAxis dataKey="t" tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} interval="preserveStartEnd" />
+            <YAxis tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} width={35} domain={(() => { const mx = Math.max(...chartData.map(d => Math.max(d.dl, d.ul)), 0); return mx > 0 ? [0, mx * 1.1] : [0, 1]; })()} allowDataOverflow={false} />
             <Tooltip
               contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 11 }}
               labelStyle={{ color: 'var(--text-2)' }}
@@ -182,8 +182,8 @@ function LiveTrafficSection({ oltId, portType, portName }: { oltId: number; port
                 <stop offset="95%" stopColor="var(--color-info)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="t" tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} interval="preserveStartEnd" />
-            <YAxis tick={{ fontSize: 9, fill: 'var(--color-tx3)' }} width={35} domain={(() => { const mx = Math.max(...samples.map(d => Math.max(d.dl, d.ul)), 0); return mx > 0 ? [0, mx * 1.1] : [0, 1]; })()} allowDataOverflow={false} />
+            <XAxis dataKey="t" tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} interval="preserveStartEnd" />
+            <YAxis tick={{ fontSize: 11, fill: 'var(--color-tx3)' }} width={35} domain={(() => { const mx = Math.max(...samples.map(d => Math.max(d.dl, d.ul)), 0); return mx > 0 ? [0, mx * 1.1] : [0, 1]; })()} allowDataOverflow={false} />
             <Tooltip
               contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 11 }}
               labelStyle={{ color: 'var(--text-2)' }}
@@ -334,7 +334,7 @@ export function Traffic() {
 
       {/* Grid */}
       {isLoading ? (
-        <div className="glass-card p-10 text-center text-tx3 text-sm">{t('pg_traffic.loadingTrafficData')}</div>
+        <div className="surface-card p-10 text-center text-tx3 text-sm">{t('pg_traffic.loadingTrafficData')}</div>
       ) : !oltId ? (
         <EmptyState icon={Server} title={t('pg_traffic.noOltWithCli')} description={t('pg_traffic.addCliCredentialsTo')} />
       ) : cards.length === 0 ? (

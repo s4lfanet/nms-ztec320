@@ -102,7 +102,7 @@ export function OltConfiguration() {
       ]} />
 
       {/* OLT Header */}
-      <div className="glass-card p-4 md:p-5">
+      <div className="surface-card p-4 md:p-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4">
           <div className="flex items-center gap-3 md:gap-4">
             <OltImageSlot olt={olt} canManage={canManage} />
@@ -116,10 +116,10 @@ export function OltConfiguration() {
             </div>
           </div>
           <div className="grid grid-cols-2 md:flex md:flex-wrap gap-3 md:gap-6 text-xs md:text-sm">
-            <div><div className="text-[10px] text-tx3">Model</div><strong className="truncate block">{olt.model}</strong></div>
-            {olt.firmware_version && <div><div className="text-[10px] text-tx3">Firmware</div><strong className="text-[11px] truncate block">{String(olt.firmware_version).substring(0, 30)}</strong></div>}
-            <div><div className="text-[10px] text-tx3">IP Address</div><strong>{olt.ip_address}</strong></div>
-            <div><div className="text-[10px] text-tx3">{t('oc.lastSync')}</div><strong className="text-xs">{formatDate(olt.last_sync)}</strong></div>
+            <div><div className="text-[11px] text-tx3">Model</div><strong className="truncate block">{olt.model}</strong></div>
+            {olt.firmware_version && <div><div className="text-[11px] text-tx3">Firmware</div><strong className="text-[11px] truncate block">{String(olt.firmware_version).substring(0, 30)}</strong></div>}
+            <div><div className="text-[11px] text-tx3">IP Address</div><strong>{olt.ip_address}</strong></div>
+            <div><div className="text-[11px] text-tx3">{t('oc.lastSync')}</div><strong className="text-xs">{formatDate(olt.last_sync)}</strong></div>
           </div>
         </div>
       </div>
@@ -176,7 +176,7 @@ export function OltConfiguration() {
       <RackDiagramRouter oltId={String(id)} oltVendor={olt.vendor} oltModel={olt.model} oltName={olt.name} oltIp={olt.ip_address} isOnline={olt.is_online} lastSync={olt.last_sync} />
 
       {/* Configuration Tabs */}
-      <div className="glass-card">
+      <div className="surface-card">
         <div className="p-3 md:p-4 border-b border-brd overflow-x-auto scrollbar-thin">
           <Tabs
             mobileGrid={4}
@@ -468,16 +468,16 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
               <span className={cn('px-1.5 py-0.5 rounded text-[11px] md:text-xs font-medium', isUp ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>
                 {String(uplink.oper_status || '-').toUpperCase()}
               </span>
-              <span className="text-[10px] md:text-xs text-tx3 truncate">{String(uplink.speed || 'N/A')} <span className="hidden sm:inline">{String(uplink.duplex || '').toUpperCase()} {String(uplink.medium || '')}</span></span>
+              <span className="text-[11px] md:text-xs text-tx3 truncate">{String(uplink.speed || 'N/A')} <span className="hidden sm:inline">{String(uplink.duplex || '').toUpperCase()} {String(uplink.medium || '')}</span></span>
             </div>
           </div>
         </div>
         <div className="flex items-center gap-1.5 md:gap-3 flex-shrink-0">
-          <div className="text-right text-[9px] md:text-xs">
+          <div className="text-right text-[11px] md:text-xs">
             <div className="text-tx3 hidden sm:block">DL / UL</div>
             <div className="font-bold">
               <span className="hidden sm:inline">{formatRate(uplink.input_rate)} / {formatRate(uplink.output_rate)}</span>
-              <span className="sm:hidden text-[9px]">
+              <span className="sm:hidden text-[11px]">
                 <span className="text-accent">↓{formatRate(uplink.input_rate).replace(' ', '')}</span>{' '}
                 <span className="text-success">↑{formatRate(uplink.output_rate).replace(' ', '')}</span>
               </span>
@@ -628,7 +628,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
                 <div><label className="text-xs text-tx3 block mb-1">{t('oc.gatewayOpt')}</label>
                   <input value={ipForm.ip_gateway} onChange={e => setIpForm({ ...ipForm, ip_gateway: e.target.value })}
                     className="w-full h-8 px-3 rounded-lg bg-glass border border-brd text-sm font-mono" placeholder="e.g. 172.16.88.1" /></div>
-                <div className="text-[10px] text-tx3">{t('oc.ipHint')}</div>
+                <div className="text-[11px] text-tx3">{t('oc.ipHint')}</div>
                 <div className="flex gap-2">
                   <button onClick={() => { onIp.mutate({ uplinkId: Number(uplink.id), ...ipForm }); setEditingIp(false); }} className="px-3 py-1 rounded-lg bg-accent text-white text-xs">{t('common.save')}</button>
                   <button onClick={() => setEditingIp(false)} className="px-3 py-1 rounded-lg bg-glass text-xs">{t('common.cancel')}</button>
@@ -656,7 +656,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
             <div className="grid grid-cols-2 gap-2 md:gap-4 mb-3">
               {/* IN */}
               <div className="text-center">
-                <div className="text-[10px] md:text-xs text-tx3 mb-1">▼ Download (IN)</div>
+                <div className="text-[11px] md:text-xs text-tx3 mb-1">▼ Download (IN)</div>
                 <div className="text-base md:text-lg font-extrabold text-accent">{formatRate(uplink.input_rate)}</div>
                 <div className="text-xs text-tx3 mt-0.5">Util: {String(uplink.input_utilization || '0%')}</div>
                 <div className="h-2 rounded-full bg-glass overflow-hidden mt-1">
@@ -665,7 +665,7 @@ function UplinkCard({ uplink, canManage, onToggle, onDesc, onVlan, onVlanRemove,
               </div>
               {/* OUT */}
               <div className="text-center">
-                <div className="text-[10px] md:text-xs text-tx3 mb-1">▲ Upload (OUT)</div>
+                <div className="text-[11px] md:text-xs text-tx3 mb-1">▲ Upload (OUT)</div>
                 <div className="text-base md:text-lg font-extrabold text-success">{formatRate(uplink.output_rate)}</div>
                 <div className="text-xs text-tx3 mt-0.5">Util: {String(uplink.output_utilization || '0%')}</div>
                 <div className="h-2 rounded-full bg-glass overflow-hidden mt-1">
@@ -799,12 +799,12 @@ function PonCardsTab({ oltId, canManage }: { oltId: number; canManage: boolean }
       </div>
       <div className="flex items-center gap-3 md:gap-6 p-3 md:p-4 rounded-xl bg-accent/5 border border-accent/20 mb-3">
         <div className="flex items-center gap-2"><HardDrive size={18} className="text-accent" /><strong className="text-xs md:text-sm">PON</strong></div>
-        {gponCount > 0 && <span className="text-[10px] text-success font-mono">GPON: {gponCount}</span>}
-        {eponCount > 0 && <span className="text-[10px] text-info font-mono">EPON: {eponCount}</span>}
+        {gponCount > 0 && <span className="text-[11px] text-success font-mono">GPON: {gponCount}</span>}
+        {eponCount > 0 && <span className="text-[11px] text-info font-mono">EPON: {eponCount}</span>}
         <div className="flex-1" />
-        <div className="text-center"><div className="text-base md:text-lg font-extrabold">{totalOnu}</div><div className="text-[10px] md:text-xs text-tx3">Total</div></div>
-        <div className="text-center"><div className="text-base md:text-lg font-extrabold text-success">{totalOnline}</div><div className="text-[10px] md:text-xs text-tx3">Online</div></div>
-        <div className="text-center"><div className="text-base md:text-lg font-extrabold text-danger">{totalOnu - totalOnline}</div><div className="text-[10px] md:text-xs text-tx3">Offline</div></div>
+        <div className="text-center"><div className="text-base md:text-lg font-extrabold">{totalOnu}</div><div className="text-[11px] md:text-xs text-tx3">Total</div></div>
+        <div className="text-center"><div className="text-base md:text-lg font-extrabold text-success">{totalOnline}</div><div className="text-[11px] md:text-xs text-tx3">Online</div></div>
+        <div className="text-center"><div className="text-base md:text-lg font-extrabold text-danger">{totalOnu - totalOnline}</div><div className="text-[11px] md:text-xs text-tx3">Offline</div></div>
       </div>
       {ports.map((pp: Record<string, unknown>, i: number) => (
         <PonPortCard key={String(pp.id ?? `ph-${i}`)} port={pp} canManage={canManage} onToggle={toggleMut} onEdit={editMut} oltId={oltId} />
@@ -871,20 +871,20 @@ function PonPortCard({ port, canManage, onToggle, onEdit, oltId }: {
               )}
               {String(port.name || '') && <span className="text-xs md:text-sm font-semibold text-accent truncate">{String(port.name)}</span>}
             </div>
-            <div className="text-[10px] md:text-xs text-tx3 mt-0.5 truncate font-mono">{portName}</div>
+            <div className="text-[11px] md:text-xs text-tx3 mt-0.5 truncate font-mono">{portName}</div>
           </div>
         </div>
         <div className="flex items-center gap-1.5 md:gap-4 flex-shrink-0">
           <div className="flex gap-1.5 md:gap-4 text-center">
-            <div><div className="text-sm md:text-base font-extrabold">{onuCount}</div><div className="text-[10px] md:text-xs text-tx3">ONU</div></div>
-            <div className="hidden sm:block"><div className="text-sm md:text-base font-extrabold text-success">{onuOnline}</div><div className="text-[10px] md:text-xs text-tx3">Online</div></div>
-            <div className="hidden sm:block"><div className="text-sm md:text-base font-extrabold text-danger">{onuCount - onuOnline}</div><div className="text-[10px] md:text-xs text-tx3">Off</div></div>
+            <div><div className="text-sm md:text-base font-extrabold">{onuCount}</div><div className="text-[11px] md:text-xs text-tx3">ONU</div></div>
+            <div className="hidden sm:block"><div className="text-sm md:text-base font-extrabold text-success">{onuOnline}</div><div className="text-[11px] md:text-xs text-tx3">Online</div></div>
+            <div className="hidden sm:block"><div className="text-sm md:text-base font-extrabold text-danger">{onuCount - onuOnline}</div><div className="text-[11px] md:text-xs text-tx3">Off</div></div>
           </div>
           <div className="w-10 md:w-20 hidden md:block">
             <div className="h-1.5 rounded-full bg-glass overflow-hidden">
               <div className={cn('h-full rounded-full', util > 80 ? 'bg-success' : util > 50 ? 'bg-warning' : 'bg-danger')} style={{ width: `${util}%` }} />
             </div>
-            <div className="text-[10px] md:text-xs text-tx3 text-center mt-0.5">{util}%</div>
+            <div className="text-[11px] md:text-xs text-tx3 text-center mt-0.5">{util}%</div>
           </div>
           <div className="flex gap-1">
             {canManage && hasId && <button onClick={e => { e.stopPropagation(); onToggle.mutate({ portId: Number(port.id), action: isUp ? 'disable' : 'enable' }); }}
@@ -1064,7 +1064,7 @@ function VlansTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
       </div>
 
       {showAdd && (
-        <div className="glass-card p-4 mb-4 space-y-3">
+        <div className="surface-card p-4 mb-4 space-y-3">
           <h6 className="text-sm font-semibold">{t('oc.createVlan')}</h6>
           <div className="flex gap-3">
             <div className="w-32">
@@ -1161,7 +1161,7 @@ function VlansTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
             ) : (
               <div className="text-xs text-tx2">Name: {String(v.vlan_name || '-')}</div>
             )}
-            {String(v.onu_profiles || '-') !== '-' && <div className="text-[10px] text-tx3">Profiles: {String(v.onu_profiles)}</div>}
+            {String(v.onu_profiles || '-') !== '-' && <div className="text-[11px] text-tx3">Profiles: {String(v.onu_profiles)}</div>}
           </div>
         ))}
       </div>
@@ -1283,7 +1283,7 @@ function OnuTypesTab({ oltId, canManage }: { oltId: number; canManage: boolean }
       </div>
 
       {showAdd && (
-        <div className="glass-card p-4 mb-4 space-y-4">
+        <div className="surface-card p-4 mb-4 space-y-4">
           {/* Basic Info */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2"><label className="text-xs text-tx3">Type Name</label><input value={addForm.name} onChange={e => setAddForm({ ...addForm, name: e.target.value })} className="w-full h-8 px-3 rounded-lg bg-glass border border-brd text-sm" placeholder="e.g. F670L" /></div>
@@ -1391,8 +1391,8 @@ function OnuTypesTab({ oltId, canManage }: { oltId: number; canManage: boolean }
                 className="p-1.5 rounded hover:bg-danger/15 text-tx3 hover:text-danger"><Trash2 size={13} /></button>}
             </div>
             {String(ty.description || '-') !== '-' && <div className="text-xs text-tx3 mb-1">{String(ty.description)}</div>}
-            {String(ty.interfaces || '') && <div className="text-[10px] text-tx3 mb-1 font-mono">{String(ty.interfaces)}</div>}
-            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-tx3">
+            {String(ty.interfaces || '') && <div className="text-[11px] text-tx3 mb-1 font-mono">{String(ty.interfaces)}</div>}
+            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-tx3">
               <span>T-CONT: <strong className="text-tx2">{String(ty.max_tcont || '8')}</strong></span>
               <span>GEM: <strong className="text-tx2">{String(ty.max_gem || '32')}</strong></span>
               <span>Switch: <strong className="text-tx2">{String(ty.max_switch || '16')}</strong></span>
@@ -1455,7 +1455,7 @@ function WanIpTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
       </div>
 
       {showAdd && (
-        <div className="glass-card p-4 mb-4 space-y-3">
+        <div className="surface-card p-4 mb-4 space-y-3">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div><label className="text-xs text-tx3">Profile Name</label><input value={addForm.name} onChange={e => setAddForm({ ...addForm, name: e.target.value })} className="w-full h-8 px-3 rounded-lg bg-glass border border-brd text-sm" placeholder="e.g. my_wan" /></div>
             <div><label className="text-xs text-tx3">IP Mode</label><select value={addForm.ip_mode} onChange={e => setAddForm({ ...addForm, ip_mode: e.target.value })} className="w-full h-8 px-3 rounded-lg bg-glass border border-brd text-sm"><option value="dhcp">DHCP</option><option value="static">Static</option></select></div>
@@ -1527,7 +1527,7 @@ function WanIpTab({ oltId, canManage }: { oltId: number; canManage: boolean }) {
                   {canManage && <button onClick={() => confirm({ title: t('oc.deleteWan'), message: t('oc.deleteTypeMsg', { name: wp.name }), variant: 'danger' }).then(ok => ok && deleteMut.mutate(Number(wp.id)))}
                     className="p-1.5 rounded hover:bg-danger/15 text-tx3 hover:text-danger"><Trash2 size={13} /></button>}
                 </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-tx3">
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-tx3">
                   <span>VLAN: <strong className="text-tx2">{String(wp.vlan || '-')}</strong></span>
                   <span>Pri: <strong className="text-tx2">{String(wp.priority || '-')}</strong></span>
                   {!isDhcp && <span>IP: <strong className="text-tx2">{String(wp.ip_address)}</strong></span>}
@@ -1984,10 +1984,10 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                 <div className="flex flex-col items-end gap-0.5">
                   <div className="flex items-center gap-2">
                     <span className={cn('px-1.5 py-0.5 rounded text-[11px]', String(c.status || '').toUpperCase() === 'INSERVICE' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{String(c.status || '-')}</span>
-                    <span className="text-[10px] text-tx3">{String(c.ports_up || '0')}↑ / {String(c.ports_down || '0')}↓</span>
+                    <span className="text-[11px] text-tx3">{String(c.ports_up || '0')}↑ / {String(c.ports_down || '0')}↓</span>
                   </div>
                   {Boolean(c.cpu_usage || c.memory_usage || c.temperature) && (
-                    <span className="text-[10px] text-tx3">
+                    <span className="text-[11px] text-tx3">
                       {c.cpu_usage ? `CPU ${Number(c.cpu_usage)}%` : ''}{c.cpu_usage && (c.memory_usage || c.temperature) ? ' · ' : ''}
                       {c.memory_usage ? `MEM ${Number(c.memory_usage)}%` : ''}{c.memory_usage && c.temperature ? ' · ' : ''}
                       {c.temperature ? `${Number(c.temperature)}°C` : ''}
@@ -2127,9 +2127,9 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
 
 function MiniStat({ label, value, color }: { label: string; value: number | string | undefined; color?: string }) {
   return (
-    <div className="glass-card p-2 md:p-3 text-center">
+    <div className="surface-card p-2 md:p-3 text-center">
       <div className={cn('text-sm md:text-lg font-extrabold', color || 'text-tx1')}>{value ?? 0}</div>
-      <div className="text-[10px] md:text-xs text-tx3 mt-0.5 truncate">{label}</div>
+      <div className="text-[11px] md:text-xs text-tx3 mt-0.5 truncate">{label}</div>
     </div>
   );
 }

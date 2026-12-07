@@ -272,13 +272,13 @@ function NotifDropdown({
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium truncate">{n.title}</span>
                         {isAcked && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-medium bg-success/15 text-success flex-shrink-0">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium bg-success/15 text-success flex-shrink-0">
                             <CheckCircle2 size={9} /> ACK
                           </span>
                         )}
                       </div>
                       <div className="text-xs text-tx3 mt-0.5 line-clamp-2">{n.message.split('\n')[0]}</div>
-                      <div className="text-[10px] text-tx3/70 mt-1 flex items-center gap-2">
+                      <div className="text-[11px] text-tx3/70 mt-1 flex items-center gap-2">
                         <span>{n.created_at ? new Date(n.created_at).toLocaleString() : ''}</span>
                         {isAcked && n.acknowledged_by && <span className="text-success/70">by {n.acknowledged_by}</span>}
                       </div>
@@ -301,7 +301,7 @@ function NotifDropdown({
             })}
             {resolvedNotifs.length > 0 && (
               <>
-                <div className="px-4 py-1.5 bg-glass/30 border-b border-brd/50 text-[10px] font-medium text-tx3">
+                <div className="px-4 py-1.5 bg-glass/30 border-b border-brd/50 text-[11px] font-medium text-tx3">
                   {t('topbar.resolved', { count: resolvedNotifs.length })}
                 </div>
                 {resolvedNotifs.map((n) => (
@@ -317,12 +317,12 @@ function NotifDropdown({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium truncate line-through">{n.title}</span>
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-medium bg-success/15 text-success flex-shrink-0">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium bg-success/15 text-success flex-shrink-0">
                             <CheckCircle2 size={9} /> RESOLVED
                           </span>
                         </div>
                         <div className="text-xs text-tx3 mt-0.5 line-clamp-1">{n.message.split('\n')[0]}</div>
-                        <div className="text-[10px] text-tx3/70 mt-1">
+                        <div className="text-[11px] text-tx3/70 mt-1">
                           {n.resolved_at ? t('topbar.resolvedAt', { time: new Date(n.resolved_at).toLocaleString() }) : ''}
                         </div>
                       </div>
@@ -436,7 +436,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
         <Icon size={18} className={cn('text-tx2 transition-colors', isOpen && cfg.iconActiveClass)} />
         {badge > 0 && (
           <div className={cn(
-            'absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center animate-pulse-once',
+            'absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[11px] font-bold flex items-center justify-center animate-pulse-once',
             cfg.badgeClass
           )}>
             {badge > 99 ? '99+' : badge}
@@ -534,17 +534,17 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
             </div>
             <div className="text-left hidden sm:block">
               <div className="text-sm font-medium leading-tight">{user?.full_name || 'Admin'}</div>
-              <div className="text-[10px] text-tx3 leading-tight">{user?.is_super_admin && (!user?.role || user.role === 'User') ? t('topbar.superAdmin') : (user?.role || 'User')}</div>
+              <div className="text-[11px] text-tx3 leading-tight">{user?.is_super_admin && (!user?.role || user.role === 'User') ? t('topbar.superAdmin') : (user?.role || 'User')}</div>
             </div>
           </button>
 
           {showMenu && createPortal(
-            <div ref={userMenuDropRef} style={{ position: 'fixed' }} className="top-14 right-2 w-52 max-w-[calc(100vw-1rem)] py-1.5 glass-card surface-solid bg-surface rounded-lg z-[999] animate-fade-in shadow-lg">
+            <div ref={userMenuDropRef} style={{ position: 'fixed' }} className="top-14 right-2 w-52 max-w-[calc(100vw-1rem)] py-1.5 surface-card surface-solid bg-surface rounded-lg z-[999] animate-fade-in shadow-lg">
               <div className="px-4 py-2.5 border-b border-brd">
                 <div className="text-sm font-medium">{user?.full_name || 'Admin'}</div>
                 <div className="text-xs text-tx3">{user?.username || ''}</div>
                 {user?.is_super_admin && (
-                  <div className="text-[10px] text-accent font-medium mt-0.5">{t('topbar.superAdmin')}</div>
+                  <div className="text-[11px] text-accent font-medium mt-0.5">{t('topbar.superAdmin')}</div>
                 )}
               </div>
               <button onClick={() => { setShowMenu(false); navigate('/dashboard/profile'); }} className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm hover:bg-glass transition-colors">
@@ -554,7 +554,7 @@ export function Topbar({ onMenuClick }: { onMenuClick?: () => void }) {
               <button onClick={() => { setShowMenu(false); setOpenNotif('general'); }} className="sm:hidden flex items-center gap-2.5 w-full px-4 py-2.5 text-sm hover:bg-glass transition-colors">
                 <Bell size={16} className="text-tx3" />
                 <span className="flex-1 text-left">{t('topbar.notifications')}</span>
-                {generalUnread > 0 && <span className="px-1.5 min-w-[18px] h-[18px] rounded-full bg-accent text-white text-[10px] font-bold flex items-center justify-center">{generalUnread > 99 ? '99+' : generalUnread}</span>}
+                {generalUnread > 0 && <span className="px-1.5 min-w-[18px] h-[18px] rounded-full bg-accent text-white text-[11px] font-bold flex items-center justify-center">{generalUnread > 99 ? '99+' : generalUnread}</span>}
               </button>
               <hr className="border-brd my-1" />
               <button

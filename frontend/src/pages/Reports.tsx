@@ -59,7 +59,7 @@ export function Reports() {
                 <div className="flex flex-wrap gap-2 mb-3">
                   {Object.entries(r.extra).map(([k, v]) => (
                     <div key={k} className="flex items-center gap-1">
-                      <label className="text-[10px] text-tx3">{k}:</label>
+                      <label className="text-[11px] text-tx3">{k}:</label>
                       <input value={extras[`${r.key}_${k}`] ?? v}
                         onChange={e => setExtras(prev => ({ ...prev, [`${r.key}_${k}`]: e.target.value }))}
                         className="w-16 px-1.5 py-0.5 text-xs rounded bg-glass border border-brd outline-none focus:border-accent" />

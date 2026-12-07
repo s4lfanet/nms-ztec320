@@ -327,10 +327,10 @@ export default function Templates() {
                   <p className="text-xs text-tx3 mt-1 line-clamp-2">{t(`pg_templates.builtin_${tpl.id}`)}</p>
                   <div className="flex flex-wrap gap-1 mt-2">
                     {tpl.serviceTypes.map(st => (
-                      <span key={st} className="px-1.5 py-0.5 rounded text-[10px] bg-glass border border-brd text-tx3">{st}</span>
+                      <span key={st} className="px-1.5 py-0.5 rounded text-[11px] bg-glass border border-brd text-tx3">{st}</span>
                     ))}
-                    {tpl.ssidSupport && <span className="px-1.5 py-0.5 rounded text-[10px] bg-glass border border-brd text-tx3">SSID</span>}
-                    {tpl.tr069Support && <span className="px-1.5 py-0.5 rounded text-[10px] bg-glass border border-brd text-tx3">TR069</span>}
+                    {tpl.ssidSupport && <span className="px-1.5 py-0.5 rounded text-[11px] bg-glass border border-brd text-tx3">SSID</span>}
+                    {tpl.tr069Support && <span className="px-1.5 py-0.5 rounded text-[11px] bg-glass border border-brd text-tx3">TR069</span>}
                   </div>
                 </div>
               </div>
@@ -355,10 +355,10 @@ export default function Templates() {
                     <h3 className="font-semibold text-sm truncate">{t.name}</h3>
                     <p className="text-xs text-tx3 mt-1 line-clamp-2">{t.description || 'No description'}</p>
                     <div className="flex flex-wrap gap-1 mt-2">
-                      {t.vendor && <span className="px-1.5 py-0.5 rounded text-[10px] bg-glass border border-brd text-tx3">{t.vendor}</span>}
-                      {t.onu_type && <span className="px-1.5 py-0.5 rounded text-[10px] bg-glass border border-brd text-tx3">{t.onu_type}</span>}
-                      <span className="px-1.5 py-0.5 rounded text-[10px] bg-glass border border-brd text-tx3">VLAN {t.vlan}</span>
-                      {t.tcont_profile && <span className="px-1.5 py-0.5 rounded text-[10px] bg-glass border border-brd text-tx3">{t.tcont_profile}</span>}
+                      {t.vendor && <span className="px-1.5 py-0.5 rounded text-[11px] bg-glass border border-brd text-tx3">{t.vendor}</span>}
+                      {t.onu_type && <span className="px-1.5 py-0.5 rounded text-[11px] bg-glass border border-brd text-tx3">{t.onu_type}</span>}
+                      <span className="px-1.5 py-0.5 rounded text-[11px] bg-glass border border-brd text-tx3">VLAN {t.vlan}</span>
+                      {t.tcont_profile && <span className="px-1.5 py-0.5 rounded text-[11px] bg-glass border border-brd text-tx3">{t.tcont_profile}</span>}
                     </div>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
@@ -505,7 +505,7 @@ export default function Templates() {
                         cfg.template === t.v ? 'border-accent bg-accent/10' : 'border-brd hover:border-accent/30 bg-glass',
                       )}>
                       <div className="text-xs font-medium">{t.l}</div>
-                      <div className="text-[10px] text-tx3">{t.desc}</div>
+                      <div className="text-[11px] text-tx3">{t.desc}</div>
                     </button>
                   ))}
                 </div>

@@ -95,7 +95,7 @@ export function SearchPalette() {
           <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
             onKeyDown={onKeyDown} placeholder={t('cmp_search.searchOnusOltsOdps')}
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-tx3" />
-          <kbd className="px-1.5 py-0.5 text-[10px] rounded bg-glass text-tx3 font-mono">ESC</kbd>
+          <kbd className="px-1.5 py-0.5 text-[11px] rounded bg-glass text-tx3 font-mono">ESC</kbd>
         </div>
         <div className="max-h-[50vh] overflow-y-auto">
           {query.length < 2 && (
@@ -115,16 +115,16 @@ export function SearchPalette() {
                 <Icon size={15} className={i === selected ? 'text-accent' : 'text-tx3'} />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">{item.name}</div>
-                  <div className="text-[10px] text-tx3 truncate">
+                  <div className="text-[11px] text-tx3 truncate">
                     {TYPE_LABELS[item.type]}{item.serial ? ` • ${item.serial}` : ''}{item.ip ? ` • ${item.ip}` : ''}{item.olt ? ` • ${item.olt}` : ''}{item.status ? ` • ${item.status}` : ''}
                   </div>
                 </div>
-                <span className="text-[10px] text-tx3 flex-shrink-0">{item.type}</span>
+                <span className="text-[11px] text-tx3 flex-shrink-0">{item.type}</span>
               </button>
             );
           })}
         </div>
-        <div className="px-4 py-2 border-t border-brd flex items-center gap-3 text-[10px] text-tx3">
+        <div className="px-4 py-2 border-t border-brd flex items-center gap-3 text-[11px] text-tx3">
           <span><kbd className="px-1 py-0.5 bg-glass rounded font-mono">↑↓</kbd> {t('cmp_search.navigate')}</span>
           <span><kbd className="px-1 py-0.5 bg-glass rounded font-mono">Enter</kbd> {t('cmp_search.open')}</span>
           <span><kbd className="px-1 py-0.5 bg-glass rounded font-mono">Ctrl+K</kbd> {t('cmp_search.close')}</span>

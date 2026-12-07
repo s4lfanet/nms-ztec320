@@ -148,7 +148,7 @@ export function FirewallScriptCard() {
   };
 
   return (
-    <div className="glass-card">
+    <div className="surface-card">
       <button type="button" onClick={() => setExpanded(x => !x)} aria-expanded={expanded} className="w-full section-header text-left !min-h-0">
         <span className="section-title"><FileCode2 size={16} />{t('mtfw.genTitle')}</span>
         <ChevronDown size={16} className={cn('text-tx3 transition-transform', expanded && 'rotate-180')} />

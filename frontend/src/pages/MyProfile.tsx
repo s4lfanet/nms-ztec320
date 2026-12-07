@@ -141,7 +141,7 @@ export function MyProfile() {
             <div className="text-xs text-tx3 mb-2">{t('profile.permissions')}</div>
             <div className="flex flex-wrap gap-1 justify-center">
               {perms.length > 0 ? perms.map((p: string) => (
-                <span key={p} className="px-2 py-0.5 rounded text-[10px] bg-glass text-tx2 border border-brd">{p}</span>
+                <span key={p} className="px-2 py-0.5 rounded text-[11px] bg-glass text-tx2 border border-brd">{p}</span>
               )) : <span className="text-xs text-tx3">{user?.is_super_admin ? t('profile.allAccess') : t('profile.noPermissions')}</span>}
             </div>
           </div>
@@ -316,8 +316,8 @@ function MyAreasCard({ userId, phone, receivesAlerts }: { userId?: number; phone
           <div className="flex flex-wrap gap-1.5">
             {mine.map(a => (
               <span key={a.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-brd bg-glass text-xs">
-                <span className="font-mono text-[10px] text-tx3">{a.node_type.toUpperCase()}</span>{a.node_name}
-                {a.role === 'backup' && <span className="text-[10px] text-tx3">({t('profile.areaBackup')})</span>}
+                <span className="font-mono text-[11px] text-tx3">{a.node_type.toUpperCase()}</span>{a.node_name}
+                {a.role === 'backup' && <span className="text-[11px] text-tx3">({t('profile.areaBackup')})</span>}
               </span>
             ))}
           </div>

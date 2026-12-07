@@ -599,12 +599,12 @@ function DashboardSkeleton() {
     <div className="space-y-6 animate-pulse">
       <div className="h-8 w-48 bg-glass rounded-lg" />
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {[...Array(5)].map((_, i) => <div key={i} className="glass-card p-4 h-28" />)}
+        {[...Array(5)].map((_, i) => <div key={i} className="surface-card p-4 h-28" />)}
       </div>
-      <div className="glass-card p-5 h-20" />
+      <div className="surface-card p-5 h-20" />
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="glass-card p-5 h-64" />
-        <div className="glass-card p-5 h-64" />
+        <div className="surface-card p-5 h-64" />
+        <div className="surface-card p-5 h-64" />
       </div>
     </div>
   );

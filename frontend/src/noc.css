@@ -98,7 +98,7 @@ h1, h2, h3, h4, h5, h6, .font-display, .section-title {
 .num, .data-table td, .stat-tile, .pulse-figure { font-variant-numeric: tabular-nums; }
 
 /* ─── Bentuk datar: kartu, tile, header seksi ─── */
-.glass-card {
+.surface-card {
   background: var(--bg-card);
   background-image: none;
   border: 1px solid var(--border-color);
@@ -107,9 +107,9 @@ h1, h2, h3, h4, h5, h6, .font-display, .section-title {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-button.glass-card:hover,
-a.glass-card:hover,
-[role="button"].glass-card:hover {
+button.surface-card:hover,
+a.surface-card:hover,
+[role="button"].surface-card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-hover);
 }

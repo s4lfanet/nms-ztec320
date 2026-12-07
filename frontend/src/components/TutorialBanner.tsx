@@ -63,7 +63,7 @@ export function TutorialBanner({ title, steps, prerequisites, tips, defaultOpen 
         </button>
       </div>
       {open && (
-        <div className="glass-card p-3 md:p-5 space-y-3 md:space-y-4 border border-accent/20 w-full">
+        <div className="surface-card p-3 md:p-5 space-y-3 md:space-y-4 border border-accent/20 w-full">
           <h3 className="text-sm font-semibold flex items-center gap-2 text-accent">
             <HelpCircle size={16} /> {guide?.title || title}
           </h3>
@@ -78,7 +78,7 @@ export function TutorialBanner({ title, steps, prerequisites, tips, defaultOpen 
           <div className="space-y-2.5 md:space-y-3 text-xs md:text-sm text-tx2">
             {renderedSteps.map((step, i) => (
               <div key={i} className="flex gap-2 md:gap-3">
-                <span className="flex-shrink-0 w-5 h-5 md:w-6 md:h-6 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[10px] md:text-xs font-bold">{i + 1}</span>
+                <span className="flex-shrink-0 w-5 h-5 md:w-6 md:h-6 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[11px] md:text-xs font-bold">{i + 1}</span>
                 <div className="min-w-0">
                   <strong className="text-tx1">{step.title}</strong>
                   {step.content}

@@ -168,9 +168,9 @@ export function AutoProvision() {
                 </div>
                 <div className="flex gap-3 mt-2">
                   <button type="button" disabled={!form.ztp_enabled} onClick={() => setForm(f => ({ ...f, ztp_allowed_olts: olts.map(o => o.id) }))}
-                    className="text-[10px] text-accent hover:underline disabled:opacity-40">{t('pg_autoprov.selectAll')}</button>
+                    className="text-[11px] text-accent hover:underline disabled:opacity-40">{t('pg_autoprov.selectAll')}</button>
                   <button type="button" disabled={!form.ztp_enabled} onClick={() => setForm(f => ({ ...f, ztp_allowed_olts: [] }))}
-                    className="text-[10px] text-tx3 hover:underline disabled:opacity-40">{t('pg_autoprov.clearAll')}</button>
+                    className="text-[11px] text-tx3 hover:underline disabled:opacity-40">{t('pg_autoprov.clearAll')}</button>
                 </div>
               </div>
 
@@ -178,7 +178,7 @@ export function AutoProvision() {
                 <div className="flex items-center justify-between mb-2">
                   <label className="label-sm block">{t('pg_autoprov.internetVlanMoreThan')}</label>
                   <button type="button" onClick={() => refetchOptions()} disabled={!form.ztp_enabled}
-                    className="text-[10px] text-accent hover:underline disabled:opacity-40 flex items-center gap-1">
+                    className="text-[11px] text-accent hover:underline disabled:opacity-40 flex items-center gap-1">
                     <RefreshCw size={10} /> Refresh
                   </button>
                 </div>
@@ -219,7 +219,7 @@ export function AutoProvision() {
                     Tambah
                   </Button>
                 </div>
-                <p className="text-[10px] text-tx3 mt-1">{t('pg_autoprov.eachVlanGetsOne')}</p>
+                <p className="text-[11px] text-tx3 mt-1">{t('pg_autoprov.eachVlanGetsOne')}</p>
               </div>
 
               <div className="border-t border-brd pt-4">

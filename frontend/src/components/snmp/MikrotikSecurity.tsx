@@ -29,7 +29,7 @@ export function MikrotikSecurity({ canEdit }: { canEdit: boolean }) {
     queryKey: ['mt-security', hours], queryFn: () => api.mtSecurity(hours), refetchInterval: 30_000,
   });
 
-  if (isLoading || !data) return <div className="glass-card h-64 skeleton-shimmer" />;
+  if (isLoading || !data) return <div className="surface-card h-64 skeleton-shimmer" />;
   if (data.routers.length === 0) {
     return (
       <EmptyState icon={ShieldCheck} title={t('mtsec.emptyTitle')} description={t('mtsec.emptyDesc')}
@@ -171,7 +171,7 @@ function groupEvents(evs: MtSecSummary['events']) {
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: 'ok' | 'warn' | 'crit' }) {
   return (
-    <div className="glass-card p-3">
+    <div className="surface-card p-3">
       <div className={cn('text-2xl font-semibold num', tone === 'crit' ? 'text-danger' : tone === 'warn' ? 'text-warning' : 'text-tx1')}>{value}</div>
       <div className="text-xs text-tx2 mt-0.5">{label}</div>
     </div>
@@ -253,7 +253,7 @@ function SecSettings() {
   };
 
   return (
-    <div className="glass-card">
+    <div className="surface-card">
       <button type="button" onClick={() => setExpanded(x => !x)} aria-expanded={expanded}
         className="w-full section-header text-left !min-h-0">
         <span className="section-title"><SlidersHorizontal size={16} />{t('mtsec.settings')}</span>

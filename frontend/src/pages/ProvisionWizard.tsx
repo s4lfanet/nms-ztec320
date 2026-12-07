@@ -746,7 +746,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   ) : (
                     <Input label="Slot (Card)" type="number" value={manualSlot} onChange={e => setManualSlot(Number(e.target.value))} min={1} />
                   )}
-                  {ponSlots.length === 0 && data.oltId && <p className="text-[10px] text-tx3 mt-1">{t('wiz.syncToLoadCards')}</p>}
+                  {ponSlots.length === 0 && data.oltId && <p className="text-[11px] text-tx3 mt-1">{t('wiz.syncToLoadCards')}</p>}
                 </div>
                 {ponSlots.length > 0 ? (() => {
                   const currentSlot = ponSlots.find(s => s.card === manualSlot);
@@ -789,8 +789,8 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold font-mono">{onu.sn}</span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-glass text-tx3">{onu.vendor || '?'}</span>
-                            {onu.matched_type && <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/15 text-accent">→ {onu.matched_type}</span>}
+                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-glass text-tx3">{onu.vendor || '?'}</span>
+                            {onu.matched_type && <span className="text-[11px] px-1.5 py-0.5 rounded bg-accent/15 text-accent">→ {onu.matched_type}</span>}
                           </div>
                           <div className="text-[11px] text-tx3">PON: {onu.pon_port}</div>
                         </div>
@@ -842,7 +842,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   ]}
                 />
                 {technicians.length === 0 && (
-                  <p className="text-[10px] text-tx3 mt-1">{t('wiz.noTechUsers')}</p>
+                  <p className="text-[11px] text-tx3 mt-1">{t('wiz.noTechUsers')}</p>
                 )}
               </div>
           </div>
@@ -929,7 +929,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
             </select>
             {data.ontStyle === 'nokia' && (
               <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-[10px] text-tx3 whitespace-nowrap">security-mgmt port:</span>
+                <span className="text-[11px] text-tx3 whitespace-nowrap">security-mgmt port:</span>
                 <input type="text" value={data.securityWebPort} onChange={e => update('securityWebPort', e.target.value)}
                   className="h-7 w-16 px-2 rounded-lg bg-glass border border-brd text-xs font-mono" placeholder="212" />
               </div>
@@ -942,7 +942,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
               <div key={svc.id} className="p-3 rounded-xl border border-brd bg-glass">
                 {/* Row 1: VLAN Mode + VLAN + Label + WAN + Delete */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="w-5 h-5 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[10px] font-bold flex-shrink-0">{idx + 1}</span>
+                  <span className="w-5 h-5 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[11px] font-bold flex-shrink-0">{idx + 1}</span>
 
                   {/* VLAN Mode */}
                   <select value={svc.vlan_mode} onChange={e => {
@@ -959,7 +959,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   {/* VLAN input (disabled for untag) */}
                   {svc.vlan_mode !== 'untag' && (
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-tx3">{svc.vlan_mode === 'qinq' ? 'S-VLAN' : 'VLAN'}</span>
+                      <span className="text-[11px] text-tx3">{svc.vlan_mode === 'qinq' ? 'S-VLAN' : 'VLAN'}</span>
                       {vlanList.length > 0 ? (
                         <select value={svc.vlan} onChange={e => updateService(svc.id, 'vlan', Number(e.target.value))}
                           className="h-8 w-20 px-1.5 rounded-lg bg-glass border border-brd text-xs font-mono">
@@ -977,7 +977,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   {/* C-VLAN input (only for QinQ) */}
                   {svc.vlan_mode === 'qinq' && (
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-tx3">C-VLAN</span>
+                      <span className="text-[11px] text-tx3">C-VLAN</span>
                       {vlanList.length > 0 ? (
                         <select value={svc.cvlan} onChange={e => updateService(svc.id, 'cvlan', Number(e.target.value))}
                           className="h-8 w-20 px-1.5 rounded-lg bg-glass border border-brd text-xs font-mono">
@@ -1017,7 +1017,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                     <input value={svc.name} onChange={e => updateService(svc.id, 'name', e.target.value)}
                       className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs" placeholder={`Service name (default: service${idx + 1})`} />
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-tx3">CoS</span>
+                      <span className="text-[11px] text-tx3">CoS</span>
                       <input type="number" value={svc.cos} onChange={e => updateService(svc.id, 'cos', e.target.value)}
                         min={0} max={7} className="h-8 w-20 px-2 rounded-lg bg-glass border border-brd text-xs font-mono" placeholder="0" />
                     </div>
@@ -1051,23 +1051,23 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
           {/* Per-port VLAN map — empty keeps the default auto-tag behaviour */}
           <div className="mt-4 p-3 rounded-xl border border-brd bg-glass">
             <PortMapEditor value={data.portMap} onChange={rows => update('portMap', rows)} includeWifi={true} vlanList={vlanList} />
-            <p className="text-[10px] text-tx3 mt-1">{t('wiz.lanMapHint')}</p>
+            <p className="text-[11px] text-tx3 mt-1">{t('wiz.lanMapHint')}</p>
           </div>
 
           {/* Quick add from OLT VLAN list */}
           {vlanList.length > 0 && (
             <div className="space-y-1.5">
-              <span className="text-[10px] text-tx3">{t('wiz.addFromOltVlan')}</span>
+              <span className="text-[11px] text-tx3">{t('wiz.addFromOltVlan')}</span>
               <div className="flex flex-wrap gap-1.5">
                 {vlanList.filter(v => !data.services.find(s => s.vlan === v.vlan_id)).map(v => (
                   <button key={v.vlan_id}
                     onClick={() => setData(prev => ({ ...prev, services: [...prev.services, newService({ vlan: v.vlan_id, label: v.name || '' })] }))}
-                    className="px-2 py-1 rounded-lg bg-glass border border-brd text-[10px] text-tx2 hover:border-accent/30 hover:text-accent transition-all">
+                    className="px-2 py-1 rounded-lg bg-glass border border-brd text-[11px] text-tx2 hover:border-accent/30 hover:text-accent transition-all">
                     {v.vlan_id}{v.name ? ` — ${v.name}` : ''}
                   </button>
                 ))}
                 {vlanList.every(v => data.services.find(s => s.vlan === v.vlan_id)) && (
-                  <span className="text-[10px] text-tx3 italic">{t('wiz.allVlansAdded')}</span>
+                  <span className="text-[11px] text-tx3 italic">{t('wiz.allVlansAdded')}</span>
                 )}
               </div>
             </div>
@@ -1085,7 +1085,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                 <div className="flex items-center gap-2">
                   <Wifi size={16} className="text-accent" />
                   <h4 className="text-sm font-semibold">{t('wiz.wifiConfig')}</h4>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/15 text-accent">ZTE</span>
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-accent/15 text-accent">ZTE</span>
                 </div>
                 <Button variant="primary" icon={<Plus size={12} />} disabled={(data.wifi.ssids || []).length >= 8} onClick={() => {
                   const cur = data.wifi.ssids || [];
@@ -1111,13 +1111,13 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                       <label className="flex items-center gap-1 cursor-pointer">
                         <input type="checkbox" checked={s.enabled} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, enabled: e.target.checked }; update('wifi', { ...data.wifi, ssids: next }); }}
                           className="w-3 h-3 rounded accent-accent" />
-                        <span className="text-[10px] text-tx3">{s.enabled ? 'Enabled' : 'Disabled'}</span>
+                        <span className="text-[11px] text-tx3">{s.enabled ? 'Enabled' : 'Disabled'}</span>
                       </label>
                       {s.enabled && (
                         <label className="flex items-center gap-1 cursor-pointer ml-2">
                           <input type="checkbox" checked={s.hidden} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, hidden: e.target.checked }; update('wifi', { ...data.wifi, ssids: next }); }}
                             className="w-3 h-3 rounded accent-accent" />
-                          <span className="text-[10px] text-tx3">{t('wiz.hidden')}</span>
+                          <span className="text-[11px] text-tx3">{t('wiz.hidden')}</span>
                         </label>
                       )}
                     </div>
@@ -1128,19 +1128,19 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium">WiFi Port</label>
+                      <label className="text-[11px] text-tx3 font-medium">WiFi Port</label>
                       <select value={s.port} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, port: e.target.value }; update('wifi', { ...data.wifi, ssids: next }); }}
                         className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full">
                         {['wifi_0/1', 'wifi_0/2', 'wifi_0/3', 'wifi_0/4', 'wifi_0/5', 'wifi_0/6', 'wifi_0/7', 'wifi_0/8'].map(p => <option key={p} value={p}>{p}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium">{t('wiz.ssidName')}</label>
+                      <label className="text-[11px] text-tx3 font-medium">{t('wiz.ssidName')}</label>
                       <input value={s.name} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, name: e.target.value }; update('wifi', { ...data.wifi, ssids: next }); }}
                         className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full" placeholder={t('wiz.wifiName')} disabled={!s.enabled} />
                     </div>
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium">Auth</label>
+                      <label className="text-[11px] text-tx3 font-medium">Auth</label>
                       <select value={s.auth} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, auth: e.target.value as SsidEntry['auth'] }; update('wifi', { ...data.wifi, ssids: next }); }}
                         className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full" disabled={!s.enabled}>
                         <option value="wpa2">WPA2</option>
@@ -1150,7 +1150,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium">VLAN Tag</label>
+                      <label className="text-[11px] text-tx3 font-medium">VLAN Tag</label>
                       {vlanList.length > 0 ? (
                         <select value={s.vlan} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, vlan: e.target.value }; update('wifi', { ...data.wifi, ssids: next }); }}
                           className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full" disabled={!s.enabled}>
@@ -1165,7 +1165,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                   </div>
                   {s.enabled && s.name && s.auth !== 'open' && (
                     <div>
-                      <label className="text-[10px] text-tx3 font-medium">Password</label>
+                      <label className="text-[11px] text-tx3 font-medium">Password</label>
                       <input type="password" value={s.pass} onChange={e => { const next = [...(data.wifi.ssids || [])]; next[i] = { ...s, pass: e.target.value }; update('wifi', { ...data.wifi, ssids: next }); }}
                         className="h-8 px-2 rounded-lg bg-glass border border-brd text-xs w-full" placeholder={t('wiz.min8')} />
                     </div>
@@ -1198,7 +1198,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
                 {/* Profile selector */}
                 {tr069Profiles.length > 0 && (
                   <div>
-                    <label className="text-[10px] text-tx3 mb-0.5 block">{t('wiz.loadFromProfile')}</label>
+                    <label className="text-[11px] text-tx3 mb-0.5 block">{t('wiz.loadFromProfile')}</label>
                     <select value={data.tr069.profile_id} onChange={e => {
                       const pid = e.target.value;
                       const p = tr069Profiles.find(x => x.id === parseInt(pid));
@@ -1216,22 +1216,22 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] text-tx3 mb-0.5 block">ACS URL</label>
+                    <label className="text-[11px] text-tx3 mb-0.5 block">ACS URL</label>
                     <input value={data.tr069.acs_url} onChange={e => update('tr069', { ...data.tr069, acs_url: e.target.value })}
                       className="w-full h-8 px-2 rounded-lg bg-glass border border-brd text-xs font-mono" placeholder="http://acs:7547" />
                   </div>
                   <div>
-                    <label className="text-[10px] text-tx3 mb-0.5 block">ACS Username</label>
+                    <label className="text-[11px] text-tx3 mb-0.5 block">ACS Username</label>
                     <input value={data.tr069.acs_user} onChange={e => update('tr069', { ...data.tr069, acs_user: e.target.value })}
                       className="w-full h-8 px-2 rounded-lg bg-glass border border-brd text-xs" />
                   </div>
                   <div>
-                    <label className="text-[10px] text-tx3 mb-0.5 block">ACS Password</label>
+                    <label className="text-[11px] text-tx3 mb-0.5 block">ACS Password</label>
                     <input type="password" value={data.tr069.acs_pass} onChange={e => update('tr069', { ...data.tr069, acs_pass: e.target.value })}
                       className="w-full h-8 px-2 rounded-lg bg-glass border border-brd text-xs" />
                   </div>
                   <div>
-                    <label className="text-[10px] text-tx3 mb-0.5 block">TR069 VLAN</label>
+                    <label className="text-[11px] text-tx3 mb-0.5 block">TR069 VLAN</label>
                     <div className="flex gap-1">
                       <input type="number" value={data.tr069.tr069_vlan || ''} onChange={e => update('tr069', { ...data.tr069, tr069_vlan: Number(e.target.value) })}
                         className="flex-1 h-8 px-2 rounded-lg bg-glass border border-brd text-xs" placeholder="VLAN ID" />
@@ -1300,7 +1300,7 @@ export function ProvisionWizard({ manualMode = false }: { manualMode?: boolean }
           <div className="space-y-1.5">
             {data.services.map((svc, i) => (
               <div key={svc.id} className="flex items-center gap-2 p-2 rounded-lg bg-glass border border-brd text-xs">
-                <span className="w-5 h-5 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[10px] font-bold">{i + 1}</span>
+                <span className="w-5 h-5 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[11px] font-bold">{i + 1}</span>
                 <span className="font-mono font-semibold">VLAN {svc.vlan}</span>
                 {svc.label && <span className="text-accent">{svc.label}</span>}
                 <span className="text-tx3">• {svc.wan_mode.toUpperCase()}</span>

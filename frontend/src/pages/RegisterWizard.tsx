@@ -827,7 +827,7 @@ export function RegisterWizard() {
       )}
 
       {step === 1 && (
-        <div className="glass-card p-4 md:p-6 space-y-4">
+        <div className="surface-card p-4 md:p-6 space-y-4">
           <h2 className="text-base md:text-lg font-semibold flex items-center gap-2"><Server size={18} /> {t('wiz.selectOltDevice')}</h2>
           <p className="text-tx2 text-xs md:text-sm">{t('wiz.chooseOlt')}</p>
           <div className="grid gap-2 md:gap-3">
@@ -888,7 +888,7 @@ export function RegisterWizard() {
 
       {/* Step 2: Scan & Select ONUs */}
       {step === 2 && (
-        <div className="glass-card p-4 md:p-6 space-y-4">
+        <div className="surface-card p-4 md:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base md:text-lg font-semibold flex items-center gap-2"><Search size={18} /> {t('wiz.unconfiguredOnus')}</h2>
             <div className="flex gap-2 flex-shrink-0">
@@ -934,7 +934,7 @@ export function RegisterWizard() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-mono text-xs md:text-sm font-medium truncate">{onu.sn}</div>
-                      <div className="text-[10px] md:text-xs text-tx3 truncate">Port: {onu.pon_port} {onu.vendor ? `• ${onu.vendor}` : ''} {onu.model ? `• ${onu.model}` : ''}</div>
+                      <div className="text-[11px] md:text-xs text-tx3 truncate">Port: {onu.pon_port} {onu.vendor ? `• ${onu.vendor}` : ''} {onu.model ? `• ${onu.model}` : ''}</div>
                     </div>
                   </button>
                 );
@@ -952,7 +952,7 @@ export function RegisterWizard() {
 
       {/* Step 3: Configure */}
       {step === 3 && (
-        <div className="glass-card p-4 md:p-6 space-y-4 md:space-y-5">
+        <div className="surface-card p-4 md:p-6 space-y-4 md:space-y-5">
           <h2 className="text-base md:text-lg font-semibold flex items-center gap-2"><Settings size={18} /> {t('wiz.configuration')}</h2>
           <p className="text-tx2 text-xs md:text-sm">Configure registration parameters for {data.selectedOnus.length} ONU(s).</p>
 
@@ -982,7 +982,7 @@ export function RegisterWizard() {
                   <div className="flex items-center justify-between gap-2 p-2.5 md:p-3 rounded-xl border border-accent bg-accent/10">
                     <div className="min-w-0">
                       <div className="text-xs md:text-sm font-medium">{cur?.l || data.template}</div>
-                      <div className="text-[10px] md:text-xs text-tx3">{cur?.desc}</div>
+                      <div className="text-[11px] md:text-xs text-tx3">{cur?.desc}</div>
                     </div>
                     <Button variant="secondary" onClick={() => setShowTplPicker(v => !v)}>
                       {showTplPicker ? t('wiz.tplHide') : t('wiz.tplChange')}
@@ -1003,7 +1003,7 @@ export function RegisterWizard() {
                             data.template === x.v ? 'border-accent bg-accent/10' : 'border-brd hover:border-accent/30 bg-glass',
                           )}>
                           <div className="text-xs md:text-sm font-medium">{x.l}</div>
-                          <div className="text-[10px] md:text-xs text-tx3">{x.desc}</div>
+                          <div className="text-[11px] md:text-xs text-tx3">{x.desc}</div>
                         </button>
                       ))}
                     </div>
@@ -1256,7 +1256,7 @@ export function RegisterWizard() {
                     { vlan: data.extra.secondary_vlan || '151', label: 'Voucher' },
                   ]).map((v, i) => (
                     <div key={i} className="flex gap-2 items-center">
-                      <span className="text-[10px] text-tx3 w-6 flex-shrink-0">#{i + 1}</span>
+                      <span className="text-[11px] text-tx3 w-6 flex-shrink-0">#{i + 1}</span>
                       {vlanList.length > 0 ? (
                         <select value={v.vlan || ''} onChange={e => {
                           const cur = Array.isArray(data.extra.vlans) ? [...data.extra.vlans] : [
@@ -1300,7 +1300,7 @@ export function RegisterWizard() {
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] text-tx3 mt-1">{t('wiz.vlanOrderHint')}</p>
+                <p className="text-[11px] text-tx3 mt-1">{t('wiz.vlanOrderHint')}</p>
               </div>
 
               {/* PPPoE */}
@@ -1349,12 +1349,12 @@ export function RegisterWizard() {
                           <span className="text-xs font-semibold text-tx2">SSID {i + 1}</span>
                           <label className="flex items-center gap-1 cursor-pointer">
                             <input type="checkbox" checked={s.enabled !== false} onChange={e => { const next = [...ssids]; next[i] = { ...s, enabled: e.target.checked }; update('extra', { ...data.extra, ssids: next }); }} className="w-3 h-3 rounded accent-accent" />
-                            <span className="text-[10px] text-tx3">{s.enabled !== false ? 'ON' : 'OFF'}</span>
+                            <span className="text-[11px] text-tx3">{s.enabled !== false ? 'ON' : 'OFF'}</span>
                           </label>
                           {s.enabled !== false && (
                             <label className="flex items-center gap-1 cursor-pointer ml-2">
                               <input type="checkbox" checked={s.hidden === true} onChange={e => { const next = [...ssids]; next[i] = { ...s, hidden: e.target.checked }; update('extra', { ...data.extra, ssids: next }); }} className="w-3 h-3 rounded accent-accent" />
-                              <span className="text-[10px] text-tx3">{t('wiz.hidden')}</span>
+                              <span className="text-[11px] text-tx3">{t('wiz.hidden')}</span>
                             </label>
                           )}
                         </div>
@@ -1664,12 +1664,12 @@ export function RegisterWizard() {
                           <span className="text-xs font-semibold text-tx2">SSID {i + 1}</span>
                           <label className="flex items-center gap-1 cursor-pointer">
                             <input type="checkbox" checked={s.enabled !== false} onChange={e => { const next = [...ssids]; next[i] = { ...s, enabled: e.target.checked }; update('extra', { ...data.extra, ssids: next }); }} className="w-3 h-3 rounded accent-accent" />
-                            <span className="text-[10px] text-tx3">{s.enabled !== false ? 'ON' : 'OFF'}</span>
+                            <span className="text-[11px] text-tx3">{s.enabled !== false ? 'ON' : 'OFF'}</span>
                           </label>
                           {s.enabled !== false && (
                             <label className="flex items-center gap-1 cursor-pointer ml-2">
                               <input type="checkbox" checked={s.hidden === true} onChange={e => { const next = [...ssids]; next[i] = { ...s, hidden: e.target.checked }; update('extra', { ...data.extra, ssids: next }); }} className="w-3 h-3 rounded accent-accent" />
-                              <span className="text-[10px] text-tx3">{t('wiz.hidden')}</span>
+                              <span className="text-[11px] text-tx3">{t('wiz.hidden')}</span>
                             </label>
                           )}
                         </div>
@@ -1778,7 +1778,7 @@ export function RegisterWizard() {
                     { vlan: data.extra.voip_vlan || '151', label: 'VoIP' },
                   ]).map((v, i) => (
                     <div key={i} className="flex gap-2 items-center">
-                      <span className="text-[10px] text-tx3 w-6 flex-shrink-0">#{i + 1}</span>
+                      <span className="text-[11px] text-tx3 w-6 flex-shrink-0">#{i + 1}</span>
                       {vlanList.length > 0 ? (
                         <select value={v.vlan || ''} onChange={e => {
                           const cur = Array.isArray(data.extra.vlans) ? [...data.extra.vlans] : [
@@ -1825,7 +1825,7 @@ export function RegisterWizard() {
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] text-tx3 mt-1">{t('wiz.vlanServicePortHint')}</p>
+                <p className="text-[11px] text-tx3 mt-1">{t('wiz.vlanServicePortHint')}</p>
               </div>
 
               <Input label={t('wiz.vlanProfileName')} type="text" value={String(data.extra.vlan_profile || 'genieacs')} onChange={e => update('extra', { ...data.extra, vlan_profile: e.target.value })} />
@@ -1912,7 +1912,7 @@ export function RegisterWizard() {
                 <div className="space-y-2">
                   {fhVlans.map((v, i) => (
                     <div key={i} className="flex gap-2 items-center">
-                      <span className="text-[10px] text-tx3 w-6 flex-shrink-0">#{i + 1}</span>
+                      <span className="text-[11px] text-tx3 w-6 flex-shrink-0">#{i + 1}</span>
                       {vlanList.length > 0 ? (
                         <select value={v.vlan || ''} onChange={e => {
                           const cur = [...fhVlans];
@@ -1946,7 +1946,7 @@ export function RegisterWizard() {
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] text-tx3 mt-1">{t('wiz.defaultServicesHint')}</p>
+                <p className="text-[11px] text-tx3 mt-1">{t('wiz.defaultServicesHint')}</p>
               </div>
                 );
               })()}
@@ -2036,7 +2036,7 @@ export function RegisterWizard() {
                 <div className="space-y-2">
                   {nkVlans.map((v, i) => (
                     <div key={i} className="flex gap-2 items-center">
-                      <span className="text-[10px] text-tx3 w-6 flex-shrink-0">#{i + 1}</span>
+                      <span className="text-[11px] text-tx3 w-6 flex-shrink-0">#{i + 1}</span>
                       {vlanList.length > 0 ? (
                         <select value={v.vlan || ''} onChange={e => {
                           const cur = [...nkVlans];
@@ -2078,7 +2078,7 @@ export function RegisterWizard() {
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] text-tx3 mt-1">{t('wiz.acsLabelHint')}</p>
+                <p className="text-[11px] text-tx3 mt-1">{t('wiz.acsLabelHint')}</p>
               </div>
                 );
               })()}
@@ -2110,7 +2110,7 @@ export function RegisterWizard() {
                 </label>
                 {data.extra.enable_web !== '' && (
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-tx3">security-mgmt port:</span>
+                    <span className="text-[11px] text-tx3">security-mgmt port:</span>
                     <input type="text" value={String(data.extra.security_web_port || '212')}
                       onChange={e => update('extra', { ...data.extra, security_web_port: e.target.value })}
                       className="input-field !h-8 !text-xs w-20" placeholder="212" />
@@ -2160,7 +2160,7 @@ export function RegisterWizard() {
 
       {/* Step 4: Review & Register */}
       {step === 4 && (
-        <div className="glass-card p-4 md:p-6 space-y-4 md:space-y-5">
+        <div className="surface-card p-4 md:p-6 space-y-4 md:space-y-5">
           <h2 className="text-base md:text-lg font-semibold flex items-center gap-2"><FileText size={18} /> {t('wiz.reviewRegister')}</h2>
 
           {/* General Settings */}
@@ -2406,7 +2406,7 @@ export function RegisterWizard() {
                 {t('wiz.copyScript')}
               </Button>
             </div>
-            <pre className="code-block text-[10px] md:text-xs overflow-x-auto max-h-72 overflow-y-auto whitespace-pre">
+            <pre className="code-block text-[11px] md:text-xs overflow-x-auto max-h-72 overflow-y-auto whitespace-pre">
 {generateRegisterScript(data)}
             </pre>
             <p className="text-xs text-tx3 mt-1">Script preview untuk ONU pertama ({data.selectedOnus[0]?.sn || '-'}). ONU lainnya akan menggunakan format yang sama dengan SN & port berbeda.</p>
@@ -2419,9 +2419,9 @@ export function RegisterWizard() {
                 <div key={i} className="flex items-center gap-2 md:gap-3 p-2 rounded-lg bg-glass text-xs md:text-sm">
                   <span className="text-tx3 w-5 md:w-6 flex-shrink-0">{i + 1}.</span>
                   <span className="font-mono truncate">{onu.sn}</span>
-                  <span className="text-tx3 text-[10px] md:text-xs flex-shrink-0">{onu.pon_port}</span>
+                  <span className="text-tx3 text-[11px] md:text-xs flex-shrink-0">{onu.pon_port}</span>
                   <span className="ml-auto flex items-center gap-2 flex-shrink-0">
-                    {data.namePrefix && <span className="text-accent text-[10px] md:text-xs">{data.namePrefix}</span>}
+                    {data.namePrefix && <span className="text-accent text-[11px] md:text-xs">{data.namePrefix}</span>}
                     {odpPorts.length > 0 && (
                       <OdpPortPicker
                       compact
@@ -2460,7 +2460,7 @@ export function RegisterWizard() {
 
       {/* Step 5: Results */}
       {step === 5 && (
-        <div className="glass-card p-4 md:p-6 space-y-4 md:space-y-5">
+        <div className="surface-card p-4 md:p-6 space-y-4 md:space-y-5">
           <h2 className="text-base md:text-lg font-semibold flex items-center gap-2">
             <Check size={18} className="text-success" /> {t('wiz.results')}
           </h2>
@@ -2468,15 +2468,15 @@ export function RegisterWizard() {
           <div className="grid grid-cols-3 gap-2 md:gap-4">
             <div className="p-3 md:p-4 rounded-xl bg-success/10 border border-success/20 text-center">
               <div className="text-xl md:text-2xl font-bold text-success">{results.filter(r => r.success).length}</div>
-              <div className="text-[10px] md:text-xs text-tx3">{t('wiz.successful')}</div>
+              <div className="text-[11px] md:text-xs text-tx3">{t('wiz.successful')}</div>
             </div>
             <div className="p-3 md:p-4 rounded-xl bg-danger/10 border border-danger/20 text-center">
               <div className="text-xl md:text-2xl font-bold text-danger">{results.filter(r => !r.success).length}</div>
-              <div className="text-[10px] md:text-xs text-tx3">{t('wiz.failed')}</div>
+              <div className="text-[11px] md:text-xs text-tx3">{t('wiz.failed')}</div>
             </div>
             <div className="p-3 md:p-4 rounded-xl bg-glass border border-brd text-center">
               <div className="text-xl md:text-2xl font-bold">{results.length}</div>
-              <div className="text-[10px] md:text-xs text-tx3">Total</div>
+              <div className="text-[11px] md:text-xs text-tx3">Total</div>
             </div>
           </div>
 
@@ -2486,7 +2486,7 @@ export function RegisterWizard() {
                 r.success ? 'bg-success/5 border-success/20' : 'bg-danger/5 border-danger/20')}>
                 {r.success ? <Check size={16} className="text-success flex-shrink-0" /> : <span className="text-danger flex-shrink-0">!</span>}
                 <span className="font-mono flex-shrink-0">{r.sn}</span>
-                <span className="text-tx3 text-[10px] md:text-xs flex-1 truncate">{r.message}</span>
+                <span className="text-tx3 text-[11px] md:text-xs flex-1 truncate">{r.message}</span>
               </div>
             ))}
           </div>
@@ -2516,7 +2516,7 @@ export function RegisterWizard() {
 function InfoBox({ label, value }: { label: string; value: string }) {
   return (
     <div className="p-2 md:p-3 rounded-lg bg-glass">
-      <div className="text-[10px] md:text-xs text-tx3 mb-0.5 truncate">{label}</div>
+      <div className="text-[11px] md:text-xs text-tx3 mb-0.5 truncate">{label}</div>
       <div className="text-xs md:text-sm font-medium truncate">{value}</div>
     </div>
   );

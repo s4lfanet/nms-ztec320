@@ -215,7 +215,7 @@ function popupRow(label: string, value: unknown, opts?: { color?: string; bold?:
 function popupSection(title: string, rows: string[]): string {
   const visible = rows.filter(r => r);
   if (visible.length === 0) return '';
-  return `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(128,128,128,0.2)"><div style="font-size:9px;text-transform:uppercase;color:var(--text-3);letter-spacing:0.5px;margin-bottom:2px">${title}</div>${visible.join('')}</div>`;
+  return `<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(128,128,128,0.2)"><div style="font-size:11px;text-transform:uppercase;color:var(--text-3);letter-spacing:0.5px;margin-bottom:2px">${title}</div>${visible.join('')}</div>`;
 }
 
 function buildPopupHtml(m: MapMarker): string {
@@ -227,7 +227,7 @@ function buildPopupHtml(m: MapMarker): string {
   html += `<div style="width:10px;height:10px;border-radius:50%;background:${getMarkerColor(m)};flex-shrink:0"></div>`;
   html += `<strong style="font-size:13px">${esc(m.name)}</strong>`;
   html += `</div>`;
-  html += `<div style="font-size:10px;color:var(--text-3);margin-bottom:2px">${typeLabel}`;
+  html += `<div style="font-size:11px;color:var(--text-3);margin-bottom:2px">${typeLabel}`;
   if (m.subtype) html += ` · ${esc(String(m.subtype).toUpperCase())}`;
   if (m.status) html += ` · <span style="color:${statusColor};font-weight:600">● ${esc(m.status)}</span>`;
   html += `</div>`;
@@ -273,7 +273,7 @@ function buildPopupHtml(m: MapMarker): string {
     if (m.pppoe) {
       html += `<div style="margin-top:6px">`
         + `<button type="button" class="onu-ping-now" data-onu-id="${m.id}" style="width:100%;padding:4px 8px;font-size:11px;font-weight:600;border-radius:6px;border:1px solid rgba(6,182,212,.45);background:rgba(6,182,212,.12);color:#06b6d4;cursor:pointer">Ping client</button>`
-        + `<div class="onu-ping-result" style="margin-top:3px;font-size:10px;color:var(--text-3)"></div>`
+        + `<div class="onu-ping-result" style="margin-top:3px;font-size:11px;color:var(--text-3)"></div>`
         + `</div>`;
     }
   } else if (m.type === 'otb') {
@@ -326,7 +326,7 @@ function buildPopupHtml(m: MapMarker): string {
   }
 
   // Coordinates footer
-  html += `<div style="margin-top:4px;padding-top:3px;border-top:1px solid rgba(128,128,128,0.15);font-size:9px;color:var(--text-3)">${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</div>`;
+  html += `<div style="margin-top:4px;padding-top:3px;border-top:1px solid rgba(128,128,128,0.15);font-size:11px;color:var(--text-3)">${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</div>`;
   html += `</div>`;
   return html;
 }
@@ -702,7 +702,7 @@ export function LeafletMap({
 
   if (error) {
     return (
-      <div className="glass-card p-8 text-center">
+      <div className="surface-card p-8 text-center">
         <p className="text-danger text-sm">Failed to load map: {error}</p>
       </div>
     );
@@ -710,14 +710,14 @@ export function LeafletMap({
 
   if (!loaded) {
     return (
-      <div className="glass-card p-8 text-center">
+      <div className="surface-card p-8 text-center">
         <div className="animate-pulse text-tx3 text-sm">{t('cmp_map.loadingMap')}</div>
       </div>
     );
   }
 
   return (
-    <div className={cn('glass-card p-4', fullscreen && '!fixed inset-0 z-50 !rounded-none overflow-auto bg-bg')}>
+    <div className={cn('surface-card p-4', fullscreen && '!fixed inset-0 z-50 !rounded-none overflow-auto bg-bg')}>
       {/* Legend */}
       <div className="flex items-center gap-x-3 gap-y-1 mb-3 flex-wrap">
         {Object.entries(MARKER_LABELS).map(([k, v]) => (

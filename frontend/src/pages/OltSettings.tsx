@@ -206,7 +206,7 @@ export function OltSettings() {
     return () => clearInterval(interval);
   }, [syncingAll, olts, qc]);
 
-  if (isLoading) return <div className="animate-pulse glass-card h-64" />;
+  if (isLoading) return <div className="animate-pulse surface-card h-64" />;
 
   // Aksi per OLT (redesign Fase 2): Sync & Konfigurasi tetap sebagai ikon,
   // sisanya di menu "Lainnya" berlabel; Hapus dipisah sebagai aksi merusak.
@@ -266,16 +266,16 @@ export function OltSettings() {
             </div>
             <div className="flex items-center gap-4 self-start sm:self-auto">
               <div className="text-center">
-                <div className="text-[10px] text-tx3">{t('olts.used')}</div>
+                <div className="text-[11px] text-tx3">{t('olts.used')}</div>
                 <div className={cn('text-lg font-bold', subInfo.remaining_olts === 0 ? 'text-danger' : 'text-tx1')}>{subInfo.used_olts}</div>
               </div>
               <div className="text-tx3 text-xl">/</div>
               <div className="text-center">
-                <div className="text-[10px] text-tx3">{t('olts.max')}</div>
+                <div className="text-[11px] text-tx3">{t('olts.max')}</div>
                 <div className="text-lg font-bold text-tx1">{subInfo.max_olts}</div>
               </div>
               <div className="text-center">
-                <div className="text-[10px] text-tx3">{t('olts.remaining')}</div>
+                <div className="text-[11px] text-tx3">{t('olts.remaining')}</div>
                 <div className={cn('text-lg font-bold', subInfo.remaining_olts === 0 ? 'text-danger' : 'text-success')}>{subInfo.remaining_olts}</div>
               </div>
             </div>
@@ -326,7 +326,7 @@ export function OltSettings() {
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-sm">{olt.name}</span>
-                          <span className="px-1.5 py-0.5 rounded bg-glass border border-brd text-[10px] font-mono text-tx2">
+                          <span className="px-1.5 py-0.5 rounded bg-glass border border-brd text-[11px] font-mono text-tx2">
                             {(olt.vendor || 'zte').toUpperCase()}
                           </span>
                         </div>
@@ -625,7 +625,7 @@ function MigrateOnuModal({ oltId, oltName, onClose, onSuccess }: {
                               <span className="font-mono font-medium">{o.onu_id_str}</span>
                               <span className="text-tx3 ml-2">{o.name || 'unnamed'}</span>
                             </div>
-                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded flex-shrink-0',
+                            <span className={cn('text-[11px] px-1.5 py-0.5 rounded flex-shrink-0',
                               o.status === 'online' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{o.status}</span>
                           </div>
                         ))}
@@ -911,7 +911,7 @@ function CrossOltMigrateModal({ sourceOltId, sourceOltName, allOlts, onClose, on
                               <span className="font-mono font-medium">{o.onu_id_str}</span>
                               <span className="text-tx3 ml-2">{o.name || t('cross.unnamed')}</span>
                             </div>
-                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded flex-shrink-0',
+                            <span className={cn('text-[11px] px-1.5 py-0.5 rounded flex-shrink-0',
                               o.status === 'online' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{o.status}</span>
                           </div>
                         ))}
@@ -1259,7 +1259,7 @@ function OltModal({ mode, olt, onClose, onSuccess }: {
   if (loadingOlt) return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="modal-overlay" onClick={onClose} />
-      <div className="relative glass-card p-8 text-center"><Loader2 size={32} className="text-accent animate-spin mx-auto" /><p className="text-tx3 mt-3">{t('oltForm.loading')}</p></div>
+      <div className="relative surface-card p-8 text-center"><Loader2 size={32} className="text-accent animate-spin mx-auto" /><p className="text-tx3 mt-3">{t('oltForm.loading')}</p></div>
     </div>
   );
 
@@ -1338,11 +1338,11 @@ function OltModal({ mode, olt, onClose, onSuccess }: {
                 <div className="flex gap-2 items-center">
                   <label className="flex items-center gap-1 text-xs cursor-pointer" title={t('oltForm.telnetTip')}>
                     <input type="radio" checked={!form.ssh_enabled} onChange={() => setForm(prev => ({ ...prev, ssh_enabled: false }))} />
-                    Telnet <span className="text-[10px] opacity-60">({t('oltForm.faster')})</span>
+                    Telnet <span className="text-[11px] opacity-60">({t('oltForm.faster')})</span>
                   </label>
                   <label className="flex items-center gap-1 text-xs cursor-pointer" title={t('oltForm.sshTip')}>
                     <input type="radio" checked={form.ssh_enabled} onChange={() => setForm(prev => ({ ...prev, ssh_enabled: true }))} />
-                    SSH <span className="text-[10px] opacity-60">({t('oltForm.secure')})</span>
+                    SSH <span className="text-[11px] opacity-60">({t('oltForm.secure')})</span>
                   </label>
                 </div>
               </div>
@@ -1565,7 +1565,7 @@ function BackupHistoryModal({ oltId, oltName, onClose }: {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium">{formatDate(b.created_at)}</span>
-                        <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-medium',
+                        <span className={cn('px-1.5 py-0.5 rounded text-[11px] font-medium',
                           b.backup_type === 'auto' ? 'bg-accent/15 text-accent' : 'bg-glass text-tx3')}>
                           {b.backup_type === 'auto' ? t('backup.auto') : t('backup.manual')}
                         </span>
@@ -1640,7 +1640,7 @@ function PonPortControlModal({ oltId, oltName, onClose }: { oltId: number; oltNa
 
   return (
     <Modal open onClose={onClose} icon={<Power size={16} />} title={t('pon.title', { name: oltName })} size="lg">
-      <div className="text-[10px] text-tx3 mb-3">
+      <div className="text-[11px] text-tx3 mb-3">
         {t('pon.note')}
       </div>
       {loading ? <div className="text-xs text-tx3 py-6 text-center">{t('common.loading')}</div> : (
@@ -1653,9 +1653,9 @@ function PonPortControlModal({ oltId, oltName, onClose }: { oltId: number; oltNa
                 <span className={`w-2 h-2 rounded-full flex-shrink-0 ${up ? 'bg-success' : 'bg-danger'}`} />
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-semibold font-mono truncate">{p.port_name}</div>
-                  <div className="text-[10px] text-tx3">{p.name || p.description || ''} • {p.onu_count ?? 0} ONU</div>
+                  <div className="text-[11px] text-tx3">{p.name || p.description || ''} • {p.onu_count ?? 0} ONU</div>
                 </div>
-                <span className={`text-[10px] px-2 py-0.5 rounded ${up ? 'bg-success/20 text-success' : 'bg-danger/20 text-danger'}`}>
+                <span className={`text-[11px] px-2 py-0.5 rounded ${up ? 'bg-success/20 text-success' : 'bg-danger/20 text-danger'}`}>
                   {up ? 'UP' : 'DOWN'}
                 </span>
                 <button onClick={() => toggle(p)} disabled={busy === p.id}
