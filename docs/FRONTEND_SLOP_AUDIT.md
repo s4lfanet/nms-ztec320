@@ -25,3 +25,11 @@ Stepper jelas (desktop bernomor, mobile "Langkah n dari 4" + progress), kartu OL
 ## QA
 - tsc: lulus · vitest: 13 file / 49 tes lulus · build: lulus
 - Belum: Playwright regresi penuh, light/dark per halaman, kontras.
+
+## Tema terang (revisi)
+Latar dilembutkan agar tidak terlalu terang: bg-primary #E9EDF2, surface/card #F6F8FA (bukan putih murni), border #D3DAE3, text-3 #566477 (kontras ≥5.1:1 di atas bg-primary).
+
+## QA lanjutan
+- ESLint: sebelum 217 (181 error, 36 warn) → sesudah 217 (sama; tidak ada regresi)
+- Playwright ui_check: 32 halaman × 6 lebar, tanpa overflow horizontal
+- Screenshot tema terang 43 rute ditinjau (contact sheet)

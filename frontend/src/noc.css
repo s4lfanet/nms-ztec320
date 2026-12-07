@@ -51,20 +51,20 @@
 
 /* ─── Mode terang ─── */
 html.light {
-  --bg-primary: #F5F7FA;
-  --bg-surface: #FFFFFF;
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #F0F3F7;
-  --bg-glass: #F0F3F7;
-  --bg-glass-hover: #E8EDF3;
-  --bg-elevated: #FFFFFF;
-  --border-color: #DDE3EA;
+  --bg-primary: #E9EDF2;
+  --bg-surface: #F6F8FA;
+  --bg-card: #F6F8FA;
+  --bg-card-hover: #EDF1F5;
+  --bg-glass: #EAEEF3;
+  --bg-glass-hover: #E0E6ED;
+  --bg-elevated: #F6F8FA;
+  --border-color: #D3DAE3;
   --border-hover: #C3CCD7;
-  --line-color: #DDE3EA;
+  --line-color: #D3DAE3;
   --chart-grid: rgba(82, 97, 116, 0.22);
   --text-1: #17212E;
   --text-2: #526174;
-  --text-3: #6A788B;          /* ≥ 4.5:1 di atas #FFFFFF dan #F5F7FA */
+  --text-3: #566477;          /* ≥ 4.5:1 di atas #F6F8FA dan #E9EDF2 */
   --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #2563EB;
 
   --color-accent: #2563EB;
