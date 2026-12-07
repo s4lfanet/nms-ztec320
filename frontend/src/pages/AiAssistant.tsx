@@ -7,7 +7,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card } from '../components/ui';
 import { WaText } from '../components/WaText';
 import { api } from '../lib/api';
-import { useVoice } from '../lib/useVoice';
+import { useVoice, voiceErrorKey } from '../lib/useVoice';
 
 type Msg = { role: 'user' | 'ai'; text: string };
 
@@ -89,7 +89,7 @@ export function AiAssistant() {
             )}
             <p className="text-xs text-tx3" aria-live="polite">
               {t(`pg_ai.voiceState_${state}`)}
-              {voice.error && !voice.listening && <span className="ml-2 text-warning">{t(voice.error === 'not-allowed' ? 'pg_ai.voiceDenied' : 'pg_ai.voiceError')}</span>}
+              {voice.error && !voice.listening && <span className="ml-2 text-warning">{t(voiceErrorKey(voice.error))}</span>}
             </p>
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tx2">
               <button type="button" onClick={toggleRead} aria-pressed={readAloud} className="inline-flex items-center gap-1 hover:text-tx1">

@@ -1722,7 +1722,11 @@
     "voiceState_speaking": "Membacakan jawaban…",
     "voiceHandsFree": "Percakapan bebas tangan",
     "voiceHandsFreeHelp": "Setelah jawaban selesai dibacakan, mikrofon aktif lagi otomatis",
-    "voiceClear": "Hapus percakapan"
+    "voiceClear": "Hapus percakapan",
+    "voiceErrNetwork": "Layanan pengenalan suara tidak terjangkau (butuh internet; di Chrome memakai layanan Google). Coba ketik pertanyaannya.",
+    "voiceErrNoSpeech": "Tidak ada suara terdengar. Cek mikrofon yang dipilih.",
+    "voiceErrAudio": "Mikrofon tidak ditemukan.",
+    "voiceErrService": "Browser/aplikasi ini tidak mengizinkan pengenalan suara. Gunakan Chrome/Edge lewat HTTPS."
   },
   "pg_ftth": {
     "deleted": "Terhapus",

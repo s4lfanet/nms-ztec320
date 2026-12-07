@@ -1722,7 +1722,11 @@
     "voiceState_speaking": "Reading the answer…",
     "voiceHandsFree": "Hands-free conversation",
     "voiceHandsFreeHelp": "The microphone reopens automatically after the answer is read",
-    "voiceClear": "Clear conversation"
+    "voiceClear": "Clear conversation",
+    "voiceErrNetwork": "Speech service unreachable (needs internet; Chrome uses a Google service). Try typing instead.",
+    "voiceErrNoSpeech": "No speech heard. Check your selected microphone.",
+    "voiceErrAudio": "No microphone found.",
+    "voiceErrService": "This browser/app does not allow speech recognition. Use Chrome/Edge over HTTPS."
   },
   "pg_ftth": {
     "deleted": "Deleted",
