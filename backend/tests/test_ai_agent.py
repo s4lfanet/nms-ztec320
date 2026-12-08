@@ -444,7 +444,7 @@ def test_transcribe_needs_key_and_permission(client, monkeypatch):
     _enable('anthropic')                                   # Claude: tak punya STT, kunci STT kosong
     _login(client, 'boss')
     r = client.post('/api/ai/transcribe', data={'audio': (io.BytesIO(b'abc'), 'v.webm', 'audio/webm')}, headers=H)
-    assert r.status_code == 502 and 'Kunci' in r.get_json()['message']
+    assert r.status_code == 422 and 'Kunci' in r.get_json()['message']
     with app.app_context():
         ai_agent.save_config({'stt_api_key': 'gsk-' + secrets.token_hex(4), 'ai_stt_base_url': 'https://api.groq.com/openai/v1',
                               'ai_stt_model': 'whisper-large-v3-turbo'})
