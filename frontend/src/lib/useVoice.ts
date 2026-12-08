@@ -96,6 +96,7 @@ export function useVoice(lang: string, onFinal: (text: string) => void, transcri
       if (['service-not-allowed', 'network', 'language-not-supported'].includes(e.error) && canRecordAudio() && transcribeRef.current) {
         setEngine('server'); setError(e.error === 'network' ? 'fallback-server' : e.error); return;
       }
+      if (e.error === 'not-allowed') { void diagnoseMicDenied().then(setError); return; }
       setError(e.error);
     };
     rec.onend = finish;
@@ -118,7 +119,7 @@ export function useVoice(lang: string, onFinal: (text: string) => void, transcri
     stopSpeaking(); setError(null); setInterim('');
     let stream: MediaStream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { setError((e as DOMException).name === 'NotFoundError' ? 'audio-capture' : 'not-allowed'); return; }
+    catch (e) { setError((e as DOMException).name === 'NotFoundError' ? 'audio-capture' : await diagnoseMicDenied()); return; }
     const mime = pickMime();
     const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     const chunks: Blob[] = [];
@@ -174,10 +175,28 @@ export function useVoice(lang: string, onFinal: (text: string) => void, transcri
   return { supported: engine === 'server' ? canRecord : !!Ctor, canRecord, engine, setEngine, transcribing, hasBrowserStt: !!Ctor, canSpeak, listening, interim, speaking, error, start, stop, speak, stopSpeaking };
 }
 
+/** Bedakan penyebab izin mikrofon ditolak: kebijakan server (header) vs pengaturan situs di browser. */
+export async function diagnoseMicDenied(): Promise<string> {
+  try {
+    const pp = (document as unknown as { permissionsPolicy?: { allowsFeature(f: string): boolean }; featurePolicy?: { allowsFeature(f: string): boolean } });
+    const pol = pp.permissionsPolicy || pp.featurePolicy;
+    if (pol && !pol.allowsFeature('microphone')) return 'mic-policy';
+  } catch { /* abaikan */ }
+  try {
+    const st = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+    if (st.state === 'denied') return 'mic-site-denied';
+  } catch { /* abaikan */ }
+  if (typeof window !== 'undefined' && !window.isSecureContext) return 'mic-insecure';
+  return 'not-allowed';
+}
+
 /** Kunci i18n pg_ai untuk kode error SpeechRecognition. */
 export function voiceErrorKey(code: string): string {
   switch (code) {
     case 'not-allowed': return 'pg_ai.voiceDenied';
+    case 'mic-policy': return 'pg_ai.voiceMicPolicy';
+    case 'mic-site-denied': return 'pg_ai.voiceMicSiteDenied';
+    case 'mic-insecure': return 'pg_ai.voiceMicInsecure';
     case 'service-not-allowed': return 'pg_ai.voiceErrService';
     case 'network': return 'pg_ai.voiceErrNetwork';
     case 'no-speech': return 'pg_ai.voiceErrNoSpeech';

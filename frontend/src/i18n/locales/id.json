@@ -1736,7 +1736,10 @@
     "sttHelp": "Dipakai bila browser/PWA tidak punya pengenalan suara (mis. PWA Android). Butuh endpoint /audio/transcriptions OpenAI-compatible (OpenAI Whisper, Groq). Kosongkan kunci bila memakai OpenAI dengan kunci AI yang sama.",
     "sttBaseUrl": "Alamat API transkripsi",
     "sttModel": "Model transkripsi",
-    "sttKey": "API key transkripsi"
+    "sttKey": "API key transkripsi",
+    "voiceMicPolicy": "Mikrofon diblokir oleh server (versi server belum diperbarui). Perbarui dan restart server NMS, lalu tutup & buka lagi aplikasi.",
+    "voiceMicSiteDenied": "Mikrofon diblokir untuk situs ini. Buka Chrome → ⋮ → Setelan → Setelan situs → Mikrofon, atur situs NMS ke Izinkan, lalu muat ulang.",
+    "voiceMicInsecure": "Situs ini tidak memakai HTTPS, sehingga mikrofon tidak bisa dipakai. Akses lewat alamat https://."
   },
   "pg_ftth": {
     "deleted": "Terhapus",

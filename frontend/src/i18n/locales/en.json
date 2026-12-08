@@ -1736,7 +1736,10 @@
     "sttHelp": "Used when the browser/PWA has no speech recognition (e.g. Android PWA). Needs an OpenAI-compatible /audio/transcriptions endpoint (OpenAI Whisper, Groq). Leave the key empty to reuse the AI key when using OpenAI.",
     "sttBaseUrl": "Transcription API URL",
     "sttModel": "Transcription model",
-    "sttKey": "Transcription API key"
+    "sttKey": "Transcription API key",
+    "voiceMicPolicy": "Microphone is blocked by the server (server not updated). Update and restart the NMS server, then close and reopen the app.",
+    "voiceMicSiteDenied": "Microphone is blocked for this site. Open Chrome → ⋮ → Settings → Site settings → Microphone, set the NMS site to Allow, then reload.",
+    "voiceMicInsecure": "This site is not served over HTTPS, so the microphone cannot be used. Open it via an https:// address."
   },
   "pg_ftth": {
     "deleted": "Deleted",
