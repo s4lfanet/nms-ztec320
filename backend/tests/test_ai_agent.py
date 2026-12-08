@@ -477,3 +477,21 @@ def test_transcribe_gemini_uses_main_key(client, monkeypatch):
     assert r.status_code == 200 and r.get_json()['text'] == 'status olt'
     assert ':generateContent' in seen['url'] and 'gemini-3.5-flash-lite' in seen['url']
     assert seen['key'].startswith('sk-') and seen['mime'] == 'audio/wav'
+
+
+# ───────────── kunci Google Maps (peta FTTH) ─────────────
+
+def test_map_config_roundtrip(client):
+    _login(client, 'boss')
+    r = client.get('/api/ftth/map-config')
+    assert r.get_json() == {'success': True, 'google': False, 'google_key': ''}
+    assert client.put('/api/ftth/map-config', json={'google_key': 'pendek'}, headers=H).status_code == 400
+    key = 'AIza' + secrets.token_hex(16)
+    assert client.put('/api/ftth/map-config', json={'google_key': key}, headers=H).status_code == 200
+    j = client.get('/api/ftth/map-config').get_json()
+    assert j['google'] is True and j['google_key'] == key
+    from models import SystemConfig
+    with app.app_context():
+        assert key not in (SystemConfig.query.filter_by(key='gmaps_api_key_enc').first().value or '')   # tersimpan terenkripsi
+    assert client.put('/api/ftth/map-config', json={'clear': True}, headers=H).status_code == 200
+    assert client.get('/api/ftth/map-config').get_json()['google'] is False

@@ -1930,7 +1930,19 @@
     "exitDraw": "Exit draw mode",
     "autoRoute": "Auto route (OSRM)",
     "exitAutoRoute": "Exit auto route",
-    "fedByJc": "Fed by JC:"
+    "fedByJc": "Fed by JC:",
+    "gmapTitle": "Google Maps (premium, optional)",
+    "gmapHint": "Add a Google Maps API key to unlock Google maps on the FTTH map",
+    "gmapActive": "Google API key saved. Google options appear on the map.",
+    "gmapKey": "Google Maps API key",
+    "gmapKeep": "Saved (enter to replace)",
+    "gmapSave": "Save key",
+    "gmapRemove": "Remove key",
+    "gmapSaved": "Google API key saved",
+    "gmapRemoved": "Google API key removed",
+    "gmapNote1": "Enable \"Map Tiles API\" in Google Cloud and link a billing account (pay per use).",
+    "gmapNote2": "The key is used in the browser: restrict it with \"HTTP referrers\" to the NMS domain and restrict the API to Map Tiles API.",
+    "gmapNote3": "Without a key, the free Street/Satellite/Hybrid maps stay in use."
   },
   "pg_cust": {
     "saveFailed": "Save failed",
@@ -2285,7 +2297,10 @@
     "notChecked": "Not checked yet",
     "outageAffected": "{{n}} customers affected",
     "outageOpen": "Open incident",
-    "baseHybrid": "Hybrid"
+    "baseHybrid": "Hybrid",
+    "baseGMap": "Google Map",
+    "baseGSat": "Google Satellite",
+    "baseGHybrid": "Google Hybrid"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Geolocation not supported by this browser",

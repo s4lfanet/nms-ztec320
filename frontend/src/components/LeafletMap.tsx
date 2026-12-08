@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Maximize2, Minimize2 } from 'lucide-react';
+import { api } from '../lib/api';
+import { toast } from './Toast';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { cn } from '../lib/utils';
@@ -13,13 +16,31 @@ const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 // Citra satelit Esri World Imagery — gratis tanpa API key; dipakai tanpa filter gelap.
 const SAT_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const SAT_ATTR = 'Tiles © Esri — Maxar, Earthstar Geographics';
-type BaseMap = 'osm' | 'sat' | 'hybrid';
-function readBaseMap(): BaseMap { try { const v = localStorage.getItem('ftth-basemap'); return v === 'sat' || v === 'hybrid' ? v : 'osm'; } catch { return 'osm'; } }
+type BaseMap = 'osm' | 'sat' | 'hybrid' | 'gmap' | 'gsat' | 'ghybrid';
+const GOOGLE_BASES: BaseMap[] = ['gmap', 'gsat', 'ghybrid'];
+const isGoogle = (b: BaseMap) => GOOGLE_BASES.includes(b);
+const BASE_KEYS: BaseMap[] = ['osm', 'sat', 'hybrid', 'gmap', 'gsat', 'ghybrid'];
+function readBaseMap(): BaseMap { try { const v = localStorage.getItem('ftth-basemap') as BaseMap | null; return v && BASE_KEYS.includes(v) ? v : 'osm'; } catch { return 'osm'; } }
+const BASE_LABEL: Record<BaseMap, string> = { osm: 'cmp_map.baseStreet', sat: 'cmp_map.baseSatellite', hybrid: 'cmp_map.baseHybrid', gmap: 'cmp_map.baseGMap', gsat: 'cmp_map.baseGSat', ghybrid: 'cmp_map.baseGHybrid' };
+
+/** Google Map Tiles API (resmi, butuh API key + penagihan): buat sesi lalu pakai ubin 2D. */
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+async function makeGoogleBase(L: any, b: BaseMap, key: string) {
+  const body: Record<string, unknown> = { mapType: b === 'gmap' ? 'roadmap' : 'satellite', language: 'id-ID', region: 'ID' };
+  if (b === 'ghybrid') body.layerTypes = ['layerRoadmap'];
+  const res = await fetch(`https://tile.googleapis.com/v1/createSession?key=${encodeURIComponent(key)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.session) throw new Error(data?.error?.message || `Google Maps HTTP ${res.status}`);
+  return L.layerGroup([L.tileLayer(`https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${data.session}&key=${encodeURIComponent(key)}`,
+    { maxZoom: 22, tileSize: 256, attribution: 'Map data © Google' })]);
+}
 // Hybrid: citra satelit + jalan + nama tempat (Esri Reference), mirip Google Earth/Hybrid; tanpa API key.
 const ROADS_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}';
 const PLACES_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function makeBase(L: any, b: BaseMap) {
+  if (isGoogle(b)) b = 'osm';   // placeholder sampai sesi Google siap
   const sat = () => L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 21, maxNativeZoom: 18 });
   if (b === 'osm') return L.layerGroup([L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 21, maxNativeZoom: 19, className: 'map-tiles-dark' })]);
   if (b === 'sat') return L.layerGroup([sat()]);
@@ -376,6 +397,8 @@ export function LeafletMap({
   const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(new Set());
   const [fullscreen, setFullscreen] = useState(false);
   const [baseMap, setBaseMap] = useState<BaseMap>(readBaseMap);
+  const { data: mapCfg } = useQuery({ queryKey: ['ftth-map-config'], queryFn: api.ftthMapConfig, staleTime: 5 * 60_000 });
+  const gKey = mapCfg?.google ? mapCfg.google_key : '';
   const pickBase = (b: BaseMap) => { setBaseMap(b); try { localStorage.setItem('ftth-basemap', b); } catch { /* abaikan */ } };
   const toggleType = (k: string) => setHiddenTypes(prev => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const layerRef = useRef<any>(null);
@@ -624,16 +647,32 @@ export function LeafletMap({
   }, [loaded, markers, lines, refreshKey, onMarkerClick, autoFit, hiddenTypes]);
 
   // Ganti peta dasar (jalan / satelit)
-  const appliedBase = useRef<BaseMap>(baseMap);
+  const baseSeq = useRef(0);
+  const appliedBase = useRef<string>('');
   useEffect(() => {
-    if (!loaded || !mapRef.current || appliedBase.current === baseMap) return;
+    if (!loaded || !mapRef.current) return;
     const L = (window as any).L;
-    if (tileLayerRef.current) mapRef.current.removeLayer(tileLayerRef.current);
-    tileLayerRef.current = makeBase(L, baseMap);
-    tileLayerRef.current.addTo(mapRef.current);
-    tileLayerRef.current.eachLayer((l: { bringToBack?: () => void }) => l.bringToBack?.());
-    appliedBase.current = baseMap;
-  }, [loaded, baseMap]);
+    const want = isGoogle(baseMap) && !gKey ? 'osm' : baseMap;
+    const id = `${want}|${gKey}`;
+    if (appliedBase.current === id) return;
+    const seq = ++baseSeq.current;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const swap = (layer: any) => {
+      if (seq !== baseSeq.current || !mapRef.current) return;
+      if (tileLayerRef.current) mapRef.current.removeLayer(tileLayerRef.current);
+      tileLayerRef.current = layer;
+      layer.addTo(mapRef.current);
+      layer.eachLayer((l: { bringToBack?: () => void }) => l.bringToBack?.());
+      appliedBase.current = id;
+    };
+    if (isGoogle(want)) {
+      makeGoogleBase(L, want, gKey).then(swap).catch((e: Error) => {
+        if (seq !== baseSeq.current) return;
+        toast.error(`Google Maps: ${e.message}`);
+        setBaseMap('osm'); try { localStorage.setItem('ftth-basemap', 'osm'); } catch { /* abaikan */ }
+      });
+    } else swap(makeBase(L, want));
+  }, [loaded, baseMap, gKey]);
 
   // Layar penuh: ukur ulang peta, Esc untuk keluar
   useEffect(() => {
@@ -787,10 +826,10 @@ export function LeafletMap({
           </div>
         )}
         <div role="group" aria-label={t('cmp_map.baseMap')} className="ml-auto flex rounded border border-brd overflow-hidden text-xs">
-          {(['osm', 'sat', 'hybrid'] as BaseMap[]).map(b => (
+          {(['osm', 'sat', 'hybrid', ...(gKey ? GOOGLE_BASES : [])] as BaseMap[]).map(b => (
             <button key={b} type="button" aria-pressed={baseMap === b} onClick={() => pickBase(b)}
               className={cn('px-2.5 py-1.5', baseMap === b ? 'bg-accent text-white' : 'bg-surface text-tx2 hover:text-tx1')}>
-              {b === 'osm' ? t('cmp_map.baseStreet') : b === 'sat' ? t('cmp_map.baseSatellite') : t('cmp_map.baseHybrid')}
+              {t(BASE_LABEL[b])}
             </button>
           ))}
         </div>

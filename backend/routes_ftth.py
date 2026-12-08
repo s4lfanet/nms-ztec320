@@ -10,6 +10,7 @@ import logging, re, threading, os, json, time, hashlib, shutil, hmac
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
+from models import encrypt_field, decrypt_field
 from models import (
     db, User, Role, OLT, ONU, Template, TR069Profile, ONUCustomColumn, Fan,
     OLTSyncStatus, OLTCard, OLTUplink, ONUVlan, ONUType, SpeedProfile,
@@ -1595,6 +1596,41 @@ def ftth_budget_settings_put():
     db.session.commit()
     log_action('ftth_budget_settings', 'ftth', detail=str({k: d[k] for k in limits if k in d}))
     return jsonify({'success': True, 'settings': ftth_budget.settings()})
+
+
+# ── Kunci Google Maps (opsional, "premium"): Map Tiles API untuk peta Google di peta FTTH ──
+_GMAPS_KEY_RE = re.compile(r'^[A-Za-z0-9_\-]{30,80}$')
+
+
+@bp.route('/api/ftth/map-config', methods=['GET'])
+@login_required
+def ftth_map_config():
+    """Dipakai peta di browser. Kunci Google adalah kunci browser (batasi dengan HTTP referrer di Google Cloud)."""
+    row = SystemConfig.query.filter_by(key='gmaps_api_key_enc').first()
+    key = decrypt_field(row.value) if row and row.value else ''
+    return jsonify({'success': True, 'google': bool(key), 'google_key': key})
+
+
+@bp.route('/api/ftth/map-config', methods=['PUT'])
+@login_required
+@permission_required('settings_ip_olts')
+def ftth_map_config_save():
+    d = request.get_json(silent=True) or {}
+    row = SystemConfig.query.filter_by(key='gmaps_api_key_enc').first()
+    if d.get('clear'):
+        val = ''
+    else:
+        key = str(d.get('google_key') or '').strip()
+        if not _GMAPS_KEY_RE.match(key):
+            return jsonify({'success': False, 'message': 'Format API key Google tidak valid'}), 400
+        val = encrypt_field(key)
+    if row:
+        row.value = val
+    else:
+        db.session.add(SystemConfig(key='gmaps_api_key_enc', value=val))
+    db.session.commit()
+    log_action('ftth_map_config', 'ftth', detail='gmaps key ' + ('dihapus' if not val else 'diatur'))
+    return jsonify({'success': True, 'google': bool(val)})
 
 
 # Moved to ftth_topology so the alert monitor can reuse it.

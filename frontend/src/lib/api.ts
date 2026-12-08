@@ -246,6 +246,8 @@ export const api = {
   // FTTH Infrastructure
   ftthStats: () => request<FTTHStats>('/api/ftth/stats'),
   ftthQuality: () => request<FTTHQualityReport>('/api/ftth/quality'),
+  ftthMapConfig: () => request<{ success: boolean; google: boolean; google_key: string }>('/api/ftth/map-config'),
+  ftthMapConfigSave: (data: { google_key?: string; clear?: boolean }) => request<{ success: boolean; google: boolean }>('/api/ftth/map-config', { method: 'PUT', body: JSON.stringify(data) }),
   ftthBudgetSettings: () => request<{ success: boolean; settings: Record<string, number>; defaults: Record<string, number>; splitter_loss: Record<string, number> }>('/api/ftth/budget-settings'),
   ftthBudgetSettingsSave: (data: Record<string, number>) => request<{ success: boolean; settings: Record<string, number> }>('/api/ftth/budget-settings', { method: 'PUT', body: JSON.stringify(data) }),
   ftthTree: () => request<{ success: boolean; tree: FTTHItem[] }>('/api/ftth/tree'),
