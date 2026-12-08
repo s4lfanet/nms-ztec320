@@ -455,3 +455,9 @@ def test_transcribe_needs_key_and_permission(client, monkeypatch):
     client.post('/api/auth/logout', headers=H)
     _login(client, 'tech')                                 # tanpa izin ai_agent
     assert client.post('/api/ai/transcribe', data={'audio': (io.BytesIO(b'abc'), 'v.webm', 'audio/webm')}, headers=H).status_code == 403
+
+
+def test_permissions_policy_allows_microphone_same_origin(client):
+    h = client.get('/api/auth/login', headers=H).headers
+    pol = h.get('Permissions-Policy', '')
+    assert 'microphone=(self)' in pol and 'camera=()' in pol
