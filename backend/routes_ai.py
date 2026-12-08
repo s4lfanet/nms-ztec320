@@ -67,7 +67,7 @@ def transcribe():
     ext = 'mp4' if 'mp4' in ctype else 'ogg' if 'ogg' in ctype else 'wav' if 'wav' in ctype else 'webm'
     ok, out = ai_agent.transcribe(audio, f'voice.{ext}', ctype, request.form.get('lang', 'id'))
     if not ok:
-        return jsonify({'success': False, 'message': out}), 502
+        return jsonify({'success': False, 'message': out}), 422
     return jsonify({'success': True, 'text': out})
 
 
