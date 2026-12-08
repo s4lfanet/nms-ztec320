@@ -1733,7 +1733,7 @@
     "voiceEngineServer": "Voice engine: server",
     "voiceEngineHelp": "Switch between browser speech recognition and server transcription",
     "sttTitle": "Voice (server transcription)",
-    "sttHelp": "Used when the browser/PWA has no speech recognition (e.g. Android PWA). Needs an OpenAI-compatible /audio/transcriptions endpoint (OpenAI Whisper, Groq). Leave the key empty to reuse the AI key when using OpenAI.",
+    "sttHelp": "Used when the browser/PWA has no speech recognition (e.g. Android PWA). Google Gemini: nothing to fill, it reuses the AI key and model above. OpenAI/Groq: needs an OpenAI-compatible /audio/transcriptions endpoint; leave the key empty to reuse the AI key when using OpenAI.",
     "sttBaseUrl": "Transcription API URL",
     "sttModel": "Transcription model",
     "sttKey": "Transcription API key",

@@ -115,12 +115,47 @@ def save_config(data):
     db.session.commit()
 
 
+def _transcribe_gemini(cfg, audio_bytes, content_type, lang):
+    """Google Gemini: kirim audio inline ke generateContent memakai kunci & model AI utama."""
+    import base64
+    if not audio_bytes:
+        return False, 'Rekaman kosong'
+    if len(audio_bytes) > STT_MAX_BYTES:
+        return False, 'Rekaman terlalu besar'
+    model = cfg['ai_stt_model'] or cfg['ai_model']
+    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+    prompt = ('Transkripsikan ucapan pada audio ini persis apa adanya dalam bahasa '
+              + ('Inggris' if (lang or 'id').lower().startswith('en') else 'Indonesia')
+              + '. Balas hanya dengan teks transkripsi, tanpa komentar. Jika tidak ada ucapan, balas kosong.')
+    body = {'contents': [{'parts': [{'text': prompt},
+                                    {'inline_data': {'mime_type': (content_type or 'audio/wav').split(';')[0],
+                                                     'data': base64.b64encode(audio_bytes).decode()}}]}],
+            'generationConfig': {'temperature': 0}}
+    try:
+        r = httpx.post(url, json=body, headers={'x-goog-api-key': cfg['api_key']}, timeout=STT_TIMEOUT)
+    except httpx.HTTPError as e:
+        logger.warning('stt gemini gagal: %s', type(e).__name__)
+        return False, 'Layanan Gemini tidak terjangkau'
+    if r.status_code != 200:
+        logger.warning('stt gemini http %s', r.status_code)
+        return False, f'Gemini menolak permintaan transkripsi (HTTP {r.status_code}). Cek kunci/model.'
+    try:
+        parts = r.json()['candidates'][0]['content']['parts']
+        text = ''.join(p.get('text', '') for p in parts).strip()
+    except (ValueError, KeyError, IndexError, TypeError):
+        return False, 'Respons Gemini tidak valid'
+    return (True, text) if text else (False, 'Tidak ada ucapan terdeteksi')
+
+
 def transcribe(audio_bytes, filename='voice.webm', content_type='audio/webm', lang='id'):
     """Ubah rekaman suara jadi teks lewat endpoint /audio/transcriptions (OpenAI-compatible).
 
     Kunci: kunci STT khusus; bila kosong dan penyedia utama OpenAI-compatible
     dengan base yang sama, pakai kunci AI utama. Return (ok, teks_atau_pesan)."""
     cfg = get_config(include_key=True)
+    if (not cfg['ai_stt_base_url'] and not cfg.get('stt_api_key')
+            and 'generativelanguage.googleapis.com' in cfg['ai_base_url'] and cfg.get('api_key')):
+        return _transcribe_gemini(cfg, audio_bytes, content_type, lang)
     base = (cfg['ai_stt_base_url'] or STT_DEFAULT_BASE).rstrip('/')
     model = cfg['ai_stt_model'] or STT_DEFAULT_MODEL
     key = cfg.get('stt_api_key') or ''

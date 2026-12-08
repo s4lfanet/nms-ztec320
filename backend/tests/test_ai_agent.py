@@ -461,3 +461,19 @@ def test_permissions_policy_allows_microphone_same_origin(client):
     h = client.get('/api/auth/login', headers=H).headers
     pol = h.get('Permissions-Policy', '')
     assert 'microphone=(self)' in pol and 'camera=()' in pol
+
+
+def test_transcribe_gemini_uses_main_key(client, monkeypatch):
+    seen = {}
+
+    def fake_post(url, json=None, headers=None, timeout=None, **kw):
+        seen.update(url=url, key=headers.get('x-goog-api-key'), mime=json['contents'][0]['parts'][1]['inline_data']['mime_type'])
+        return _Resp({'candidates': [{'content': {'parts': [{'text': ' status olt '}]}}]})
+
+    monkeypatch.setattr(ai_agent.httpx, 'post', fake_post)
+    _enable('openai', ai_base_url='https://generativelanguage.googleapis.com/v1beta/openai', ai_model='gemini-3.5-flash-lite')
+    _login(client, 'boss')
+    r = client.post('/api/ai/transcribe', data={'audio': (io.BytesIO(b'RIFFwav'), 'v.wav', 'audio/wav'), 'lang': 'id-ID'}, headers=H)
+    assert r.status_code == 200 and r.get_json()['text'] == 'status olt'
+    assert ':generateContent' in seen['url'] and 'gemini-3.5-flash-lite' in seen['url']
+    assert seen['key'].startswith('sk-') and seen['mime'] == 'audio/wav'
