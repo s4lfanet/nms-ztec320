@@ -390,11 +390,15 @@ export function LeafletMap({
       center: [-2.5, 118],
       zoom: 5,
       scrollWheelZoom: true,
+      maxZoom: 21,          // boleh zoom melewati resolusi ubin (ubin diperbesar, bukan kosong)
+      zoomSnap: 0.5,
+      zoomDelta: 1,
+      wheelPxPerZoomLevel: 90,
     });
 
     tileLayerRef.current = baseMap === 'sat'
-      ? L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 19 }).addTo(mapRef.current)
-      : L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 19, className: 'map-tiles-dark' }).addTo(mapRef.current);
+      ? L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 21, maxNativeZoom: 18 }).addTo(mapRef.current)
+      : L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 21, maxNativeZoom: 19, className: 'map-tiles-dark' }).addTo(mapRef.current);
 
     layerRef.current = L.layerGroup().addTo(mapRef.current);
     highlightRef.current = L.layerGroup().addTo(mapRef.current);
@@ -615,8 +619,8 @@ export function LeafletMap({
     const L = (window as any).L;
     if (tileLayerRef.current) mapRef.current.removeLayer(tileLayerRef.current);
     tileLayerRef.current = baseMap === 'sat'
-      ? L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 19 })
-      : L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 19, className: 'map-tiles-dark' });
+      ? L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 21, maxNativeZoom: 18 })
+      : L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 21, maxNativeZoom: 19, className: 'map-tiles-dark' });
     tileLayerRef.current.addTo(mapRef.current);
     tileLayerRef.current.bringToBack?.();
     appliedBase.current = baseMap;
