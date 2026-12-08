@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FtthQualityPanel } from '../components/ftth/FtthQualityPanel';
 import { BudgetSettings } from '../components/ftth/BudgetSettings';
+import { GoogleMapSettings } from '../components/ftth/GoogleMapSettings';
 import { FieldInfoSection, NodePhotos, NodeStatusBadge, fieldInfoInit } from '../components/ftth/FieldInfo';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -705,6 +706,7 @@ function OverviewTab({ stats, onTab }: { stats: FTTHStats | undefined; onTab: (t
 
       <FtthQualityPanel />
       <BudgetSettings canManage={canManageFtth} />
+      <GoogleMapSettings canManage={canManageFtth} />
 
       {/* Per-OLT Breakdown */}
       {stats.per_olt.length > 0 && (

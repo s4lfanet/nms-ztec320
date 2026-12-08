@@ -1930,7 +1930,19 @@
     "exitDraw": "Selesai menggambar",
     "autoRoute": "Rute otomatis (OSRM)",
     "exitAutoRoute": "Keluar rute otomatis",
-    "fedByJc": "Dari JC:"
+    "fedByJc": "Dari JC:",
+    "gmapTitle": "Peta Google (premium, opsional)",
+    "gmapHint": "Isi API key Google Maps untuk membuka peta Google di peta FTTH",
+    "gmapActive": "API key Google tersimpan. Pilihan Google tampil di peta.",
+    "gmapKey": "Google Maps API key",
+    "gmapKeep": "Tersimpan (isi untuk mengganti)",
+    "gmapSave": "Simpan key",
+    "gmapRemove": "Hapus key",
+    "gmapSaved": "API key Google disimpan",
+    "gmapRemoved": "API key Google dihapus",
+    "gmapNote1": "Aktifkan \"Map Tiles API\" di Google Cloud dan hubungkan akun penagihan (berbayar sesuai pemakaian).",
+    "gmapNote2": "Key dipakai di browser: batasi dengan \"HTTP referrers\" ke domain NMS dan batasi API-nya ke Map Tiles API.",
+    "gmapNote3": "Tanpa key, peta Jalan/Satelit/Hibrid gratis tetap dipakai."
   },
   "pg_cust": {
     "saveFailed": "Gagal menyimpan",
@@ -2285,7 +2297,10 @@
     "notChecked": "Belum dicek",
     "outageAffected": "{{n}} pelanggan terdampak",
     "outageOpen": "Buka insiden",
-    "baseHybrid": "Hibrid"
+    "baseHybrid": "Hibrid",
+    "baseGMap": "Google Peta",
+    "baseGSat": "Google Satelit",
+    "baseGHybrid": "Google Hibrid"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Browser ini tidak mendukung geolokasi",
