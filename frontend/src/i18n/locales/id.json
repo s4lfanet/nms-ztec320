@@ -1733,7 +1733,7 @@
     "voiceEngineServer": "Mesin suara: server",
     "voiceEngineHelp": "Ganti antara pengenalan suara browser dan transkripsi lewat server",
     "sttTitle": "Suara (transkripsi server)",
-    "sttHelp": "Dipakai bila browser/PWA tidak punya pengenalan suara (mis. PWA Android). Butuh endpoint /audio/transcriptions OpenAI-compatible (OpenAI Whisper, Groq). Kosongkan kunci bila memakai OpenAI dengan kunci AI yang sama.",
+    "sttHelp": "Dipakai bila browser/PWA tidak punya pengenalan suara (mis. PWA Android). Google Gemini: tidak perlu diisi, otomatis memakai API key dan model AI di atas. OpenAI/Groq: butuh endpoint /audio/transcriptions OpenAI-compatible; kosongkan kunci bila memakai OpenAI dengan kunci AI yang sama.",
     "sttBaseUrl": "Alamat API transkripsi",
     "sttModel": "Model transkripsi",
     "sttKey": "API key transkripsi",
