@@ -2284,7 +2284,8 @@
     "noPppoe": "Tidak ada sesi PPPoE",
     "notChecked": "Belum dicek",
     "outageAffected": "{{n}} pelanggan terdampak",
-    "outageOpen": "Buka insiden"
+    "outageOpen": "Buka insiden",
+    "baseHybrid": "Hibrid"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Browser ini tidak mendukung geolokasi",

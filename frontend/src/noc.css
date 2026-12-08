@@ -188,3 +188,22 @@ main th[class] { text-transform: none; letter-spacing: 0; }
 
 /* Chip filter/status: persegi bersudut 6px, bukan pil */
 .status-chip { border-radius: var(--radius-sm); }
+
+/* ── Popup & kontrol Leaflet mengikuti tema (sebelumnya putih bawaan dengan teks abu terang) ── */
+.leaflet-container .leaflet-popup-content-wrapper, .leaflet-container .leaflet-popup-tip {
+  background: var(--bg-card); color: var(--text-1);
+  border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+}
+.leaflet-container .leaflet-popup-content-wrapper { border-radius: 8px; }
+.leaflet-container .leaflet-popup-content { margin: 10px 12px; color: var(--text-1); overflow-wrap: anywhere; }
+.leaflet-container .leaflet-popup-content strong, .leaflet-container .leaflet-popup-content b { color: var(--text-1); }
+.leaflet-container .leaflet-popup-content a { color: var(--accent); }
+.leaflet-container a.leaflet-popup-close-button { color: var(--text-2); }
+.leaflet-container a.leaflet-popup-close-button:hover { color: var(--text-1); }
+.leaflet-container .leaflet-bar a, .leaflet-container .leaflet-bar a:hover {
+  background-color: var(--bg-card); color: var(--text-1); border-bottom-color: var(--border-color);
+}
+.leaflet-container .leaflet-bar a:hover { background-color: var(--bg-card-hover); }
+.leaflet-container .leaflet-bar { border: 1px solid var(--border-color); box-shadow: none; }
+.leaflet-container .leaflet-control-attribution { background: color-mix(in srgb, var(--bg-card) 80%, transparent) !important; color: var(--text-2) !important; }
+.leaflet-container .leaflet-control-attribution a { color: var(--text-1) !important; }
