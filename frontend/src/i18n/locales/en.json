@@ -2284,7 +2284,8 @@
     "noPppoe": "No PPPoE session",
     "notChecked": "Not checked yet",
     "outageAffected": "{{n}} customers affected",
-    "outageOpen": "Open incident"
+    "outageOpen": "Open incident",
+    "baseHybrid": "Hybrid"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Geolocation not supported by this browser",

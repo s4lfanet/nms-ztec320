@@ -13,8 +13,21 @@ const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 // Citra satelit Esri World Imagery — gratis tanpa API key; dipakai tanpa filter gelap.
 const SAT_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const SAT_ATTR = 'Tiles © Esri — Maxar, Earthstar Geographics';
-type BaseMap = 'osm' | 'sat';
-function readBaseMap(): BaseMap { try { return localStorage.getItem('ftth-basemap') === 'sat' ? 'sat' : 'osm'; } catch { return 'osm'; } }
+type BaseMap = 'osm' | 'sat' | 'hybrid';
+function readBaseMap(): BaseMap { try { const v = localStorage.getItem('ftth-basemap'); return v === 'sat' || v === 'hybrid' ? v : 'osm'; } catch { return 'osm'; } }
+// Hybrid: citra satelit + jalan + nama tempat (Esri Reference), mirip Google Earth/Hybrid; tanpa API key.
+const ROADS_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}';
+const PLACES_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function makeBase(L: any, b: BaseMap) {
+  const sat = () => L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 21, maxNativeZoom: 18 });
+  if (b === 'osm') return L.layerGroup([L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 21, maxNativeZoom: 19, className: 'map-tiles-dark' })]);
+  if (b === 'sat') return L.layerGroup([sat()]);
+  return L.layerGroup([sat(),
+    L.tileLayer(ROADS_URL, { maxZoom: 21, maxNativeZoom: 18, opacity: 0.9 }),
+    L.tileLayer(PLACES_URL, { maxZoom: 21, maxNativeZoom: 18 })]);
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
  * LeafletMap — reusable interactive Leaflet map component.
@@ -396,9 +409,7 @@ export function LeafletMap({
       wheelPxPerZoomLevel: 90,
     });
 
-    tileLayerRef.current = baseMap === 'sat'
-      ? L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 21, maxNativeZoom: 18 }).addTo(mapRef.current)
-      : L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 21, maxNativeZoom: 19, className: 'map-tiles-dark' }).addTo(mapRef.current);
+    tileLayerRef.current = makeBase(L, baseMap).addTo(mapRef.current);
 
     layerRef.current = L.layerGroup().addTo(mapRef.current);
     highlightRef.current = L.layerGroup().addTo(mapRef.current);
@@ -543,7 +554,7 @@ export function LeafletMap({
 
       // Build detailed popup HTML — type-specific sections
       const popupHtml = buildPopupHtml(m);
-      marker.bindPopup(popupHtml);
+      marker.bindPopup(popupHtml, { minWidth: 200, maxWidth: 270, keepInView: true, autoPanPadding: [16, 16] });
 
       // Click: highlight path + notify parent
       marker.on('click', () => {
@@ -618,11 +629,9 @@ export function LeafletMap({
     if (!loaded || !mapRef.current || appliedBase.current === baseMap) return;
     const L = (window as any).L;
     if (tileLayerRef.current) mapRef.current.removeLayer(tileLayerRef.current);
-    tileLayerRef.current = baseMap === 'sat'
-      ? L.tileLayer(SAT_URL, { attribution: SAT_ATTR, maxZoom: 21, maxNativeZoom: 18 })
-      : L.tileLayer(TILE_URL, { attribution: '© OpenStreetMap contributors', maxZoom: 21, maxNativeZoom: 19, className: 'map-tiles-dark' });
+    tileLayerRef.current = makeBase(L, baseMap);
     tileLayerRef.current.addTo(mapRef.current);
-    tileLayerRef.current.bringToBack?.();
+    tileLayerRef.current.eachLayer((l: { bringToBack?: () => void }) => l.bringToBack?.());
     appliedBase.current = baseMap;
   }, [loaded, baseMap]);
 
@@ -778,10 +787,10 @@ export function LeafletMap({
           </div>
         )}
         <div role="group" aria-label={t('cmp_map.baseMap')} className="ml-auto flex rounded border border-brd overflow-hidden text-xs">
-          {(['osm', 'sat'] as BaseMap[]).map(b => (
+          {(['osm', 'sat', 'hybrid'] as BaseMap[]).map(b => (
             <button key={b} type="button" aria-pressed={baseMap === b} onClick={() => pickBase(b)}
               className={cn('px-2.5 py-1.5', baseMap === b ? 'bg-accent text-white' : 'bg-surface text-tx2 hover:text-tx1')}>
-              {b === 'osm' ? t('cmp_map.baseStreet') : t('cmp_map.baseSatellite')}
+              {b === 'osm' ? t('cmp_map.baseStreet') : b === 'sat' ? t('cmp_map.baseSatellite') : t('cmp_map.baseHybrid')}
             </button>
           ))}
         </div>
