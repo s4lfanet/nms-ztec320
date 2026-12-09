@@ -2300,7 +2300,9 @@
     "baseHybrid": "Hibrid",
     "baseGMap": "Google Peta",
     "baseGSat": "Google Satelit",
-    "baseGHybrid": "Google Hibrid"
+    "baseGHybrid": "Google Hibrid",
+    "setupGoogle": "Google",
+    "setupGoogleHint": "Atur API key Google Maps untuk membuka peta Google"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Browser ini tidak mendukung geolokasi",

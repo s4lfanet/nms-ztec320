@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Map as MapIcon, KeyRound, CheckCircle2 } from 'lucide-react';
@@ -10,7 +11,15 @@ import { Button } from '../ui';
 export function GoogleMapSettings({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [open, setOpen] = useState(() => params.get('gmaps') === '1');
+  const ref = useRef<HTMLElement>(null);
+  // Datang dari tombol "+ Google" di peta (?gmaps=1): buka panel & gulir ke sini.
+  useEffect(() => {
+    if (params.get('gmaps') !== '1') return;
+    setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+    const next = new URLSearchParams(params); next.delete('gmaps'); setParams(next, { replace: true });
+  }, [params, setParams]);
   const [key, setKey] = useState('');
   const [saving, setSaving] = useState(false);
   const { data } = useQuery({ queryKey: ['ftth-map-config'], queryFn: api.ftthMapConfig });
@@ -27,7 +36,7 @@ export function GoogleMapSettings({ canManage }: { canManage: boolean }) {
   };
 
   return (
-    <section className="surface-card p-3 md:p-4">
+    <section ref={ref} id="gmaps-settings" className="surface-card p-3 md:p-4">
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="w-full flex items-center gap-2 text-left">
         <MapIcon size={18} className="text-accent shrink-0" aria-hidden="true" />
         <span className="flex-1">
