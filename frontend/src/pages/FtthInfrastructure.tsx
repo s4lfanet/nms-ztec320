@@ -33,7 +33,7 @@ const FTTH_REFRESH_INTERVAL = 10;
 
 export function FtthInfrastructure() {
   const { t } = useTranslation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const hasPerm = useHasPerm();
   const canEdit = hasPerm('settings_ip_olts');
   const initialTab = (searchParams.get('tab') as Tab) || 'overview';
@@ -531,7 +531,7 @@ export function FtthInfrastructure() {
             )}
             {autoRouteMode && <span className="text-xs text-tx3">{autoRouteStart ? `Start selected: ${autoRouteStart.name}. Click end marker...` : 'Click a marker to set start point'}</span>}
           </div>
-          <MapView markers={mapData?.markers || []} lines={mapData?.lines || []} fiberPaths={fiberPaths?.paths || []} outages={outages} drawMode={drawMode} onDrawComplete={async (coords) => {
+          <MapView onSetupGoogle={canEdit ? () => setSearchParams({ tab: 'overview', gmaps: '1' }) : undefined} markers={mapData?.markers || []} lines={mapData?.lines || []} fiberPaths={fiberPaths?.paths || []} outages={outages} drawMode={drawMode} onDrawComplete={async (coords) => {
             try {
               await api.ftthPathCreate({ from_type: 'otb', from_id: 0, to_type: 'odp', to_id: 0, coordinates: coords, path_type: 'manual' });
               toast.success(t('pg_ftth.fiberPathSaved'));
@@ -999,7 +999,8 @@ function JcRow({ jc, expanded, toggleExpand, canEdit, onAddOdc, onEditOdc, onDel
 }
 
 // ─── Map View (Leaflet interactive map) ───
-function MapView({ markers, lines, fiberPaths, outages, drawMode, onDrawComplete, onMarkerClick }: {
+function MapView({ markers, lines, fiberPaths, outages, drawMode, onDrawComplete, onMarkerClick, onSetupGoogle }: {
+  onSetupGoogle?: () => void;
   markers: any[]; lines: any[]; fiberPaths: FTTHFiberPath[]; drawMode: boolean;
   outages?: Array<{ id: number; lat: number; lng: number; label: string; cause: string; affected: number }>;
   onDrawComplete: (coords: [number, number][]) => void;
@@ -1020,6 +1021,7 @@ function MapView({ markers, lines, fiberPaths, outages, drawMode, onDrawComplete
       drawMode={drawMode}
       onDrawComplete={onDrawComplete}
       onMarkerClick={onMarkerClick}
+      onSetupGoogle={onSetupGoogle}
     />
   );
 }

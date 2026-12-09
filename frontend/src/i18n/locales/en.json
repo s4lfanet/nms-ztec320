@@ -2300,7 +2300,9 @@
     "baseHybrid": "Hybrid",
     "baseGMap": "Google Map",
     "baseGSat": "Google Satellite",
-    "baseGHybrid": "Google Hybrid"
+    "baseGHybrid": "Google Hybrid",
+    "setupGoogle": "Google",
+    "setupGoogleHint": "Set a Google Maps API key to unlock Google maps"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Geolocation not supported by this browser",

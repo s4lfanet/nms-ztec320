@@ -371,6 +371,7 @@ export function LeafletMap({
   fiberPaths = [],
   height = '500px',
   onMarkerClick,
+  onSetupGoogle,
   autoFit = true,
   refreshKey,
   drawMode = false,
@@ -382,6 +383,8 @@ export function LeafletMap({
   fiberPaths?: Array<{ id: number; from_type: string; from_id: number; to_type: string; to_id: number; coordinates: [number, number][]; path_type: string }>;
   height?: string;
   onMarkerClick?: (marker: MapMarker) => void;
+  /** Bila diisi dan belum ada API key Google, tampil tombol pintasan untuk mengaturnya. */
+  onSetupGoogle?: () => void;
   autoFit?: boolean;
   refreshKey?: string;
   drawMode?: boolean;
@@ -833,6 +836,12 @@ export function LeafletMap({
             </button>
           ))}
         </div>
+        {!gKey && onSetupGoogle && (
+          <button type="button" onClick={onSetupGoogle} title={t('cmp_map.setupGoogleHint')}
+            className="px-2.5 py-1.5 rounded border border-dashed border-brd bg-surface text-xs text-tx2 hover:text-tx1">
+            + {t('cmp_map.setupGoogle')}
+          </button>
+        )}
         <button type="button" onClick={() => setFullscreen(f => !f)} aria-label={fullscreen ? t('cmp_map.exitFullscreen') : t('cmp_map.fullscreen')}
           title={fullscreen ? t('cmp_map.exitFullscreen') : t('cmp_map.fullscreen')}
           className="p-1.5 rounded border border-brd bg-surface text-tx2 hover:text-tx1">
