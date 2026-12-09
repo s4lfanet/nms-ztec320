@@ -2302,7 +2302,18 @@
     "baseGSat": "Google Satelit",
     "baseGHybrid": "Google Hibrid",
     "setupGoogle": "Google",
-    "setupGoogleHint": "Atur API key Google Maps untuk membuka peta Google"
+    "setupGoogleHint": "Atur API key Google Maps untuk membuka peta Google",
+    "lineTitle": "Info jalur",
+    "pathTitle": "Info jalur kabel",
+    "lineFrom": "Dari",
+    "lineTo": "Ke",
+    "lineDistance": "Jarak",
+    "lineInfo": "Keterangan",
+    "lineStatus": "Status",
+    "pathPoints": "Titik jalur",
+    "pathType": "Tipe",
+    "pathAuto": "Otomatis",
+    "pathManual": "Manual"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Browser ini tidak mendukung geolokasi",

@@ -2302,7 +2302,18 @@
     "baseGSat": "Google Satellite",
     "baseGHybrid": "Google Hybrid",
     "setupGoogle": "Google",
-    "setupGoogleHint": "Set a Google Maps API key to unlock Google maps"
+    "setupGoogleHint": "Set a Google Maps API key to unlock Google maps",
+    "lineTitle": "Line info",
+    "pathTitle": "Cable path info",
+    "lineFrom": "From",
+    "lineTo": "To",
+    "lineDistance": "Distance",
+    "lineInfo": "Details",
+    "lineStatus": "Status",
+    "pathPoints": "Path points",
+    "pathType": "Type",
+    "pathAuto": "Automatic",
+    "pathManual": "Manual"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Geolocation not supported by this browser",
