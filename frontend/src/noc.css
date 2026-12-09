@@ -221,3 +221,13 @@ main th[class] { text-transform: none; letter-spacing: 0; }
 .ln-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 .ln-row span { color: var(--text-3); }
 .ln-row b { font-weight: 600; text-align: right; }
+
+/* Label nama titik (ODP/JC/OTB/ODC/ONU) */
+.leaflet-container .leaflet-tooltip.mk-label {
+  display: none; padding: 0 4px; font-size: 11px; font-weight: 600; line-height: 16px;
+  background: var(--bg-card, #F6F8FA); color: var(--text-1); border: 1px solid var(--border, #D3DAE3);
+  box-shadow: none; pointer-events: none; white-space: nowrap;
+}
+.leaflet-container .leaflet-tooltip.mk-label::before { display: none; }
+.leaflet-container.show-mk-label .leaflet-tooltip.mk-label:not(.mk-label-onu) { display: block; }
+.leaflet-container.show-mk-label-onu .leaflet-tooltip.mk-label-onu { display: block; }

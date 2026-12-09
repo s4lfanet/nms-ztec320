@@ -462,7 +462,11 @@ export function LeafletMap({
     // Label jarak garis hanya tampil saat zoom >= 15 agar peta tidak penuh
     const syncDistLabels = () => {
       const el = mapRef.current?.getContainer?.();
-      if (el) el.classList.toggle('show-line-dist', mapRef.current.getZoom() >= 15);
+      if (!el) return;
+      const z = mapRef.current.getZoom();
+      el.classList.toggle('show-line-dist', z >= 15);
+      el.classList.toggle('show-mk-label', z >= 14);
+      el.classList.toggle('show-mk-label-onu', z >= 17);
     };
     mapRef.current.on('zoomend', syncDistLabels);
     syncDistLabels();
@@ -617,6 +621,14 @@ export function LeafletMap({
       });
 
       const marker = L.marker([m.lat, m.lng], { icon });
+      if (m.name) {
+        marker.bindTooltip(escHtml(m.name), {
+          permanent: true,
+          direction: 'top',
+          offset: [0, m.type === 'onu' ? -6 : -8],
+          className: m.type === 'onu' ? 'mk-label mk-label-onu' : 'mk-label',
+        });
+      }
 
       // Build detailed popup HTML — type-specific sections
       const popupHtml = buildPopupHtml(m);
