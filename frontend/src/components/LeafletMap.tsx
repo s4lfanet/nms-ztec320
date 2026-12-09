@@ -144,6 +144,28 @@ function onuLineStyle(line: MapLine) {
   return { color: st.color, weight: 2, opacity: 0.85, dashArray: st.dash };
 }
 
+
+// Jarak great-circle (haversine) dalam meter
+function haversineM(a: [number, number], b: [number, number]): number {
+  const R = 6371008.8;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b[0] - a[0]);
+  const dLng = rad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function pathLengthM(pts: [number, number][]): number {
+  let t = 0;
+  for (let i = 1; i < pts.length; i++) t += haversineM(pts[i - 1], pts[i]);
+  return t;
+}
+function fmtDist(m: number): string {
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`;
+}
+const escHtml = (x: string) => x.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+const lineEndName = (ms: MapMarker[], type: string, id?: number) =>
+  ms.find(m => m.type === type && m.id === id)?.name || `${type.toUpperCase()}${id != null ? ' #' + id : ''}`;
+
 let leafletLoaded = false;
 let leafletLoading: Promise<void> | null = null;
 
@@ -437,6 +459,14 @@ export function LeafletMap({
 
     tileLayerRef.current = makeBase(L, baseMap).addTo(mapRef.current);
 
+    // Label jarak garis hanya tampil saat zoom >= 15 agar peta tidak penuh
+    const syncDistLabels = () => {
+      const el = mapRef.current?.getContainer?.();
+      if (el) el.classList.toggle('show-line-dist', mapRef.current.getZoom() >= 15);
+    };
+    mapRef.current.on('zoomend', syncDistLabels);
+    syncDistLabels();
+
     layerRef.current = L.layerGroup().addTo(mapRef.current);
     highlightRef.current = L.layerGroup().addTo(mapRef.current);
     pathLayerRef.current = L.layerGroup().addTo(mapRef.current);
@@ -545,19 +575,29 @@ export function LeafletMap({
         [[line.from_lat, line.from_lng], [line.to_lat, line.to_lng]],
         style
       );
+      const distM = haversineM([line.from_lat, line.from_lng], [line.to_lat, line.to_lng]);
+      const rows: string[] = [
+        `<div class="ln-row"><span>${esc(i18n.t('cmp_map.lineFrom'))}</span><b>${esc(lineEndName(markers, line.from_type, line.from_id))}</b></div>`,
+        `<div class="ln-row"><span>${esc(i18n.t('cmp_map.lineTo'))}</span><b>${esc(lineEndName(markers, line.to_type, line.to_id))}</b></div>`,
+        `<div class="ln-row"><span>${esc(i18n.t('cmp_map.lineDistance'))}</span><b>${esc(fmtDist(distM))}</b></div>`,
+      ];
+      if (line.label) rows.push(`<div class="ln-row"><span>${esc(i18n.t('cmp_map.lineInfo'))}</span><b>${esc(line.label)}</b></div>`);
       if (isOnuLine) {
         const st = LINK_LINE_STYLE[line.link_state || 'unknown'] || LINK_LINE_STYLE.unknown;
-        const extra = [
-          line.pppoe_ip ? `IP: ${line.pppoe_ip}` : '',
-          line.rtt_ms != null ? `RTT: ${line.rtt_ms} ms` : '',
-          line.loss_pct != null ? `Loss: ${line.loss_pct}%` : '',
-          line.session_uptime ? `Uptime: ${line.session_uptime}` : '',
-        ].filter(Boolean).join(' · ');
-        pl.bindTooltip(
-          `<b>${esc(line.label)}</b><br/>${esc(i18n.t(st.label))}${extra ? `<br/>${esc(extra)}` : ''}`,
-          { sticky: true }
-        );
+        rows.push(`<div class="ln-row"><span>${esc(i18n.t('cmp_map.lineStatus'))}</span><b>${esc(i18n.t(st.label))}</b></div>`);
+        const extra: [string, string][] = [
+          ['IP', line.pppoe_ip || ''],
+          ['RTT', line.rtt_ms != null ? `${line.rtt_ms} ms` : ''],
+          ['Loss', line.loss_pct != null ? `${line.loss_pct}%` : ''],
+          ['Uptime', line.session_uptime || ''],
+        ];
+        for (const [k, v] of extra) if (v) rows.push(`<div class="ln-row"><span>${k}</span><b>${esc(v)}</b></div>`);
       }
+      pl.bindPopup(
+        `<div class="ln-pop"><div class="ln-title">${esc(i18n.t('cmp_map.lineTitle'))}</div>${rows.join('')}</div>`,
+        { maxWidth: 280 }
+      );
+      pl.bindTooltip(esc(fmtDist(distM)), { permanent: true, direction: 'center', className: 'line-dist' });
       pl.addTo(layer);
     }
 
@@ -693,13 +733,25 @@ export function LeafletMap({
     pathLayerRef.current.clearLayers();
     for (const path of fiberPaths) {
       if (!path.coordinates || path.coordinates.length < 2) continue;
-      L.polyline(path.coordinates, {
+      const pl = L.polyline(path.coordinates, {
         color: path.path_type === 'auto' ? '#3b82f6' : '#fbbf24',
         weight: 3,
         opacity: 0.8,
-      }).addTo(pathLayerRef.current);
+      });
+      const len = pathLengthM(path.coordinates);
+      pl.bindPopup(
+        `<div class="ln-pop"><div class="ln-title">${escHtml(i18n.t('cmp_map.pathTitle'))}</div>` +
+        `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.lineFrom'))}</span><b>${escHtml(lineEndName(markers, path.from_type, path.from_id))}</b></div>` +
+        `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.lineTo'))}</span><b>${escHtml(lineEndName(markers, path.to_type, path.to_id))}</b></div>` +
+        `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.lineDistance'))}</span><b>${escHtml(fmtDist(len))}</b></div>` +
+        `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.pathPoints'))}</span><b>${path.coordinates.length}</b></div>` +
+        `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.pathType'))}</span><b>${escHtml(path.path_type === 'auto' ? i18n.t('cmp_map.pathAuto') : i18n.t('cmp_map.pathManual'))}</b></div></div>`,
+        { maxWidth: 280 }
+      );
+      pl.bindTooltip(escHtml(fmtDist(len)), { permanent: true, direction: 'center', className: 'line-dist' });
+      pl.addTo(pathLayerRef.current);
     }
-  }, [loaded, fiberPaths]);
+  }, [loaded, fiberPaths, markers]);
 
   // Draw mode: click to add waypoints
   useEffect(() => {

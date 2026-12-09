@@ -207,3 +207,17 @@ main th[class] { text-transform: none; letter-spacing: 0; }
 .leaflet-container .leaflet-bar { border: 1px solid var(--border-color); box-shadow: none; }
 .leaflet-container .leaflet-control-attribution { background: color-mix(in srgb, var(--bg-card) 80%, transparent) !important; color: var(--text-2) !important; }
 .leaflet-container .leaflet-control-attribution a { color: var(--text-1) !important; }
+
+/* Label jarak pada garis peta FTTH: tampil saat zoom cukup dekat */
+.leaflet-container .leaflet-tooltip.line-dist {
+  display: none; padding: 1px 5px; font-size: 11px; font-weight: 600;
+  background: var(--bg-card, #F6F8FA); color: var(--text-1); border: 1px solid var(--border, #D3DAE3);
+  box-shadow: none; pointer-events: none;
+}
+.leaflet-container .leaflet-tooltip.line-dist::before { display: none; }
+.leaflet-container.show-line-dist .leaflet-tooltip.line-dist { display: block; }
+.ln-pop { min-width: 190px; font-size: 12px; }
+.ln-title { font-weight: 700; margin-bottom: 6px; }
+.ln-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.ln-row span { color: var(--text-3); }
+.ln-row b { font-weight: 600; text-align: right; }
