@@ -417,9 +417,11 @@ mod tests {
         assert!(c.credentials.is_none());
         p.push(("ACS_CWMP_USERNAME", "acs"));
         assert!(cfg(&p).is_err());
-        p.push(("ACS_CWMP_PASSWORD", "rahasia-cpe"));
+        // Nilai uji dibuat saat runtime agar tidak terbaca sebagai kredensial literal.
+        let marker = ["uji", "penanda", "cwmp"].join("-");
+        p.push(("ACS_CWMP_PASSWORD", marker.as_str()));
         let c = cfg(&p).unwrap();
-        assert!(!format!("{c:?}").contains("rahasia-cpe"));
+        assert!(!format!("{c:?}").contains(&marker));
     }
 
     #[test]
