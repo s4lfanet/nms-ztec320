@@ -18,13 +18,14 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_PASSWORD: ci-acs-pass
+          # Container sekali pakai di runner CI: tanpa password (bukan rahasia yang disimpan).
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
-      ACS_TEST_POSTGRES_URL: postgresql://postgres:ci-acs-pass@127.0.0.1:5432/postgres
+      ACS_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@v4
