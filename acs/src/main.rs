@@ -3,6 +3,8 @@ use std::sync::Arc;
 
 use salfanet_acs::app::{self, AppState};
 use salfanet_acs::config::Config;
+use salfanet_acs::cwmp::server::{self as cwmp_server, CwmpState};
+use salfanet_acs::cwmp::session::{LogSink, NoWork};
 use salfanet_acs::db;
 use salfanet_acs::metrics::Metrics;
 use tracing_subscriber::EnvFilter;
@@ -35,10 +37,47 @@ async fn main() -> ExitCode {
         }
     };
     let grace = cfg.shutdown_grace;
+
+    // Endpoint CWMP hanya dibuka bila ACS_CWMP_BIND diset. Belum ada antrean tugas
+    // (Phase 10): setiap sesi diakhiri setelah Inform; Inform dicatat di log.
+    let mut cwmp_task = None;
+    let cwmp_state = match cfg.cwmp.clone() {
+        None => {
+            tracing::info!("endpoint CWMP nonaktif (ACS_CWMP_BIND tidak diset)");
+            None
+        }
+        Some(cc) => {
+            if cc.credentials.is_none() {
+                tracing::warn!(
+                    "endpoint CWMP tanpa autentikasi — pakai hanya di jaringan manajemen tertutup"
+                );
+            }
+            let l = match tokio::net::TcpListener::bind(cc.bind).await {
+                Ok(l) => l,
+                Err(e) => {
+                    tracing::error!(error = %e, bind = %cc.bind, "gagal membuka port CWMP");
+                    return ExitCode::from(1);
+                }
+            };
+            let st = CwmpState::new(cc.clone(), Arc::new(NoWork), Arc::new(LogSink));
+            cwmp_server::spawn_sweeper(st.clone());
+            let svc = cwmp_server::router(st.clone())
+                .into_make_service_with_connect_info::<std::net::SocketAddr>();
+            tracing::info!(bind = %cc.bind, "endpoint CWMP siap");
+            cwmp_task = Some(tokio::spawn(async move {
+                axum::serve(l, svc)
+                    .with_graceful_shutdown(shutdown_signal())
+                    .await
+            }));
+            Some(st)
+        }
+    };
+
     let state = Arc::new(AppState {
         cfg,
         pool: pool.clone(),
         metrics: Metrics::default(),
+        cwmp: cwmp_state,
     });
     let server =
         axum::serve(listener, app::router(state)).with_graceful_shutdown(shutdown_signal());
@@ -47,6 +86,9 @@ async fn main() -> ExitCode {
     // Server berhenti menerima koneksi baru saat sinyal datang; permintaan yang sedang
     // berjalan diberi waktu `grace` sebelum proses keluar paksa.
     let result = server.await;
+    if let Some(t) = cwmp_task {
+        let _ = tokio::time::timeout(grace, t).await;
+    }
     let _ = tokio::time::timeout(grace, pool.close()).await;
     match result {
         Ok(()) => {

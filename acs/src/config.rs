@@ -2,6 +2,8 @@
 //! layanan menolak start bila token API internal atau URL database kosong.
 
 use std::net::SocketAddr;
+
+use crate::cwmp::server::CwmpConfig;
 use std::time::Duration;
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -25,6 +27,8 @@ pub struct Config {
     pub max_body_bytes: usize,
     pub shutdown_grace: Duration,
     pub log_json: bool,
+    /// `None` = endpoint CWMP tidak dibuka (bawaan sampai ACS diaktifkan).
+    pub cwmp: Option<CwmpConfig>,
 }
 
 impl std::fmt::Debug for Config {
@@ -40,6 +44,7 @@ impl std::fmt::Debug for Config {
             .field("max_body_bytes", &self.max_body_bytes)
             .field("shutdown_grace", &self.shutdown_grace)
             .field("log_json", &self.log_json)
+            .field("cwmp", &self.cwmp)
             .finish()
     }
 }
@@ -84,6 +89,78 @@ impl Config {
             .ok_or(ConfigError::Missing("ACS_DATABASE_URL atau DATABASE_URL"))?;
         let database_url = normalize_database_url(&raw_db)?;
 
+        let request_timeout = Duration::from_secs(parse_range(
+            "ACS_REQUEST_TIMEOUT_SECS",
+            val("ACS_REQUEST_TIMEOUT_SECS"),
+            30,
+            1,
+            600,
+        )?);
+        let max_concurrent_requests = parse_range(
+            "ACS_MAX_CONCURRENT",
+            val("ACS_MAX_CONCURRENT"),
+            256,
+            1,
+            100_000,
+        )?;
+        let max_body_bytes = parse_range(
+            "ACS_MAX_BODY_BYTES",
+            val("ACS_MAX_BODY_BYTES"),
+            1_048_576,
+            1024,
+            64 * 1_048_576,
+        )?;
+
+        let cwmp = match val("ACS_CWMP_BIND") {
+            None => None,
+            Some(b) => {
+                let bind: SocketAddr =
+                    b.parse()
+                        .map_err(|e: std::net::AddrParseError| ConfigError::Invalid {
+                            name: "ACS_CWMP_BIND",
+                            reason: e.to_string(),
+                        })?;
+                let credentials = match (val("ACS_CWMP_USERNAME"), val("ACS_CWMP_PASSWORD")) {
+                    (Some(u), Some(p)) => Some((u, p)),
+                    (None, None) => None,
+                    _ => {
+                        return Err(ConfigError::Invalid {
+                            name: "ACS_CWMP_USERNAME/ACS_CWMP_PASSWORD",
+                            reason: "isi keduanya atau kosongkan keduanya".into(),
+                        });
+                    }
+                };
+                Some(CwmpConfig {
+                    bind,
+                    credentials,
+                    session_timeout: Duration::from_secs(parse_range(
+                        "ACS_CWMP_SESSION_TIMEOUT_SECS",
+                        val("ACS_CWMP_SESSION_TIMEOUT_SECS"),
+                        30,
+                        5,
+                        600,
+                    )?),
+                    max_sessions: parse_range(
+                        "ACS_CWMP_MAX_SESSIONS",
+                        val("ACS_CWMP_MAX_SESSIONS"),
+                        10_000,
+                        1,
+                        1_000_000,
+                    )?,
+                    max_rpcs_per_session: parse_range(
+                        "ACS_CWMP_MAX_RPCS_PER_SESSION",
+                        val("ACS_CWMP_MAX_RPCS_PER_SESSION"),
+                        256,
+                        1,
+                        10_000,
+                    )?,
+                    max_body_bytes,
+                    max_concurrent: max_concurrent_requests,
+                    request_timeout,
+                })
+            }
+        };
+
         Ok(Self {
             internal_bind,
             internal_token,
@@ -124,6 +201,7 @@ impl Config {
                 300,
             )?),
             log_json: val("ACS_LOG_FORMAT").as_deref() == Some("json"),
+            cwmp,
         })
     }
 }
@@ -323,6 +401,25 @@ mod tests {
         assert!(cfg(&public).is_err());
         public.push(("ACS_INTERNAL_ALLOW_NON_LOOPBACK", "1"));
         assert!(cfg(&public).is_ok());
+    }
+
+    #[test]
+    fn cwmp_disabled_by_default_and_credentials_paired() {
+        let base = [
+            ("ACS_INTERNAL_TOKEN", TOKEN),
+            ("DATABASE_URL", "sqlite:////x.db"),
+        ];
+        assert!(cfg(&base).unwrap().cwmp.is_none());
+        let mut p = base.to_vec();
+        p.push(("ACS_CWMP_BIND", "0.0.0.0:7547"));
+        let c = cfg(&p).unwrap().cwmp.unwrap();
+        assert_eq!(c.bind.port(), 7547);
+        assert!(c.credentials.is_none());
+        p.push(("ACS_CWMP_USERNAME", "acs"));
+        assert!(cfg(&p).is_err());
+        p.push(("ACS_CWMP_PASSWORD", "rahasia-cpe"));
+        let c = cfg(&p).unwrap();
+        assert!(!format!("{c:?}").contains("rahasia-cpe"));
     }
 
     #[test]

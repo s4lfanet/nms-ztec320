@@ -6,8 +6,8 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | Fase | Status | PR | Catatan |
 |---|---|---|---|
 | 0 — Audit & rancangan | ✅ | #226 | 4 dokumen di `docs/acs/`, simulator legacy disimpan |
-| 1 — Kerangka layanan Rust | ✅ | (PR ini) | Lihat rincian di bawah |
-| 2 — Protokol CWMP inti | ⏳ | | |
+| 1 — Kerangka layanan Rust | ✅ | #227 | Lihat rincian di bawah |
+| 2 — Protokol CWMP inti | 🟡 | (PR ini) | Mesin protokol & sesi selesai; antrean tugas (Phase 10) dan penyimpanan DB (Phase 6) belum, jadi produksi hanya menerima Inform. Rincian: `CWMP_PROTOCOL_IMPLEMENTATION.md` |
 | 5a — Simulator diperbaiki | ⏳ | | |
 | 3, 4, 6–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
@@ -36,3 +36,19 @@ Bukti:
 Belum (sengaja, fase berikutnya): endpoint CWMP (Phase 2), tabel `acs_*`
 (Phase 6), pemasangan di VPS/Docker/Windows (Phase 15). Layanan ini belum
 dijalankan oleh instalasi apa pun.
+
+## Phase 2 — rincian
+
+Dikerjakan: parser/serializer SOAP aman (quick-xml 0.42), 4 RPC dari CPE, 13 RPC
+dari ACS, mesin sesi dengan korelasi ID dan hasil `Response/Fault/ProtocolError/Unknown`,
+penyimpanan sesi terbatas, endpoint HTTP di port terpisah (nonaktif bila
+`ACS_CWMP_BIND` kosong), Basic auth opsional, metrik `acs_cwmp_*`.
+
+Bukti: 42 tes otomatis lulus; interop dengan simulator legacy (16 dan 200 CPE)
+tanpa error; XXE → 400 dan body 2 MB → 413 lewat HTTP sungguhan; RSS ±6–8 MB.
+`cargo audit`: quick-xml dinaikkan 0.39 → 0.42 karena RUSTSEC-2026-0194/0195; kini bersih.
+Ditemukan & diperbaiki saat uji biner: metrik CWMP tidak muncul di `/metrics`
+(sudah ada tes regresi).
+
+Status 🟡 karena: belum ada sumber tugas nyata (Phase 10) dan Inform belum
+disimpan (Phase 6). Belum diuji dengan modem fisik.
