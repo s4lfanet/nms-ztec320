@@ -366,7 +366,7 @@ html:not(.light) .map-tiles-dark {
 /* Small phones (≤375px) */
 @media (max-width: 375px) {
   html { font-size: 14px; }
-  .surface-card { border-radius: 10px; padding: 10px; }
+  .surface-card { border-radius: 12px; padding: 10px; }
   main { padding: 8px !important; }
 }
 

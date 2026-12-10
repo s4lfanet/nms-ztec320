@@ -5,35 +5,36 @@
    Spesifikasi lengkap: docs/FRONTEND_DESIGN_SYSTEM.md
 
    Skala spasi : 4 8 12 16 20 24 32
-   Radius      : tombol/input 6 · kartu 8 · dialog 10–12
+   Radius      : tombol/input 8 · kartu 12 · dialog 16 (token Linear, docs/design/linear.DESIGN.md)
    Font        : Inter (UI) · JetBrains Mono (IP, MAC, SN, PON, CLI)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ─── Mode gelap (bawaan) ─── */
 :root {
-  --bg-primary: #0D1117;      /* latar aplikasi */
-  --bg-surface: #151B23;      /* permukaan */
-  --bg-card: #151B23;
-  --bg-card-hover: #1C2430;
-  --bg-glass: #1C2430;        /* permukaan sekunder (nama lama dipertahankan) */
-  --bg-glass-hover: #222C38;  /* permukaan terangkat */
-  --bg-elevated: #222C38;
-  --border-color: #2B3645;
-  --border-hover: #3A4759;
-  --line-color: #2B3645;
+  --bg-primary: #010102;      /* canvas (Linear) */
+  --bg-surface: #0F1011;      /* surface-1 */
+  --bg-card: #0F1011;
+  --bg-card-hover: #141516;
+  --bg-glass: #141516;        /* permukaan sekunder (nama lama dipertahankan) */
+  --bg-glass-hover: #18191A;  /* surface-3 */
+  --bg-elevated: #191A1B;
+  --border-color: #23252A;    /* hairline */
+  --border-hover: #34343A;    /* hairline-strong */
+  --line-color: #23252A;
   --chart-grid: rgba(163, 175, 191, 0.18);
-  --text-1: #E6EDF3;
-  --text-2: #A3AFBF;
-  --text-3: #8491A3;
-  --focus-ring: 0 0 0 2px #0D1117, 0 0 0 4px #60A5FA;
+  --text-1: #F7F8F8;
+  --text-2: #D0D6E0;
+  --text-3: #8A8F98;
+  --focus-ring: 0 0 0 2px #010102, 0 0 0 4px #828FFF;
 
-  --color-accent: #60A5FA;
-  --color-accent-hover: #3B82F6;
-  --color-success: #3FB950;
+  --color-accent: #5E6AD2;       /* lavender Linear; teks aksen di gelap: --accent-text */
+  --color-accent-hover: #828FFF;
+  --accent-text: #828FFF;
+  --color-success: #27A644;
   --color-warning: #E3A008;
   --color-danger: #F2555A;
-  --color-info: #60A5FA;
-  --color-online: #3FB950;
+  --color-info: #828FFF;
+  --color-online: #27A644;
   --color-offline: #F2555A;
   --color-los: #F2555A;
   --color-dyinggasp: #E3A008;
@@ -42,9 +43,9 @@
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
-  --radius-sm: 6px;   /* tombol, input */
-  --radius-md: 8px;   /* kartu */
-  --radius-lg: 12px;  /* dialog */
+  --radius-sm: 8px;   /* tombol, input (Linear md) */
+  --radius-md: 12px;  /* kartu (Linear lg) */
+  --radius-lg: 16px;  /* dialog (Linear xl) */
   --motion-fast: 120ms;
   --motion-base: 180ms;
 }
@@ -65,14 +66,15 @@ html.light {
   --text-1: #17212E;
   --text-2: #526174;
   --text-3: #566477;          /* ≥ 4.5:1 di atas #F6F8FA dan #E9EDF2 */
-  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #2563EB;
+  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #5E6AD2;
 
-  --color-accent: #2563EB;
-  --color-accent-hover: #1D4ED8;
+  --color-accent: #4F5BC4;
+  --color-accent-hover: #4B57C0;
+  --accent-text: #4F5BC4;
   --color-success: #15803D;
   --color-warning: #B45309;
   --color-danger: #C62828;
-  --color-info: #2563EB;
+  --color-info: #4F5BC4;
   --color-online: #15803D;
   --color-offline: #C62828;
   --color-los: #C62828;
@@ -126,7 +128,11 @@ a.surface-card:hover,
   box-shadow: none;
 }
 .btn-primary, .btn-accent { color: #FFFFFF; border-color: transparent; }
-html:not(.light) .btn-primary, html:not(.light) .btn-accent { color: #0D1117; }
+/* Linear: tombol utama = isi lavender, teks putih, hover lebih terang */
+.btn-primary, .btn-accent { padding: 8px 14px; font-weight: 500; }
+.btn-primary:hover, .btn-accent:hover { background-color: var(--color-accent-hover); }
+/* Teks beraksen di mode gelap memakai varian terang agar kontras ≥ 4.5:1 */
+html:not(.light) .text-accent, html:not(.light) .badge-accent, html:not(.light) .badge-info { color: var(--accent-text); }
 .input-field, select.input-field, textarea.input-field {
   border-radius: var(--radius-sm);
   box-shadow: none;
@@ -135,7 +141,7 @@ html:not(.light) .btn-primary, html:not(.light) .btn-accent { color: #0D1117; }
 .input-field:focus { border-color: var(--color-accent); box-shadow: var(--focus-ring); }
 
 /* ─── Badge status: persegi kecil, bukan pil ─── */
-.badge { border-radius: 4px; padding: 2px 6px; box-shadow: none; letter-spacing: 0; font-weight: 600; }
+.badge { border-radius: 6px; padding: 2px 6px; box-shadow: none; letter-spacing: 0; font-weight: 600; }
 .badge-success { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
 .badge-warning { background: color-mix(in srgb, var(--color-warning) 14%, transparent); color: var(--color-warning); }
 .badge-danger  { background: color-mix(in srgb, var(--color-danger) 14%, transparent); color: var(--color-danger); }
@@ -194,10 +200,10 @@ main th[class] { text-transform: none; letter-spacing: 0; }
   background: var(--bg-card); color: var(--text-1);
   border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
 }
-.leaflet-container .leaflet-popup-content-wrapper { border-radius: 8px; }
+.leaflet-container .leaflet-popup-content-wrapper { border-radius: 12px; }
 .leaflet-container .leaflet-popup-content { margin: 10px 12px; color: var(--text-1); overflow-wrap: anywhere; }
 .leaflet-container .leaflet-popup-content strong, .leaflet-container .leaflet-popup-content b { color: var(--text-1); }
-.leaflet-container .leaflet-popup-content a { color: var(--accent); }
+.leaflet-container .leaflet-popup-content a { color: var(--accent-text); }
 .leaflet-container a.leaflet-popup-close-button { color: var(--text-2); }
 .leaflet-container a.leaflet-popup-close-button:hover { color: var(--text-1); }
 .leaflet-container .leaflet-bar a, .leaflet-container .leaflet-bar a:hover {
