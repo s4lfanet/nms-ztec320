@@ -80,3 +80,6 @@ AGENTS.md
 /backup-nms-*/
 # Playwright MCP page snapshots
 .playwright-mcp/
+
+# Native ACS (Rust)
+acs/target/

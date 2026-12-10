@@ -1,0 +1,341 @@
+//! Konfigurasi dari variabel lingkungan. Tidak ada nilai rahasia bawaan:
+//! layanan menolak start bila token API internal atau URL database kosong.
+
+use std::net::SocketAddr;
+use std::time::Duration;
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum ConfigError {
+    #[error("{0} wajib diisi")]
+    Missing(&'static str),
+    #[error("{name} tidak valid: {reason}")]
+    Invalid { name: &'static str, reason: String },
+}
+
+#[derive(Clone)]
+pub struct Config {
+    /// Alamat API internal + health + metrik. Harus loopback kecuali diizinkan eksplisit.
+    pub internal_bind: SocketAddr,
+    pub internal_token: String,
+    /// URL database dalam format sqlx (`sqlite://…` atau `postgres://…`).
+    pub database_url: String,
+    pub db_max_connections: u32,
+    pub request_timeout: Duration,
+    pub max_concurrent_requests: usize,
+    pub max_body_bytes: usize,
+    pub shutdown_grace: Duration,
+    pub log_json: bool,
+}
+
+impl std::fmt::Debug for Config {
+    // Token dan URL database (bisa memuat password) tidak pernah dicetak.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Config")
+            .field("internal_bind", &self.internal_bind)
+            .field("internal_token", &"***")
+            .field("database_url", &redact_url(&self.database_url))
+            .field("db_max_connections", &self.db_max_connections)
+            .field("request_timeout", &self.request_timeout)
+            .field("max_concurrent_requests", &self.max_concurrent_requests)
+            .field("max_body_bytes", &self.max_body_bytes)
+            .field("shutdown_grace", &self.shutdown_grace)
+            .field("log_json", &self.log_json)
+            .finish()
+    }
+}
+
+impl Config {
+    pub fn from_env() -> Result<Self, ConfigError> {
+        Self::from_lookup(|k| std::env::var(k).ok())
+    }
+
+    /// Dipisah dari `from_env` agar bisa diuji tanpa mengubah env proses.
+    pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Self, ConfigError> {
+        let val = |k: &str| {
+            get(k)
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+        };
+
+        let internal_bind: SocketAddr = parse_or(
+            "ACS_INTERNAL_BIND",
+            val("ACS_INTERNAL_BIND"),
+            "127.0.0.1:7549",
+        )?;
+        let allow_public = val("ACS_INTERNAL_ALLOW_NON_LOOPBACK").as_deref() == Some("1");
+        if !internal_bind.ip().is_loopback() && !allow_public {
+            return Err(ConfigError::Invalid {
+                name: "ACS_INTERNAL_BIND",
+                reason: "API internal hanya boleh di alamat loopback (set ACS_INTERNAL_ALLOW_NON_LOOPBACK=1 bila sengaja, mis. jaringan Docker internal)".into(),
+            });
+        }
+
+        let internal_token =
+            val("ACS_INTERNAL_TOKEN").ok_or(ConfigError::Missing("ACS_INTERNAL_TOKEN"))?;
+        if internal_token.len() < 24 {
+            return Err(ConfigError::Invalid {
+                name: "ACS_INTERNAL_TOKEN",
+                reason: "minimal 24 karakter".into(),
+            });
+        }
+
+        let raw_db = val("ACS_DATABASE_URL")
+            .or_else(|| val("DATABASE_URL"))
+            .ok_or(ConfigError::Missing("ACS_DATABASE_URL atau DATABASE_URL"))?;
+        let database_url = normalize_database_url(&raw_db)?;
+
+        Ok(Self {
+            internal_bind,
+            internal_token,
+            database_url,
+            db_max_connections: parse_range(
+                "ACS_DB_MAX_CONNECTIONS",
+                val("ACS_DB_MAX_CONNECTIONS"),
+                5,
+                1,
+                64,
+            )?,
+            request_timeout: Duration::from_secs(parse_range(
+                "ACS_REQUEST_TIMEOUT_SECS",
+                val("ACS_REQUEST_TIMEOUT_SECS"),
+                30,
+                1,
+                600,
+            )?),
+            max_concurrent_requests: parse_range(
+                "ACS_MAX_CONCURRENT",
+                val("ACS_MAX_CONCURRENT"),
+                256,
+                1,
+                100_000,
+            )?,
+            max_body_bytes: parse_range(
+                "ACS_MAX_BODY_BYTES",
+                val("ACS_MAX_BODY_BYTES"),
+                1_048_576,
+                1024,
+                64 * 1_048_576,
+            )?,
+            shutdown_grace: Duration::from_secs(parse_range(
+                "ACS_SHUTDOWN_GRACE_SECS",
+                val("ACS_SHUTDOWN_GRACE_SECS"),
+                20,
+                0,
+                300,
+            )?),
+            log_json: val("ACS_LOG_FORMAT").as_deref() == Some("json"),
+        })
+    }
+}
+
+fn parse_or<T: std::str::FromStr>(
+    name: &'static str,
+    v: Option<String>,
+    default: &str,
+) -> Result<T, ConfigError>
+where
+    T::Err: std::fmt::Display,
+{
+    v.as_deref()
+        .unwrap_or(default)
+        .parse()
+        .map_err(|e: T::Err| ConfigError::Invalid {
+            name,
+            reason: e.to_string(),
+        })
+}
+
+fn parse_range<T>(
+    name: &'static str,
+    v: Option<String>,
+    default: T,
+    min: T,
+    max: T,
+) -> Result<T, ConfigError>
+where
+    T: std::str::FromStr + PartialOrd + std::fmt::Display + Copy,
+    T::Err: std::fmt::Display,
+{
+    let n = match v {
+        None => default,
+        Some(s) => s.parse().map_err(|e: T::Err| ConfigError::Invalid {
+            name,
+            reason: e.to_string(),
+        })?,
+    };
+    if n < min || n > max {
+        return Err(ConfigError::Invalid {
+            name,
+            reason: format!("harus {min}–{max}"),
+        });
+    }
+    Ok(n)
+}
+
+/// Menerima URL gaya SQLAlchemy yang dipakai NMS (`DATABASE_URL`) dan
+/// mengubahnya ke format sqlx.
+///
+/// * `sqlite:////abs/path.db` (SQLAlchemy, path absolut) → `sqlite:///abs/path.db`
+/// * `postgresql://…`, `postgresql+psycopg2://…` → `postgres://…`
+///
+/// SQLite dibuka `mode=rw`: ACS tidak boleh membuat file DB baru — DB milik NMS.
+pub fn normalize_database_url(raw: &str) -> Result<String, ConfigError> {
+    let invalid = |reason: &str| ConfigError::Invalid {
+        name: "DATABASE_URL",
+        reason: reason.into(),
+    };
+    let (scheme, rest) = raw
+        .split_once("://")
+        .ok_or_else(|| invalid("tanpa skema"))?;
+    let base = scheme
+        .split('+')
+        .next()
+        .unwrap_or(scheme)
+        .to_ascii_lowercase();
+    match base.as_str() {
+        "sqlite" => {
+            // SQLAlchemy: "sqlite:///rel" (relatif) atau "sqlite:////abs" (absolut).
+            let path = rest
+                .strip_prefix('/')
+                .ok_or_else(|| invalid("path SQLite kosong"))?;
+            if path.is_empty() || path == ":memory:" {
+                return Err(invalid("SQLite harus berupa file DB NMS"));
+            }
+            let (path, query) = path.split_once('?').unwrap_or((path, ""));
+            let mut q: Vec<&str> = query
+                .split('&')
+                .filter(|p| !p.is_empty() && !p.starts_with("mode="))
+                .collect();
+            q.push("mode=rw");
+            Ok(format!("sqlite://{}?{}", path, q.join("&")))
+        }
+        "postgres" | "postgresql" => Ok(format!("postgres://{rest}")),
+        other => Err(invalid(&format!(
+            "skema '{other}' tidak didukung (sqlite/postgres)"
+        ))),
+    }
+}
+
+/// Menyamarkan password pada URL untuk log.
+pub fn redact_url(url: &str) -> String {
+    match (url.find("://"), url.rfind('@')) {
+        (Some(s), Some(at)) if at > s + 3 => {
+            let creds = &url[s + 3..at];
+            let user = creds.split(':').next().unwrap_or("");
+            format!("{}{}:***{}", &url[..s + 3], user, &url[at..])
+        }
+        _ => url.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn cfg(pairs: &[(&str, &str)]) -> Result<Config, ConfigError> {
+        let m: HashMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        Config::from_lookup(|k| m.get(k).cloned())
+    }
+
+    const TOKEN: &str = "0123456789abcdef01234567";
+
+    #[test]
+    fn sqlite_absolute_and_relative() {
+        assert_eq!(
+            normalize_database_url("sqlite:////opt/nms/instance/nms.db").unwrap(),
+            "sqlite:///opt/nms/instance/nms.db?mode=rw"
+        );
+        assert_eq!(
+            normalize_database_url("sqlite:///instance/nms.db").unwrap(),
+            "sqlite://instance/nms.db?mode=rw"
+        );
+        assert_eq!(
+            normalize_database_url("sqlite:////x.db?mode=rwc&cache=shared").unwrap(),
+            "sqlite:///x.db?cache=shared&mode=rw"
+        );
+    }
+
+    #[test]
+    fn sqlite_memory_rejected() {
+        assert!(normalize_database_url("sqlite://").is_err());
+        assert!(normalize_database_url("sqlite:///:memory:").is_err());
+    }
+
+    #[test]
+    fn postgres_variants() {
+        assert_eq!(
+            normalize_database_url("postgresql://u:p@h:5432/d").unwrap(),
+            "postgres://u:p@h:5432/d"
+        );
+        assert_eq!(
+            normalize_database_url("postgresql+psycopg2://u:p@h/d").unwrap(),
+            "postgres://u:p@h/d"
+        );
+        assert!(normalize_database_url("mysql://u@h/d").is_err());
+    }
+
+    #[test]
+    fn redacts_password() {
+        assert_eq!(
+            redact_url("postgres://user:secret@h/db"),
+            "postgres://user:***@h/db"
+        );
+        assert_eq!(redact_url("sqlite:///x.db"), "sqlite:///x.db");
+    }
+
+    #[test]
+    fn requires_token_and_db() {
+        assert_eq!(
+            cfg(&[("DATABASE_URL", "sqlite:////x.db")]).unwrap_err(),
+            ConfigError::Missing("ACS_INTERNAL_TOKEN")
+        );
+        assert!(matches!(
+            cfg(&[("ACS_INTERNAL_TOKEN", TOKEN)]).unwrap_err(),
+            ConfigError::Missing(_)
+        ));
+        assert!(matches!(
+            cfg(&[
+                ("ACS_INTERNAL_TOKEN", "short"),
+                ("DATABASE_URL", "sqlite:////x.db")
+            ])
+            .unwrap_err(),
+            ConfigError::Invalid {
+                name: "ACS_INTERNAL_TOKEN",
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn internal_bind_must_be_loopback() {
+        let base = [
+            ("ACS_INTERNAL_TOKEN", TOKEN),
+            ("DATABASE_URL", "sqlite:////x.db"),
+        ];
+        let c = cfg(&base).unwrap();
+        assert_eq!(c.internal_bind.to_string(), "127.0.0.1:7549");
+        let mut public = base.to_vec();
+        public.push(("ACS_INTERNAL_BIND", "0.0.0.0:7549"));
+        assert!(cfg(&public).is_err());
+        public.push(("ACS_INTERNAL_ALLOW_NON_LOOPBACK", "1"));
+        assert!(cfg(&public).is_ok());
+    }
+
+    #[test]
+    fn ranges_enforced_and_debug_hides_secrets() {
+        let mut p = vec![
+            ("ACS_INTERNAL_TOKEN", TOKEN),
+            ("DATABASE_URL", "postgresql://u:topsecret@h/d"),
+        ];
+        p.push(("ACS_DB_MAX_CONNECTIONS", "0"));
+        assert!(cfg(&p).is_err());
+        p.pop();
+        let c = cfg(&p).unwrap();
+        let dbg = format!("{c:?}");
+        assert!(!dbg.contains("topsecret") && !dbg.contains(TOKEN));
+    }
+}

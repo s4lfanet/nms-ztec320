@@ -7,6 +7,42 @@ on:
     branches: [main]
 
 jobs:
+  acs:
+    # Layanan Native ACS (Rust). Tes PostgreSQL memakai container Postgres 16;
+    # tes SQLite memakai file sementara.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: acs
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-acs-pass
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      ACS_TEST_POSTGRES_URL: postgresql://postgres:ci-acs-pass@127.0.0.1:5432/postgres
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: acs
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -1,0 +1,48 @@
+//! Koneksi database bersama dengan NMS (SQLite atau PostgreSQL).
+//! Skema dimiliki Alembic di sisi NMS; layanan ini tidak menjalankan migrasi.
+
+use std::time::Duration;
+
+use sqlx::AnyPool;
+use sqlx::any::AnyPoolOptions;
+
+use crate::config::{Config, redact_url};
+
+pub async fn connect(cfg: &Config) -> Result<AnyPool, sqlx::Error> {
+    sqlx::any::install_default_drivers();
+    let is_sqlite = cfg.database_url.starts_with("sqlite:");
+    let pool = AnyPoolOptions::new()
+        .max_connections(cfg.db_max_connections)
+        .acquire_timeout(Duration::from_secs(5))
+        .idle_timeout(Duration::from_secs(300))
+        .after_connect(move |conn, _meta| {
+            Box::pin(async move {
+                if is_sqlite {
+                    // Flask juga menulis ke file yang sama: tunggu kunci, jangan langsung gagal.
+                    // Mode jurnal (WAL) diatur oleh NMS, tidak diubah dari sini.
+                    sqlx::query("PRAGMA busy_timeout = 5000")
+                        .execute(&mut *conn)
+                        .await?;
+                }
+                Ok(())
+            })
+        })
+        // Pool dibuat malas agar layanan tetap hidup (dan /readyz melapor) walau DB belum siap.
+        .connect_lazy(&cfg.database_url)?;
+    tracing::info!(db = %redact_url(&cfg.database_url), max = cfg.db_max_connections, "pool database disiapkan");
+    Ok(pool)
+}
+
+/// `SELECT 1` dengan batas waktu; dipakai `/readyz`.
+pub async fn ping(pool: &AnyPool) -> Result<(), String> {
+    match tokio::time::timeout(
+        Duration::from_secs(3),
+        sqlx::query("SELECT 1").execute(pool),
+    )
+    .await
+    {
+        Ok(Ok(_)) => Ok(()),
+        Ok(Err(e)) => Err(e.to_string()),
+        Err(_) => Err("timeout".into()),
+    }
+}
