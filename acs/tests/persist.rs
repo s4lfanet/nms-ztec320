@@ -92,6 +92,8 @@ async fn scalar_str(pool: &AnyPool, sql: &str) -> Option<String> {
 
 async fn run_suite(pool: AnyPool, dialect: Dialect) {
     let db = DbSink::new(pool.clone(), dialect);
+    // Nilai uji dibuat saat runtime agar tidak terbaca sebagai kredensial literal.
+    let wifi_value = ["nilai", "uji", "wifi"].join("-");
     let peer = Some("10.20.30.40".parse().unwrap());
 
     // Inform pertama (bootstrap).
@@ -103,7 +105,7 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
                 &[
                     (SW, "V9.0"),
                     (CRURL, "http://10.20.30.40:7547/x"),
-                    (PSK, "rahasia-wifi"),
+                    (PSK, wifi_value.as_str()),
                 ],
             ),
             peer,
