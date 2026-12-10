@@ -31,3 +31,7 @@ Pakai `components/ui` (Button, Card, Input, Select, Modal, Sheet, Tabs, Badge, S
 - Popover/menu: `bg-surface` + `border-brd`, bukan transparan.
 - Garis pemisah baris & grid grafik: `line` / `--chart-grid`, bukan `brd`.
 - Teks UI baru lewat `t()`; kunci id/en harus sama.
+
+## Gaya Linear (DESIGN.md)
+
+Token warna, radius, dan tombol mengikuti `docs/design/linear.DESIGN.md` (dari VoltAgent/awesome-design-md, lisensi MIT): canvas #010102, surface #0F1011, hairline #23252A, aksen lavender #5E6AD2 (teks aksen di gelap #828FFF), radius tombol/input 8 · kartu 12 · dialog 16. Font Linear bersifat proprietary, jadi tetap Inter + JetBrains Mono. Semua perubahan ada di `frontend/src/noc.css`; mode terang tetap soft dengan aksen #4F5BC4.
