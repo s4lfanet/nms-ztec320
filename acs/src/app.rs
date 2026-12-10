@@ -19,6 +19,7 @@ use crate::config::Config;
 use crate::cwmp::server::CwmpState;
 use crate::db;
 use crate::metrics::Metrics;
+use crate::persist::DbEventSink;
 
 pub struct AppState {
     pub cfg: Config,
@@ -26,6 +27,8 @@ pub struct AppState {
     pub metrics: Metrics,
     /// Ada bila endpoint CWMP diaktifkan (`ACS_CWMP_BIND`).
     pub cwmp: Option<Arc<CwmpState>>,
+    /// Penyimpan Inform (ada bila CWMP aktif).
+    pub sink: Option<Arc<DbEventSink>>,
 }
 
 pub type Shared = Arc<AppState>;
@@ -57,19 +60,26 @@ async fn healthz() -> &'static str {
 }
 
 async fn readyz(State(s): State<Shared>) -> Response {
-    match db::ping(&s.pool).await {
-        Ok(()) => (StatusCode::OK, Json(json!({ "ready": true }))).into_response(),
-        Err(e) => {
-            s.metrics.db_ready_failed();
-            tracing::warn!(error = %e, "database belum siap");
-            // Pesan error DB tidak dikirim ke klien (bisa memuat path/host).
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(json!({ "ready": false, "reason": "database" })),
-            )
-                .into_response()
-        }
+    if let Err(e) = db::ping(&s.pool).await {
+        s.metrics.db_ready_failed();
+        tracing::warn!(error = %e, "database belum siap");
+        // Pesan error DB tidak dikirim ke klien (bisa memuat path/host).
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "ready": false, "reason": "database" })),
+        )
+            .into_response();
     }
+    if let Err(table) = db::check_schema(&s.pool).await {
+        s.metrics.db_ready_failed();
+        tracing::warn!(%table, "tabel ACS belum ada — jalankan/perbarui NMS agar db.create_all() membuatnya");
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "ready": false, "reason": "schema", "missing": table })),
+        )
+            .into_response();
+    }
+    (StatusCode::OK, Json(json!({ "ready": true }))).into_response()
 }
 
 async fn metrics(State(s): State<Shared>, headers: HeaderMap) -> Response {
@@ -80,16 +90,22 @@ async fn metrics(State(s): State<Shared>, headers: HeaderMap) -> Response {
     if let Some(c) = &s.cwmp {
         body.push_str(&c.metrics.render(c.store.len()));
     }
+    if let Some(k) = &s.sink {
+        let n = k.failures.load(std::sync::atomic::Ordering::Relaxed);
+        body.push_str(&format!("# HELP acs_db_write_failures_total Penulisan Inform/event ke DB yang gagal.\n# TYPE acs_db_write_failures_total counter\nacs_db_write_failures_total {n}\n"));
+    }
     ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], body).into_response()
 }
 
 async fn status(State(s): State<Shared>) -> Json<serde_json::Value> {
     let db_ok = db::ping(&s.pool).await.is_ok();
+    let schema_ok = db_ok && db::check_schema(&s.pool).await.is_ok();
     Json(json!({
         "service": "salfanet-acs",
         "version": env!("CARGO_PKG_VERSION"),
         "uptime_seconds": s.metrics.uptime_secs(),
         "database": if db_ok { "ok" } else { "unavailable" },
+        "schema": if schema_ok { "ok" } else { "missing" },
         "cwmp": match &s.cwmp {
             None => json!({ "enabled": false }),
             Some(c) => json!({ "enabled": true, "bind": c.cfg.bind.to_string(), "active_sessions": c.store.len(), "auth": c.cfg.credentials.is_some() }),

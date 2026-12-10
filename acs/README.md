@@ -4,10 +4,9 @@ Layanan Rust terpisah untuk Salfanet NMS. Rancangan lengkap:
 `docs/acs/INTEGRATION_ARCHITECTURE.md`; status per fase:
 `docs/acs/IMPLEMENTATION_PROGRESS.md`.
 
-**Status saat ini (Phase 2): protokol CWMP.** Endpoint CWMP menerima Inform dan
-menjalankan sesi lengkap, tetapi belum ada antrean tugas (Phase 10) dan Inform
-belum disimpan ke DB (Phase 6) — setiap sesi diakhiri setelah Inform dan
-dicatat di log. Belum dipasang otomatis oleh installer, Docker, atau paket
+**Status saat ini (Phase 6): protokol CWMP + penyimpanan Inform.** Inform
+disimpan ke tabel `acs_devices`, `acs_device_events`, `acs_parameters` di DB
+NMS. Belum ada antrean tugas (Phase 10): setiap sesi diakhiri setelah Inform. Belum dipasang otomatis oleh installer, Docker, atau paket
 Windows (Phase 15), jadi tidak berpengaruh pada instalasi produksi.
 Rincian protokol: `docs/acs/CWMP_PROTOCOL_IMPLEMENTATION.md`.
 
@@ -23,7 +22,9 @@ DATABASE_URL=sqlite:////opt/salfanet-nms/backend/instance/nms.db \
 
 `DATABASE_URL` memakai format yang sama dengan NMS (SQLAlchemy). SQLite dibuka
 `mode=rw` — layanan tidak pernah membuat file DB baru dan tidak menjalankan
-migrasi (skema milik Alembic di NMS).
+migrasi. Tabel `acs_*` dibuat NMS (`db.create_all()` saat start, atau Alembic);
+`/readyz` melapor `reason: schema` bila belum ada. Setelah mengubah model ACS di
+`backend/models.py`, perbarui DDL uji: `cd backend && python acs_schema.py`.
 
 ## Konfigurasi
 

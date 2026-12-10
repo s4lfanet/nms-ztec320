@@ -46,3 +46,24 @@ pub async fn ping(pool: &AnyPool) -> Result<(), String> {
         Err(_) => Err("timeout".into()),
     }
 }
+
+/// Tabel ACS yang harus sudah dibuat NMS (`db.create_all()` / Alembic).
+pub const REQUIRED_TABLES: [&str; 3] = ["acs_devices", "acs_device_events", "acs_parameters"];
+
+/// Memastikan tabel ACS ada. Mengembalikan nama tabel pertama yang hilang/tidak terbaca.
+pub async fn check_schema(pool: &AnyPool) -> Result<(), String> {
+    for t in REQUIRED_TABLES {
+        let sql = format!("SELECT 1 FROM {t} WHERE 1 = 0");
+        // Nama tabel dari konstanta di atas, bukan input.
+        match tokio::time::timeout(
+            Duration::from_secs(3),
+            sqlx::query(sqlx::AssertSqlSafe(sql)).execute(pool),
+        )
+        .await
+        {
+            Ok(Ok(_)) => {}
+            _ => return Err(t.to_string()),
+        }
+    }
+    Ok(())
+}

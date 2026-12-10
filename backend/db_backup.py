@@ -26,7 +26,7 @@ MAX_DAILY = 7
 
 # Tabel telemetri (grafik/NetFlow) — besar, berulang tiap menit, dan bisa terisi ulang sendiri.
 # Backup "ramping" membuang isinya agar salinan tetap kecil (konfigurasi, pelanggan, OLT/ONU tetap utuh).
-TELEMETRY_TABLES = ('flow_buckets', 'flow_client_hours', 'snmp_samples')
+TELEMETRY_TABLES = ('flow_buckets', 'flow_client_hours', 'snmp_samples', 'acs_device_events')
 SPACE_MARGIN = 1.3          # butuh sisa disk >= ukuran DB x margin sebelum backup dimulai
 SIDE_SUFFIXES = ('-journal', '-wal', '-shm')
 

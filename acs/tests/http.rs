@@ -25,6 +25,7 @@ async fn state_for(db_url: &str) -> Arc<AppState> {
         pool,
         metrics: Metrics::default(),
         cwmp: None,
+        sink: None,
     })
 }
 
@@ -35,6 +36,22 @@ fn sqlite_file() -> (tempfile::TempDir, String) {
     std::fs::write(&path, b"").unwrap();
     let url = format!("sqlite:///{}", path.display()); // gaya SQLAlchemy: sqlite:////abs
     (dir, url)
+}
+
+async fn apply_schema(pool: &sqlx::AnyPool, ddl: &str) {
+    for stmt in ddl.split(';') {
+        let stmt: String = stmt
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("--"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if !stmt.trim().is_empty() {
+            sqlx::query(sqlx::AssertSqlSafe(stmt))
+                .execute(pool)
+                .await
+                .unwrap();
+        }
+    }
 }
 
 async fn call(s: &Arc<AppState>, req: Request<Body>) -> (StatusCode, String) {
@@ -63,6 +80,14 @@ async fn health_and_ready_with_sqlite() {
         call(&s, get("/healthz")).await,
         (StatusCode::OK, "ok".into())
     );
+    // DB ada tetapi tabel ACS belum dibuat NMS → belum siap.
+    let (st, body) = call(&s, get("/readyz")).await;
+    assert_eq!(st, StatusCode::SERVICE_UNAVAILABLE);
+    assert!(
+        body.contains("\"reason\":\"schema\"") && body.contains("acs_devices"),
+        "{body}"
+    );
+    apply_schema(&s.pool, include_str!("../schema/sqlite.sql")).await;
     let (st, body) = call(&s, get("/readyz")).await;
     assert_eq!(st, StatusCode::OK, "{body}");
 }
@@ -149,6 +174,13 @@ async fn ready_with_postgres_when_configured() {
         return;
     };
     let s = state_for(&url).await;
+    for t in ["acs_parameters", "acs_device_events", "acs_devices"] {
+        sqlx::query(sqlx::AssertSqlSafe(format!("DROP TABLE IF EXISTS {t}")))
+            .execute(&s.pool)
+            .await
+            .unwrap();
+    }
+    apply_schema(&s.pool, include_str!("../schema/postgres.sql")).await;
     let (st, body) = call(&s, get("/readyz")).await;
     assert_eq!(st, StatusCode::OK, "{body}");
     let (st, body) = call(&s, get_auth("/api/v1/status", TOKEN)).await;
@@ -181,6 +213,7 @@ async fn metrics_include_cwmp_when_enabled() {
         pool: base.pool.clone(),
         metrics: Metrics::default(),
         cwmp: Some(cwmp),
+        sink: None,
     });
     let (_, body) = call(&s, get_auth("/metrics", TOKEN)).await;
     assert!(body.contains("acs_cwmp_sessions_active 0"), "{body}");

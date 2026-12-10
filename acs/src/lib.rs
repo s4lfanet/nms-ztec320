@@ -6,3 +6,4 @@ pub mod config;
 pub mod cwmp;
 pub mod db;
 pub mod metrics;
+pub mod persist;
