@@ -2326,7 +2326,9 @@
     "pathReset": "Kembalikan",
     "pathCancel": "Batal",
     "pathEditHint": "Geser titik oranye untuk memindahkan. Klik titik putih untuk menambah titik. Klik ganda / tekan lama titik oranye untuk menghapusnya.",
-    "pathMinPoints": "Jalur minimal punya 2 titik"
+    "pathMinPoints": "Jalur minimal punya 2 titik",
+    "lineBend": "Jadikan jalur & edit",
+    "pathAddPoints": "Tambah titik"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Browser ini tidak mendukung geolokasi",

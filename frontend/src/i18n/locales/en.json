@@ -2326,7 +2326,9 @@
     "pathReset": "Reset",
     "pathCancel": "Cancel",
     "pathEditHint": "Drag orange points to move them. Click a white point to add a point. Double-click / long-press an orange point to delete it.",
-    "pathMinPoints": "A path needs at least 2 points"
+    "pathMinPoints": "A path needs at least 2 points",
+    "lineBend": "Make path & edit",
+    "pathAddPoints": "Add points"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Geolocation not supported by this browser",

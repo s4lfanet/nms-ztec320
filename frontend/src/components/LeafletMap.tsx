@@ -396,6 +396,7 @@ export function LeafletMap({
   onSetupGoogle,
   onPathSave,
   onPathDelete,
+  onPathCreate,
   autoFit = true,
   refreshKey,
   drawMode = false,
@@ -408,6 +409,8 @@ export function LeafletMap({
   /** Bila diisi, popup jalur kabel menampilkan tombol Edit jalur (geser/tambah/hapus titik) */
   onPathSave?: (id: number, coords: [number, number][]) => Promise<void> | void;
   onPathDelete?: (id: number) => Promise<void> | void;
+  /** Simpan garis lurus yang diedit sebagai jalur kabel baru */
+  onPathCreate?: (line: MapLine, coords: [number, number][]) => Promise<void> | void;
   height?: string;
   onMarkerClick?: (marker: MapMarker) => void;
   /** Bila diisi dan belum ada API key Google, tampil tombol pintasan untuk mengaturnya. */
@@ -450,8 +453,9 @@ export function LeafletMap({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const editLayerRef = useRef<any>(null);
   const editRedrawRef = useRef<(() => void) | null>(null);
-  const cbRef = useRef({ onPathSave, onPathDelete });
-  useEffect(() => { cbRef.current = { onPathSave, onPathDelete }; });
+  const editLineRef = useRef<MapLine | null>(null);
+  const cbRef = useRef({ onPathSave, onPathDelete, onPathCreate });
+  useEffect(() => { cbRef.current = { onPathSave, onPathDelete, onPathCreate }; });
 
   // Load Leaflet
   useEffect(() => {
@@ -614,10 +618,30 @@ export function LeafletMap({
         ];
         for (const [k, v] of extra) if (v) rows.push(`<div class="ln-row"><span>${k}</span><b>${esc(v)}</b></div>`);
       }
+      const canBend = !isOnuLine && !!cbRef.current.onPathCreate;
       pl.bindPopup(
-        `<div class="ln-pop"><div class="ln-title">${esc(i18n.t('cmp_map.lineTitle'))}</div>${rows.join('')}</div>`,
+        `<div class="ln-pop"><div class="ln-title">${esc(i18n.t('cmp_map.lineTitle'))}</div>${rows.join('')}` +
+        (canBend ? `<div class="ln-actions"><button type="button" data-act="bend">${esc(i18n.t('cmp_map.lineBend'))}</button></div>` : '') +
+        `</div>`,
         { maxWidth: 280 }
       );
+      if (canBend) {
+        pl.on('popupopen', () => {
+          const root: HTMLElement | undefined = pl.getPopup()?.getElement?.();
+          root?.querySelector('[data-act="bend"]')?.addEventListener('click', () => {
+            pl.closePopup();
+            const a: [number, number] = [line.from_lat, line.from_lng];
+            const b: [number, number] = [line.to_lat, line.to_lng];
+            const n = 5; // 4 titik antara agar langsung bisa dibelokkan
+            const pts: [number, number][] = [];
+            for (let i = 0; i <= n; i++) pts.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+            editLineRef.current = line;
+            editOrigRef.current = pts.map(c => [c[0], c[1]] as [number, number]);
+            editPtsRef.current = pts;
+            setEditId(-1);
+          });
+        });
+      }
       pl.addTo(layer);
     }
 
@@ -848,17 +872,32 @@ export function LeafletMap({
     return () => { layer.clearLayers(); editRedrawRef.current = null; };
   }, [loaded, editId]);
 
-  function cancelEdit() { editPtsRef.current = []; setEditId(null); }
+  function cancelEdit() { editPtsRef.current = []; editLineRef.current = null; setEditId(null); }
+  // Sisipkan titik di tengah semua segmen sekaligus
+  function addMorePoints() {
+    const pts = editPtsRef.current;
+    const out: [number, number][] = [];
+    for (let i = 0; i < pts.length; i++) {
+      out.push(pts[i]);
+      if (i < pts.length - 1) out.push([(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]);
+    }
+    pts.splice(0, pts.length, ...out);
+    editRedrawRef.current?.();
+    setEditInfo({ n: pts.length, m: pathLengthM(pts), dirty: JSON.stringify(pts) !== JSON.stringify(editOrigRef.current) });
+  }
   function resetEdit() {
     editPtsRef.current.splice(0, editPtsRef.current.length, ...editOrigRef.current.map(c => [c[0], c[1]] as [number, number]));
     editRedrawRef.current?.();
     setEditInfo({ n: editPtsRef.current.length, m: pathLengthM(editPtsRef.current), dirty: false });
   }
   async function saveEdit() {
-    if (editId == null || !cbRef.current.onPathSave) return;
+    if (editId == null) return;
+    const coords = editPtsRef.current.map(c => [c[0], c[1]] as [number, number]);
     setEditSaving(true);
     try {
-      await cbRef.current.onPathSave(editId, editPtsRef.current.map(c => [c[0], c[1]] as [number, number]));
+      if (editLineRef.current) await cbRef.current.onPathCreate?.(editLineRef.current, coords);
+      else await cbRef.current.onPathSave?.(editId, coords);
+      editLineRef.current = null;
       setEditId(null);
     } catch (e) {
       toast.error((e as Error).message);
@@ -1038,6 +1077,7 @@ export function LeafletMap({
           <span className="text-xs text-warning font-medium">{t('cmp_map.pathEditing')}</span>
           <span className="text-xs text-tx3">{editInfo.n} {t('cmp_map.pathPointsShort')} · {fmtDist(editInfo.m)}</span>
           <button onClick={saveEdit} disabled={!editInfo.dirty || editSaving} className="px-2 py-1 rounded bg-success text-tx1 text-xs font-medium disabled:opacity-50">{t('cmp_map.pathSave')}</button>
+          <button onClick={addMorePoints} disabled={editSaving} className="px-2 py-1 rounded bg-glass text-tx2 text-xs font-medium">{t('cmp_map.pathAddPoints')}</button>
           <button onClick={resetEdit} disabled={!editInfo.dirty || editSaving} className="px-2 py-1 rounded bg-glass text-tx2 text-xs font-medium disabled:opacity-50">{t('cmp_map.pathReset')}</button>
           <button onClick={cancelEdit} disabled={editSaving} className="px-2 py-1 rounded bg-glass text-tx2 text-xs font-medium">{t('cmp_map.pathCancel')}</button>
           <span className="text-[11px] text-tx3 basis-full">{t('cmp_map.pathEditHint')}</span>
