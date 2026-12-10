@@ -18,7 +18,7 @@ import { coreColorInfo } from '../lib/fiberColor';
 import { toast } from '../components/Toast';
 import { confirm } from '../components/ConfirmDialog';
 import { LocationPicker } from '../components/LocationPicker';
-import { LeafletMap } from '../components/LeafletMap';
+import { LeafletMap, type MapLine } from '../components/LeafletMap';
 import { useHasPerm } from '../hooks/useHasPerm';
 import { useDashboardWs } from '../hooks/useDashboardWs';
 import { PageContainer } from '../components/layout/PageContainer';
@@ -531,7 +531,23 @@ export function FtthInfrastructure() {
             )}
             {autoRouteMode && <span className="text-xs text-tx3">{autoRouteStart ? `Start selected: ${autoRouteStart.name}. Click end marker...` : 'Click a marker to set start point'}</span>}
           </div>
-          <MapView onSetupGoogle={canEdit ? () => setSearchParams({ tab: 'overview', gmaps: '1' }) : undefined} markers={mapData?.markers || []} lines={mapData?.lines || []} fiberPaths={fiberPaths?.paths || []} outages={outages} drawMode={drawMode} onDrawComplete={async (coords) => {
+          <MapView onPathCreate={canEdit ? async (line, coords) => {
+            await api.ftthPathCreate({ from_type: line.from_type, from_id: line.from_id || 0, to_type: line.to_type, to_id: line.to_id || 0, coordinates: coords, path_type: 'manual' });
+            toast.success(t('pg_ftth.fiberPathSaved'));
+            qc.invalidateQueries({ queryKey: ['ftth-paths'] });
+          } : undefined} onPathSave={canEdit ? async (id, coords) => {
+            await api.ftthPathUpdate(id, { coordinates: coords, path_type: 'manual' });
+            toast.success(t('pg_ftth.pathUpdated'));
+            qc.invalidateQueries({ queryKey: ['ftth-paths'] });
+          } : undefined} onPathDelete={canEdit ? async (id) => {
+            const ok = await confirm({ title: t('pg_ftth.pathDeleteTitle'), message: t('pg_ftth.pathDeleteMsg'), confirmLabel: t('pg_ftth.delete'), variant: 'danger' });
+            if (!ok) return;
+            try {
+              await api.ftthPathDelete(id);
+              toast.success(t('pg_ftth.pathDeleted'));
+              qc.invalidateQueries({ queryKey: ['ftth-paths'] });
+            } catch (e) { toast.error((e as Error).message); }
+          } : undefined} onSetupGoogle={canEdit ? () => setSearchParams({ tab: 'overview', gmaps: '1' }) : undefined} markers={mapData?.markers || []} lines={mapData?.lines || []} fiberPaths={fiberPaths?.paths || []} outages={outages} drawMode={drawMode} onDrawComplete={async (coords) => {
             try {
               await api.ftthPathCreate({ from_type: 'otb', from_id: 0, to_type: 'odp', to_id: 0, coordinates: coords, path_type: 'manual' });
               toast.success(t('pg_ftth.fiberPathSaved'));
@@ -999,8 +1015,11 @@ function JcRow({ jc, expanded, toggleExpand, canEdit, onAddOdc, onEditOdc, onDel
 }
 
 // ─── Map View (Leaflet interactive map) ───
-function MapView({ markers, lines, fiberPaths, outages, drawMode, onDrawComplete, onMarkerClick, onSetupGoogle }: {
+function MapView({ markers, lines, fiberPaths, outages, drawMode, onDrawComplete, onMarkerClick, onSetupGoogle, onPathSave, onPathDelete, onPathCreate }: {
+  onPathCreate?: (line: MapLine, coords: [number, number][]) => Promise<void>;
   onSetupGoogle?: () => void;
+  onPathSave?: (id: number, coords: [number, number][]) => Promise<void>;
+  onPathDelete?: (id: number) => Promise<void>;
   markers: any[]; lines: any[]; fiberPaths: FTTHFiberPath[]; drawMode: boolean;
   outages?: Array<{ id: number; lat: number; lng: number; label: string; cause: string; affected: number }>;
   onDrawComplete: (coords: [number, number][]) => void;
@@ -1022,6 +1041,9 @@ function MapView({ markers, lines, fiberPaths, outages, drawMode, onDrawComplete
       onDrawComplete={onDrawComplete}
       onMarkerClick={onMarkerClick}
       onSetupGoogle={onSetupGoogle}
+      onPathSave={onPathSave}
+      onPathDelete={onPathDelete}
+      onPathCreate={onPathCreate}
     />
   );
 }

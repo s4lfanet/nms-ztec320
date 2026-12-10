@@ -208,14 +208,6 @@ main th[class] { text-transform: none; letter-spacing: 0; }
 .leaflet-container .leaflet-control-attribution { background: color-mix(in srgb, var(--bg-card) 80%, transparent) !important; color: var(--text-2) !important; }
 .leaflet-container .leaflet-control-attribution a { color: var(--text-1) !important; }
 
-/* Label jarak pada garis peta FTTH: tampil saat zoom cukup dekat */
-.leaflet-container .leaflet-tooltip.line-dist {
-  display: none; padding: 1px 5px; font-size: 11px; font-weight: 600;
-  background: var(--bg-card, #F6F8FA); color: var(--text-1); border: 1px solid var(--border, #D3DAE3);
-  box-shadow: none; pointer-events: none;
-}
-.leaflet-container .leaflet-tooltip.line-dist::before { display: none; }
-.leaflet-container.show-line-dist .leaflet-tooltip.line-dist { display: block; }
 .ln-pop { min-width: 190px; font-size: 12px; }
 .ln-title { font-weight: 700; margin-bottom: 6px; }
 .ln-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
@@ -231,3 +223,10 @@ main th[class] { text-transform: none; letter-spacing: 0; }
 .leaflet-container .leaflet-tooltip.mk-label::before { display: none; }
 .leaflet-container.show-mk-label .leaflet-tooltip.mk-label:not(.mk-label-onu) { display: block; }
 .leaflet-container.show-mk-label-onu .leaflet-tooltip.mk-label-onu { display: block; }
+
+/* Edit jalur kabel */
+.path-vtx { width: 18px; height: 18px; border-radius: 50%; background: #f97316; border: 3px solid #fff; box-shadow: 0 0 0 1px #c2410c; cursor: grab; box-sizing: border-box; }
+.path-mid { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #f97316; opacity: 0.85; cursor: copy; box-sizing: border-box; }
+.ln-actions { display: flex; gap: 6px; margin-top: 8px; }
+.ln-actions button { flex: 1; padding: 4px 8px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border, #D3DAE3); background: var(--bg-card, #F6F8FA); color: var(--text-1); cursor: pointer; }
+.ln-actions button.ln-danger { color: #dc2626; }
