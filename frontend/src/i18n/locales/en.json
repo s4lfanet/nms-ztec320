@@ -1942,7 +1942,11 @@
     "gmapRemoved": "Google API key removed",
     "gmapNote1": "Enable \"Map Tiles API\" in Google Cloud and link a billing account (pay per use).",
     "gmapNote2": "The key is used in the browser: restrict it with \"HTTP referrers\" to the NMS domain and restrict the API to Map Tiles API.",
-    "gmapNote3": "Without a key, the free Street/Satellite/Hybrid maps stay in use."
+    "gmapNote3": "Without a key, the free Street/Satellite/Hybrid maps stay in use.",
+    "pathUpdated": "Cable path updated",
+    "pathDeleteTitle": "Delete cable path?",
+    "pathDeleteMsg": "This cable path will be removed from the map.",
+    "pathDeleted": "Cable path deleted"
   },
   "pg_cust": {
     "saveFailed": "Save failed",
@@ -2313,7 +2317,16 @@
     "pathPoints": "Path points",
     "pathType": "Type",
     "pathAuto": "Automatic",
-    "pathManual": "Manual"
+    "pathManual": "Manual",
+    "pathEdit": "Edit path",
+    "pathDelete": "Delete",
+    "pathEditing": "Editing path",
+    "pathPointsShort": "points",
+    "pathSave": "Save changes",
+    "pathReset": "Reset",
+    "pathCancel": "Cancel",
+    "pathEditHint": "Drag orange points to move them. Click a white point to add a point. Double-click / long-press an orange point to delete it.",
+    "pathMinPoints": "A path needs at least 2 points"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Geolocation not supported by this browser",

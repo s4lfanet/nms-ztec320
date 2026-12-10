@@ -1942,7 +1942,11 @@
     "gmapRemoved": "API key Google dihapus",
     "gmapNote1": "Aktifkan \"Map Tiles API\" di Google Cloud dan hubungkan akun penagihan (berbayar sesuai pemakaian).",
     "gmapNote2": "Key dipakai di browser: batasi dengan \"HTTP referrers\" ke domain NMS dan batasi API-nya ke Map Tiles API.",
-    "gmapNote3": "Tanpa key, peta Jalan/Satelit/Hibrid gratis tetap dipakai."
+    "gmapNote3": "Tanpa key, peta Jalan/Satelit/Hibrid gratis tetap dipakai.",
+    "pathUpdated": "Jalur kabel diperbarui",
+    "pathDeleteTitle": "Hapus jalur kabel?",
+    "pathDeleteMsg": "Jalur kabel ini akan dihapus dari peta.",
+    "pathDeleted": "Jalur kabel dihapus"
   },
   "pg_cust": {
     "saveFailed": "Gagal menyimpan",
@@ -2313,7 +2317,16 @@
     "pathPoints": "Titik jalur",
     "pathType": "Tipe",
     "pathAuto": "Otomatis",
-    "pathManual": "Manual"
+    "pathManual": "Manual",
+    "pathEdit": "Edit jalur",
+    "pathDelete": "Hapus",
+    "pathEditing": "Mengedit jalur",
+    "pathPointsShort": "titik",
+    "pathSave": "Simpan perubahan",
+    "pathReset": "Kembalikan",
+    "pathCancel": "Batal",
+    "pathEditHint": "Geser titik oranye untuk memindahkan. Klik titik putih untuk menambah titik. Klik ganda / tekan lama titik oranye untuk menghapusnya.",
+    "pathMinPoints": "Jalur minimal punya 2 titik"
   },
   "cmp_loc": {
     "geolocationNotSupportedBy": "Browser ini tidak mendukung geolokasi",

@@ -164,7 +164,7 @@ function fmtDist(m: number): string {
 }
 const escHtml = (x: string) => x.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 const lineEndName = (ms: MapMarker[], type: string, id?: number) =>
-  ms.find(m => m.type === type && m.id === id)?.name || `${type.toUpperCase()}${id != null ? ' #' + id : ''}`;
+  ms.find(m => m.type === type && m.id === id)?.name || (id ? `${type.toUpperCase()} #${id}` : '—');
 
 let leafletLoaded = false;
 let leafletLoading: Promise<void> | null = null;
@@ -394,6 +394,8 @@ export function LeafletMap({
   height = '500px',
   onMarkerClick,
   onSetupGoogle,
+  onPathSave,
+  onPathDelete,
   autoFit = true,
   refreshKey,
   drawMode = false,
@@ -403,6 +405,9 @@ export function LeafletMap({
   markers: MapMarker[];
   lines: MapLine[];
   fiberPaths?: Array<{ id: number; from_type: string; from_id: number; to_type: string; to_id: number; coordinates: [number, number][]; path_type: string }>;
+  /** Bila diisi, popup jalur kabel menampilkan tombol Edit jalur (geser/tambah/hapus titik) */
+  onPathSave?: (id: number, coords: [number, number][]) => Promise<void> | void;
+  onPathDelete?: (id: number) => Promise<void> | void;
   height?: string;
   onMarkerClick?: (marker: MapMarker) => void;
   /** Bila diisi dan belum ada API key Google, tampil tombol pintasan untuk mengaturnya. */
@@ -436,6 +441,17 @@ export function LeafletMap({
   const [error, setError] = useState<string | null>(null);
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | null>(null);
   const [drawPoints, setDrawPoints] = useState<[number, number][]>([]);
+  // Edit jalur kabel yang sudah ada
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editInfo, setEditInfo] = useState<{ n: number; m: number; dirty: boolean }>({ n: 0, m: 0, dirty: false });
+  const [editSaving, setEditSaving] = useState(false);
+  const editPtsRef = useRef<[number, number][]>([]);
+  const editOrigRef = useRef<[number, number][]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const editLayerRef = useRef<any>(null);
+  const editRedrawRef = useRef<(() => void) | null>(null);
+  const cbRef = useRef({ onPathSave, onPathDelete });
+  useEffect(() => { cbRef.current = { onPathSave, onPathDelete }; });
 
   // Load Leaflet
   useEffect(() => {
@@ -464,7 +480,6 @@ export function LeafletMap({
       const el = mapRef.current?.getContainer?.();
       if (!el) return;
       const z = mapRef.current.getZoom();
-      el.classList.toggle('show-line-dist', z >= 15);
       el.classList.toggle('show-mk-label', z >= 14);
       el.classList.toggle('show-mk-label-onu', z >= 17);
     };
@@ -475,6 +490,7 @@ export function LeafletMap({
     highlightRef.current = L.layerGroup().addTo(mapRef.current);
     pathLayerRef.current = L.layerGroup().addTo(mapRef.current);
     drawLayerRef.current = L.layerGroup().addTo(mapRef.current);
+    editLayerRef.current = L.layerGroup().addTo(mapRef.current);
     outageRef.current = L.layerGroup().addTo(mapRef.current);
 
     // Initialize marker cluster if plugin is available
@@ -496,6 +512,7 @@ export function LeafletMap({
         highlightRef.current = null;
         pathLayerRef.current = null;
         drawLayerRef.current = null;
+        editLayerRef.current = null;
         outageRef.current = null;
       }
     };
@@ -601,7 +618,6 @@ export function LeafletMap({
         `<div class="ln-pop"><div class="ln-title">${esc(i18n.t('cmp_map.lineTitle'))}</div>${rows.join('')}</div>`,
         { maxWidth: 280 }
       );
-      pl.bindTooltip(esc(fmtDist(distM)), { permanent: true, direction: 'center', className: 'line-dist' });
       pl.addTo(layer);
     }
 
@@ -745,25 +761,109 @@ export function LeafletMap({
     pathLayerRef.current.clearLayers();
     for (const path of fiberPaths) {
       if (!path.coordinates || path.coordinates.length < 2) continue;
+      if (path.id === editId) continue; // sedang diedit: digambar oleh lapisan edit
       const pl = L.polyline(path.coordinates, {
         color: path.path_type === 'auto' ? '#3b82f6' : '#fbbf24',
         weight: 3,
         opacity: 0.8,
       });
       const len = pathLengthM(path.coordinates);
+      const canEditPath = !!cbRef.current.onPathSave;
       pl.bindPopup(
         `<div class="ln-pop"><div class="ln-title">${escHtml(i18n.t('cmp_map.pathTitle'))}</div>` +
         `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.lineFrom'))}</span><b>${escHtml(lineEndName(markers, path.from_type, path.from_id))}</b></div>` +
         `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.lineTo'))}</span><b>${escHtml(lineEndName(markers, path.to_type, path.to_id))}</b></div>` +
         `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.lineDistance'))}</span><b>${escHtml(fmtDist(len))}</b></div>` +
         `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.pathPoints'))}</span><b>${path.coordinates.length}</b></div>` +
-        `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.pathType'))}</span><b>${escHtml(path.path_type === 'auto' ? i18n.t('cmp_map.pathAuto') : i18n.t('cmp_map.pathManual'))}</b></div></div>`,
+        `<div class="ln-row"><span>${escHtml(i18n.t('cmp_map.pathType'))}</span><b>${escHtml(path.path_type === 'auto' ? i18n.t('cmp_map.pathAuto') : i18n.t('cmp_map.pathManual'))}</b></div>` +
+        (canEditPath
+          ? `<div class="ln-actions"><button type="button" data-act="edit">${escHtml(i18n.t('cmp_map.pathEdit'))}</button>` +
+            (cbRef.current.onPathDelete ? `<button type="button" data-act="del" class="ln-danger">${escHtml(i18n.t('cmp_map.pathDelete'))}</button>` : '') + `</div>`
+          : '') +
+        `</div>`,
         { maxWidth: 280 }
       );
-      pl.bindTooltip(escHtml(fmtDist(len)), { permanent: true, direction: 'center', className: 'line-dist' });
+      if (canEditPath) {
+        pl.on('popupopen', () => {
+          const root: HTMLElement | undefined = pl.getPopup()?.getElement?.();
+          root?.querySelector('[data-act="edit"]')?.addEventListener('click', () => {
+            pl.closePopup();
+            editOrigRef.current = path.coordinates.map(c => [c[0], c[1]] as [number, number]);
+            editPtsRef.current = editOrigRef.current.map(c => [c[0], c[1]] as [number, number]);
+            setEditId(path.id);
+          });
+          root?.querySelector('[data-act="del"]')?.addEventListener('click', () => {
+            pl.closePopup();
+            void cbRef.current.onPathDelete?.(path.id);
+          });
+        });
+      }
       pl.addTo(pathLayerRef.current);
     }
-  }, [loaded, fiberPaths, markers]);
+  }, [loaded, fiberPaths, markers, editId]);
+
+  // Edit jalur kabel: geser titik, klik titik tengah untuk menambah, klik ganda / tekan lama titik untuk menghapus
+  useEffect(() => {
+    if (!loaded || !mapRef.current || !editLayerRef.current) return;
+    const layer = editLayerRef.current;
+    layer.clearLayers();
+    editRedrawRef.current = null;
+    if (editId == null) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const L = (window as any).L;
+    const pts = editPtsRef.current;
+    const preview = L.polyline(pts, { color: '#f97316', weight: 4, opacity: 0.9 }).addTo(layer);
+    const sync = () => {
+      const changed = JSON.stringify(pts) !== JSON.stringify(editOrigRef.current);
+      setEditInfo({ n: pts.length, m: pathLengthM(pts), dirty: changed });
+    };
+    const vIcon = L.divIcon({ className: '', html: '<div class="path-vtx"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+    const mIcon = L.divIcon({ className: '', html: '<div class="path-mid"></div>', iconSize: [14, 14], iconAnchor: [7, 7] });
+    const handles = L.layerGroup().addTo(layer);
+    const redraw = () => {
+      handles.clearLayers();
+      preview.setLatLngs(pts);
+      pts.forEach((pt, i) => {
+        const mk = L.marker(pt, { icon: vIcon, draggable: true, keyboard: false, zIndexOffset: 1000 }).addTo(handles);
+        mk.on('drag', (e: { latlng: { lat: number; lng: number } }) => { pts[i] = [e.latlng.lat, e.latlng.lng]; preview.setLatLngs(pts); });
+        mk.on('dragend', () => { sync(); redraw(); });
+        const remove = () => {
+          if (pts.length <= 2) { toast.error(i18n.t('cmp_map.pathMinPoints')); return; }
+          pts.splice(i, 1); sync(); redraw();
+        };
+        mk.on('dblclick', (e: { originalEvent?: Event }) => { L.DomEvent.stop(e.originalEvent as Event); remove(); });
+        mk.on('contextmenu', remove);
+      });
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mid: [number, number] = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2];
+        L.marker(mid, { icon: mIcon, keyboard: false }).addTo(handles).on('click', () => { pts.splice(i + 1, 0, mid); sync(); redraw(); });
+      }
+    };
+    editRedrawRef.current = redraw;
+    redraw();
+    sync();
+    // Pastikan seluruh jalur terlihat saat mulai mengedit
+    const b = L.latLngBounds(pts);
+    if (!mapRef.current.getBounds().contains(b)) mapRef.current.fitBounds(b.pad(0.2), { maxZoom: 19 });
+    return () => { layer.clearLayers(); editRedrawRef.current = null; };
+  }, [loaded, editId]);
+
+  function cancelEdit() { editPtsRef.current = []; setEditId(null); }
+  function resetEdit() {
+    editPtsRef.current.splice(0, editPtsRef.current.length, ...editOrigRef.current.map(c => [c[0], c[1]] as [number, number]));
+    editRedrawRef.current?.();
+    setEditInfo({ n: editPtsRef.current.length, m: pathLengthM(editPtsRef.current), dirty: false });
+  }
+  async function saveEdit() {
+    if (editId == null || !cbRef.current.onPathSave) return;
+    setEditSaving(true);
+    try {
+      await cbRef.current.onPathSave(editId, editPtsRef.current.map(c => [c[0], c[1]] as [number, number]));
+      setEditId(null);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally { setEditSaving(false); }
+  }
 
   // Draw mode: click to add waypoints
   useEffect(() => {
@@ -916,8 +1016,10 @@ export function LeafletMap({
       {/* Map container */}
       <div
         ref={containerRef}
-        style={{ height: fullscreen ? 'calc(100vh - 120px)' : height, width: '100%' }}
-        className={cn('rounded-lg border border-brd overflow-hidden', drawMode && 'cursor-crosshair')}
+        // className statis: React menimpa atribut class bila berubah dan menghapus
+        // kelas yang dipasang Leaflet (leaflet-container, dst) -> peta blank/hitam.
+        style={{ height: fullscreen ? 'calc(100vh - 120px)' : height, width: '100%', cursor: drawMode ? 'crosshair' : undefined }}
+        className="rounded-lg border border-brd overflow-hidden"
       />
 
       {/* Draw mode controls */}
@@ -927,6 +1029,18 @@ export function LeafletMap({
           <span className="text-xs text-tx3">{drawPoints.length} points</span>
           <button onClick={saveDrawnPath} disabled={drawPoints.length < 2} className="px-2 py-1 rounded bg-success text-tx1 text-xs font-medium disabled:opacity-50">{t('cmp_map.savePath')}</button>
           <button onClick={clearDrawnPath} disabled={drawPoints.length === 0} className="px-2 py-1 rounded bg-glass text-tx2 text-xs font-medium disabled:opacity-50">{t('cmp_map.clear')}</button>
+        </div>
+      )}
+
+      {/* Edit jalur kabel */}
+      {editId != null && (
+        <div className="mt-2 flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-warning font-medium">{t('cmp_map.pathEditing')}</span>
+          <span className="text-xs text-tx3">{editInfo.n} {t('cmp_map.pathPointsShort')} · {fmtDist(editInfo.m)}</span>
+          <button onClick={saveEdit} disabled={!editInfo.dirty || editSaving} className="px-2 py-1 rounded bg-success text-tx1 text-xs font-medium disabled:opacity-50">{t('cmp_map.pathSave')}</button>
+          <button onClick={resetEdit} disabled={!editInfo.dirty || editSaving} className="px-2 py-1 rounded bg-glass text-tx2 text-xs font-medium disabled:opacity-50">{t('cmp_map.pathReset')}</button>
+          <button onClick={cancelEdit} disabled={editSaving} className="px-2 py-1 rounded bg-glass text-tx2 text-xs font-medium">{t('cmp_map.pathCancel')}</button>
+          <span className="text-[11px] text-tx3 basis-full">{t('cmp_map.pathEditHint')}</span>
         </div>
       )}
 
