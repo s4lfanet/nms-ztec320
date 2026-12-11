@@ -1622,10 +1622,63 @@ class AcsMapHistory(db.Model):
 
 
 # Tabel yang ditulis layanan Rust (`acs/`); DDL ujinya dihasilkan acs_schema.py.
+
+class OnuConfigLock(db.Model):
+    """Kunci operasi konfigurasi per ONU (Phase 9): jalur OMCI (CLI OLT) dan Native ACS tidak
+    boleh mengubah ONU yang sama bersamaan. Satu baris per ONU; kedaluwarsa = boleh diambil alih.
+    Tanpa FK ke onus (dibersihkan `delete_onu_dependents`)."""
+    __tablename__ = 'onu_config_lock'
+    onu_id = db.Column(db.Integer, primary_key=True, autoincrement=False)
+    method = db.Column(db.String(8), nullable=False)          # omci | acs
+    operation = db.Column(db.String(64), nullable=False)
+    holder = db.Column(db.String(100), nullable=True)
+    ref = db.Column(db.Integer, nullable=True)                # acs_config_change.id untuk ACS
+    acquired_at = db.Column(db.DateTime, nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+
+
+class OnuConfigOwner(db.Model):
+    """Metode terakhir yang berhasil mengubah satu domain konfigurasi ONU (wifi/lan/wan)."""
+    __tablename__ = 'onu_config_owner'
+    id = db.Column(db.Integer, primary_key=True)
+    onu_id = db.Column(db.Integer, nullable=False)
+    domain = db.Column(db.String(16), nullable=False)
+    method = db.Column(db.String(8), nullable=False)          # omci | acs
+    changed_at = db.Column(db.DateTime, nullable=False)
+    changed_by = db.Column(db.String(100), nullable=True)
+
+    __table_args__ = (db.UniqueConstraint('onu_id', 'domain', name='uq_onu_config_owner'),)
+
+
+class AcsConfigChange(db.Model):
+    """Perubahan konfigurasi lewat Native ACS + verifikasi baca-ulang.
+    `expected`/`previous` = JSON {path: nilai} TANPA rahasia. Status: pending → verified |
+    applied (hanya rahasia, tak bisa dibaca ulang) | mismatch | failed | unknown | expired |
+    cancelled."""
+    __tablename__ = 'acs_config_change'
+    id = db.Column(db.Integer, primary_key=True)
+    onu_id = db.Column(db.Integer, nullable=False)
+    device_id = db.Column(db.Integer, nullable=False)
+    domain = db.Column(db.String(16), nullable=False)
+    spv_task_id = db.Column(db.Integer, nullable=True)
+    verify_task_id = db.Column(db.Integer, nullable=True)
+    expected = db.Column(db.Text, nullable=False, default='{}')
+    previous = db.Column(db.Text, nullable=False, default='{}')
+    secrets = db.Column(db.Integer, nullable=False, default=0)   # jumlah nilai rahasia yang dikirim
+    status = db.Column(db.String(16), nullable=False, default='pending')
+    detail = db.Column(db.String(256), nullable=True)
+    created_by = db.Column(db.String(100), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False)
+    finished_at = db.Column(db.DateTime, nullable=True)
+
+    __table_args__ = (db.Index('ix_acs_config_change_onu', 'onu_id', 'id'),)
+
+
 ACS_SERVICE_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters', 'acs_device_state', 'acs_tasks',
                       'acs_task_attempts')
 # Semua tabel ACS. Pemetaan ONU dimiliki NMS (bergantung pada tabel `onus`).
-ACS_TABLES = ACS_SERVICE_TABLES + ('acs_device_map', 'acs_map_history')
+ACS_TABLES = ACS_SERVICE_TABLES + ('acs_device_map', 'acs_map_history', 'acs_config_change',
+                                   'onu_config_lock', 'onu_config_owner')
 
 
 class ApiToken(db.Model):

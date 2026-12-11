@@ -242,7 +242,7 @@ def delete_onu_dependents(onu_ids):
     """
     from models import (OnuLinkState, OnuStatusHistory, FTTHODPPort,
                         GenieacsDeviceMap, OnuRxSample, OnuRxHourly, PppoeSessionEvent, OnuAnomaly,
-                        AcsDeviceMap)
+                        AcsDeviceMap, OnuConfigLock, OnuConfigOwner)
     ids = list(onu_ids)
     if not ids:
         return
@@ -256,6 +256,8 @@ def delete_onu_dependents(onu_ids):
     GenieacsDeviceMap.query.filter(GenieacsDeviceMap.onu_id.in_(ids)).delete(synchronize_session=False)
     # Tautan Native ACS ikut dihapus; riwayatnya (acs_map_history) sengaja dipertahankan.
     AcsDeviceMap.query.filter(AcsDeviceMap.onu_id.in_(ids)).delete(synchronize_session=False)
+    OnuConfigLock.query.filter(OnuConfigLock.onu_id.in_(ids)).delete(synchronize_session=False)
+    OnuConfigOwner.query.filter(OnuConfigOwner.onu_id.in_(ids)).delete(synchronize_session=False)
     PppoeSessionEvent.query.filter(PppoeSessionEvent.onu_id.in_(ids)).delete(synchronize_session=False)
 
 

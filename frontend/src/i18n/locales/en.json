@@ -3556,6 +3556,47 @@
       "wifi.clients_5": "Clients 5 GHz",
       "lan.hosts": "Connected devices",
       "device.uptime": "Uptime (seconds)"
+    },
+    "ownerTitle": "Different configuration method",
+    "ownerContinue": "Change anyway",
+    "cfgQueued": "Change will be sent at the next Inform, then read back to verify",
+    "cfgTitle": "Change via ACS",
+    "locked": "Being configured via {{how}} ({{op}}) — wait until it finishes",
+    "cfgEmpty": "The modem has not reported any WLAN/PPPoE yet. Press \"Fetch parameters\" first.",
+    "bandUnknown": "unknown band",
+    "edit": "Edit",
+    "pppoe": "PPPoE",
+    "editWifi": "Change WiFi via ACS",
+    "editPppoe": "Change PPPoE via ACS",
+    "send": "Send",
+    "newPassword": "New password",
+    "pwKeep": "leave empty to keep",
+    "pwUnknownPath": "The modem has not reported this WLAN's password path, so only the SSID can be changed.",
+    "cfgHint": "The new value is read back from the modem after it is applied. Passwords cannot be read back.",
+    "pppoeWarn": "Changing PPPoE can cut the subscriber's internet and the modem's management path if the credentials are wrong. The old username is kept for manual recovery.",
+    "pppoeUser": "PPPoE username",
+    "via": {
+      "omci": "last via OMCI",
+      "acs": "last via ACS"
+    },
+    "cfgDomain": {
+      "wifi": "WiFi",
+      "wan": "PPPoE",
+      "lan": "LAN"
+    },
+    "cst": {
+      "pending": "Pending",
+      "verified": "Verified",
+      "applied": "Applied",
+      "mismatch": "Mismatch",
+      "failed": "Failed",
+      "unknown": "Unknown",
+      "expired": "Expired",
+      "cancelled": "Cancelled"
+    },
+    "method": {
+      "omci": "OMCI (OLT CLI)",
+      "acs": "Native ACS"
     }
   }
 }

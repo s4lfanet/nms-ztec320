@@ -82,7 +82,9 @@ export interface AcsParam { path: string; value: string; type: string; secret: b
 export interface AcsEvent { code: string; command_key: string; detail: string | null; at: string | null }
 export interface AcsTaskInfo { id: number; rpc: string; status: string; attempts: number; max_attempts: number; created_at: string | null; claimed_at: string | null; finished_at: string | null; fault_code: number | null; fault_string: string | null; created_by: string | null; result: Record<string, unknown> | null }
 export interface AcsStateItem { domain: string; value: string | null; unit: string; valid: boolean; note: string | null; raw_value: string; raw_path: string; encoding: string; profile_key: string | null; profile_version: number | null; updated_at: string | null; age_seconds: number | null; stale: boolean }
-export interface OnuAcsResponse { success: boolean; enabled: boolean; service_configured: boolean; device: AcsDeviceInfo | null; candidates: AcsCandidate[]; params: AcsParam[]; params_truncated?: boolean; events: AcsEvent[]; tasks: AcsTaskInfo[]; state?: { items: AcsStateItem[]; inform_interval: number | null; stale_after_seconds: number }; olt?: { onu_rx_power: number | null; status: string; last_seen: string | null } }
+export interface AcsConfigChangeInfo { id: number; domain: string; status: string; detail: string | null; expected: Record<string, string>; previous: Record<string, string>; secrets: number; created_by: string | null; created_at: string | null; finished_at: string | null }
+export interface AcsConfigView { wlans: { key: string; ssid: string; band: string | null; can_set_password: boolean }[]; pppoe: { username: string } | null; owners: Record<string, { method: string; changed_at: string; changed_by: string | null }>; lock: { method: string; operation: string; holder: string | null; expires_at: string } | null; changes: AcsConfigChangeInfo[] }
+export interface OnuAcsResponse { success: boolean; enabled: boolean; service_configured: boolean; device: AcsDeviceInfo | null; candidates: AcsCandidate[]; params: AcsParam[]; params_truncated?: boolean; events: AcsEvent[]; tasks: AcsTaskInfo[]; state?: { items: AcsStateItem[]; inform_interval: number | null; stale_after_seconds: number }; olt?: { onu_rx_power: number | null; status: string; last_seen: string | null }; config?: AcsConfigView }
 export type AcsAction = 'refresh' | 'reboot' | 'factory_reset';
 
 export const api = {
@@ -203,6 +205,7 @@ export const api = {
   onuTr069Reboot: (id: number) => request<{ success: boolean; message: string; queued?: boolean }>(`/api/onu/${id}/tr069/reboot`, { method: 'POST' }),
   onuAcs: (id: number) => request<OnuAcsResponse>(`/api/onu/${id}/acs`),
   onuAcsAction: (id: number, action: AcsAction, confirm?: string) => request<{ success: boolean; message?: string; task: { id: number; status: string }; delivery: string }>(`/api/onu/${id}/acs/action`, { method: 'POST', body: JSON.stringify(confirm ? { action, confirm } : { action }) }),
+  onuAcsConfig: (id: number, body: Record<string, unknown>) => request<{ success: boolean; change: AcsConfigChangeInfo; delivery: string }>(`/api/onu/${id}/acs/config`, { method: 'POST', body: JSON.stringify(body) }),
   onuAcsCancelTask: (id: number, taskId: number) => request<{ success: boolean; message?: string }>(`/api/onu/${id}/acs/tasks/${taskId}/cancel`, { method: 'POST' }),
   acsMapLink: (device_id: number, onu_id: number, replace = false) => request<{ success: boolean; message?: string }>('/api/acs/map', { method: 'POST', body: JSON.stringify({ device_id, onu_id, replace }) }),
   acsMapUnlink: (onu_id: number) => request<{ success: boolean; message?: string }>(`/api/acs/map/${onu_id}`, { method: 'DELETE' }),

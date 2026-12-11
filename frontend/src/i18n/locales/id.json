@@ -3556,6 +3556,47 @@
       "wifi.clients_5": "Klien 5 GHz",
       "lan.hosts": "Perangkat terhubung",
       "device.uptime": "Uptime (detik)"
+    },
+    "ownerTitle": "Metode konfigurasi berbeda",
+    "ownerContinue": "Tetap ubah",
+    "cfgQueued": "Perubahan dikirim saat Inform berikutnya, lalu dibaca ulang untuk verifikasi",
+    "cfgTitle": "Ubah lewat ACS",
+    "locked": "Sedang dikonfigurasi lewat {{how}} ({{op}}) — tunggu sampai selesai",
+    "cfgEmpty": "Belum ada WLAN/PPPoE yang dilaporkan modem. Tekan \"Ambil parameter\" dulu.",
+    "bandUnknown": "pita tidak diketahui",
+    "edit": "Ubah",
+    "pppoe": "PPPoE",
+    "editWifi": "Ubah WiFi lewat ACS",
+    "editPppoe": "Ubah PPPoE lewat ACS",
+    "send": "Kirim",
+    "newPassword": "Password baru",
+    "pwKeep": "kosongkan bila tidak diubah",
+    "pwUnknownPath": "Path password WLAN ini belum dilaporkan modem, jadi hanya SSID yang bisa diubah.",
+    "cfgHint": "Nilai baru dibaca ulang dari modem setelah diterapkan. Password tidak bisa dibaca ulang.",
+    "pppoeWarn": "Mengubah PPPoE bisa memutus internet pelanggan dan jalur manajemen modem bila kredensial salah. Username lama disimpan untuk pemulihan manual.",
+    "pppoeUser": "Username PPPoE",
+    "via": {
+      "omci": "terakhir via OMCI",
+      "acs": "terakhir via ACS"
+    },
+    "cfgDomain": {
+      "wifi": "WiFi",
+      "wan": "PPPoE",
+      "lan": "LAN"
+    },
+    "cst": {
+      "pending": "Menunggu",
+      "verified": "Terverifikasi",
+      "applied": "Diterapkan",
+      "mismatch": "Tidak cocok",
+      "failed": "Gagal",
+      "unknown": "Tidak pasti",
+      "expired": "Kedaluwarsa",
+      "cancelled": "Dibatalkan"
+    },
+    "method": {
+      "omci": "OMCI (CLI OLT)",
+      "acs": "Native ACS"
     }
   }
 }

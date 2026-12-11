@@ -126,6 +126,9 @@ export function defaults(idx, seed, opts = {}) {
     set('Device.PPP.Interface.1.Password', psk);
     set('Device.PPP.Interface.1.ConnectionStatus', 'Connected');
     set('Device.PPP.Interface.1.IPCP.LocalIPAddress', wanIp);
+    set('Device.IP.Interface.1.Enable', 'true', 'boolean');
+    set('Device.IP.Interface.1.LowerLayers', 'Device.PPP.Interface.1');
+    set('Device.IP.Interface.1.IPv4Address.1.IPAddress', wanIp);
     set('Device.Ethernet.Interface.1.MACAddress', mac);
     const bands = tpl.dualBand ? ['2.4GHz', '5GHz'] : ['2.4GHz'];
     bands.forEach((band, i) => {

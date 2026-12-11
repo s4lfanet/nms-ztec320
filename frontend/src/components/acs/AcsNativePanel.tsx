@@ -8,6 +8,7 @@ import { toast } from '../Toast';
 import { confirm } from '../ConfirmDialog';
 import { useHasPerm } from '../../hooks/useHasPerm';
 import { Badge, Button, Card, Modal, Notice } from '../ui';
+import { AcsConfigSection } from './AcsConfigSection';
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'accent' | 'neutral'> = {
   queued: 'info', running: 'accent', completed: 'success', failed: 'danger', unknown: 'warning', expired: 'neutral', cancelled: 'neutral',
@@ -140,6 +141,10 @@ export function AcsNativePanel({ onuId }: { onuId: number }) {
             </div>
           )}
           {canSend && <p className="text-[11px] text-tx3">{t('acsn.deliveryHint')}</p>}
+
+          {data.config && (
+            <AcsConfigSection onuId={onuId} config={data.config} canEdit={canSend && hasPerm('configure_onu')} />
+          )}
 
           <TaskList tasks={data.tasks} canCancel={canManage && data.service_configured} onCancel={(id) => cancel.mutate(id)} />
 
