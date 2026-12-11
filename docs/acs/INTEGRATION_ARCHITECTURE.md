@@ -84,18 +84,22 @@ Modul Rust (`acs/` workspace Cargo, satu biner `salfanet-acs`):
 
 ## 5. Pemetaan ONU ↔ perangkat ACS
 
-Tabel `genieacs_device_map` diperluas (bukan diduplikasi) menjadi pemetaan
-umum: kolom `engine`, `confidence`, `reason`; riwayat ke `acs_map_history`.
-Aturan (Phase 7):
+Tabel terpisah `acs_device_map` (satu ONU ↔ satu perangkat) + `acs_map_history`
+(lihat DATABASE_MIGRATION_PLAN §2 untuk alasannya). Kode: `backend/acs_mapping.py`,
+API `backend/routes_acs.py`, dijalankan tiap `acs_map_minutes` (bawaan 10) oleh
+link poller. Aturan (Phase 7):
 
 1. SN GPON vendor-specific (mis. `ZTEG12345678`) dinormalisasi: huruf besar,
    tanpa spasi, bentuk heksa `5A544547…` ↔ ASCII `ZTEG…`.
 2. Cocok **pasti**: SN TR-069 = SN GPON ternormalisasi, satu kandidat.
 3. Cocok **kuat**: MAC (PPPoE/WAN) = MAC terdaftar ONU atau `OnuLinkState.caller_id`, satu kandidat.
-4. Cocok **mungkin**: hanya MAC ±1 oktet atau username PPPoE — tidak ditautkan otomatis, tampil di daftar "Perlu ditinjau".
-5. **Ambigu** (≥2 kandidat) → tidak ditautkan; ditandai.
-6. Pin manual tidak pernah ditimpa otomatis. Pelepasan/penggantian dicatat di
-   `acs_map_history` + `action_logs`. IP tidak pernah dipakai sebagai identitas.
+4. Cocok **mungkin**: hanya MAC ±1 oktet atau username PPPoE — tidak ditautkan otomatis, tampil sebagai kandidat.
+5. **Ambigu** (≥2 kandidat setingkat, atau ≥2 perangkat yakin menunjuk ONU yang sama) → tidak ditautkan.
+6. Pin manual tidak pernah ditimpa otomatis. Tautan otomatis yang buktinya hilang
+   ditandai `stale` (tidak dihapus); hanya diganti bila ada bukti `exact`/`high`
+   baru (mis. modem pelanggan diganti). Semua perubahan dicatat di `acs_map_history`
+   (riwayat tetap ada walau ONU dihapus) dan aksi manual juga di `action_logs`.
+   IP tidak pernah dipakai sebagai identitas.
 
 ## 6. Sumber data optik
 

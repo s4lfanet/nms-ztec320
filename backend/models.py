@@ -1550,7 +1550,53 @@ class AcsTaskAttempt(db.Model):
     __table_args__ = (db.Index('ix_acs_task_attempts_task', 'task_id'),)
 
 
-ACS_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters', 'acs_tasks', 'acs_task_attempts')
+class AcsDeviceMap(db.Model):
+    """Tautan ONU (inventaris OLT) ↔ perangkat Native ACS. Satu ONU ↔ satu perangkat.
+    `confidence`: exact (serial sama) | high (MAC WAN = caller-id PPPoE) | manual.
+    Tautan manual (`pinned`) tidak pernah diubah otomatis. Tautan otomatis yang
+    buktinya hilang ditandai `stale` (tidak dihapus diam-diam).
+    Terpisah dari `genieacs_device_map` agar kedua mesin ACS dapat berjalan berdampingan."""
+    __tablename__ = 'acs_device_map'
+    id = db.Column(db.Integer, primary_key=True)
+    onu_id = db.Column(db.Integer, db.ForeignKey('onus.id'), nullable=False)
+    device_id = db.Column(db.Integer, db.ForeignKey('acs_devices.id', ondelete='CASCADE'), nullable=False)
+    confidence = db.Column(db.String(16), nullable=False)
+    reason = db.Column(db.String(256), nullable=True)
+    pinned = db.Column(db.Boolean, nullable=False, default=False)
+    stale = db.Column(db.Boolean, nullable=False, default=False)
+    linked_at = db.Column(db.DateTime, nullable=False)
+    linked_by = db.Column(db.String(100), nullable=True)
+    checked_at = db.Column(db.DateTime, nullable=True)
+
+    __table_args__ = (
+        db.UniqueConstraint('onu_id', name='uq_acs_map_onu'),
+        db.UniqueConstraint('device_id', name='uq_acs_map_device'),
+    )
+
+
+class AcsMapHistory(db.Model):
+    """Jejak audit pemetaan ONU ↔ ACS. Tanpa FK agar riwayat tetap ada
+    walau ONU/perangkat dihapus."""
+    __tablename__ = 'acs_map_history'
+    id = db.Column(db.Integer, primary_key=True)
+    onu_id = db.Column(db.Integer, nullable=True)
+    device_key = db.Column(db.String(200), nullable=False)
+    action = db.Column(db.String(16), nullable=False)  # link | unlink | replace | stale | restore
+    confidence = db.Column(db.String(16), nullable=True)
+    by_user = db.Column(db.String(100), nullable=True)
+    note = db.Column(db.String(256), nullable=True)
+    at = db.Column(db.DateTime, nullable=False)
+
+    __table_args__ = (
+        db.Index('ix_acs_map_history_onu', 'onu_id'),
+        db.Index('ix_acs_map_history_device', 'device_key'),
+    )
+
+
+# Tabel yang ditulis layanan Rust (`acs/`); DDL ujinya dihasilkan acs_schema.py.
+ACS_SERVICE_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters', 'acs_tasks', 'acs_task_attempts')
+# Semua tabel ACS. Pemetaan ONU dimiliki NMS (bergantung pada tabel `onus`).
+ACS_TABLES = ACS_SERVICE_TABLES + ('acs_device_map', 'acs_map_history')
 
 
 class ApiToken(db.Model):

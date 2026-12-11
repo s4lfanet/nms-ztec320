@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MIGRATIONS = [os.path.join(HERE, '..', 'migrations', 'versions', f) for f in (
     'i9a0b1c2d3e4_add_acs_native_tables.py',
     'j0b1c2d3e4f5_add_acs_task_queue.py',
+    'k1c2d3e4f5a6_add_acs_device_map.py',
 )]
 
 
@@ -50,10 +51,12 @@ def test_alembic_migrations_match_models_and_downgrade_cleanly():
     for prev, nxt in zip(migs, migs[1:]):
         assert nxt.down_revision == prev.revision
 
+    # acs_device_map → onus (FK); onus dibuat di kedua sisi sebagai prasyarat.
     via_models = sa.create_engine('sqlite://')
-    db.metadata.create_all(via_models, tables=[db.metadata.tables[t] for t in ACS_TABLES])
+    db.metadata.create_all(via_models, tables=[db.metadata.tables[t] for t in ('olts', 'onus', *ACS_TABLES)])
 
     via_alembic = sa.create_engine('sqlite://')
+    db.metadata.create_all(via_alembic, tables=[db.metadata.tables[t] for t in ('olts', 'onus')])
     with via_alembic.begin() as conn:
         with Operations.context(MigrationContext.configure(conn)):
             for m in migs:

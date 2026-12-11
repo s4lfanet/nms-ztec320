@@ -19,10 +19,10 @@ DIALECTS = {'sqlite': sqlite.dialect(), 'postgres': postgresql.dialect()}
 
 
 def ddl(dialect_name):
-    from models import ACS_TABLES, db
+    from models import ACS_SERVICE_TABLES, db
     dialect = DIALECTS[dialect_name]
     out = [f'-- Dihasilkan oleh backend/acs_schema.py dari models.py ({dialect_name}). Jangan diubah manual.']
-    for name in ACS_TABLES:
+    for name in ACS_SERVICE_TABLES:
         table = db.metadata.tables[name]
         out.append(str(CreateTable(table).compile(dialect=dialect)).strip() + ';')
         for idx in sorted(table.indexes, key=lambda i: i.name):
