@@ -149,6 +149,14 @@ async fn exec(pool: &AnyPool, sql: &str) {
 }
 
 fn cwmp(env: &Env, q: Arc<TaskQueue>) -> Arc<CwmpState> {
+    cwmp_with(env, q, Default::default())
+}
+
+fn cwmp_with(
+    env: &Env,
+    q: Arc<TaskQueue>,
+    enrolment: salfanet_acs::cwmp::enrolment::Enrolment,
+) -> Arc<CwmpState> {
     CwmpState::new(
         CwmpConfig {
             bind: "127.0.0.1:0".parse().unwrap(),
@@ -159,6 +167,8 @@ fn cwmp(env: &Env, q: Arc<TaskQueue>) -> Arc<CwmpState> {
             max_body_bytes: 64 * 1024,
             max_concurrent: 16,
             request_timeout: Duration::from_secs(5),
+            limits: salfanet_acs::cwmp::limit::LimitConfig::off(),
+            enrolment,
         },
         q,
         Arc::new(DbEventSink::new(DbSink::new(env.pool.clone(), env.dialect))),
@@ -481,7 +491,70 @@ async fn task_queue_sqlite() {
 #[tokio::test]
 async fn task_queue_postgres_when_configured() {
     match pg_env().await {
-        Some(env) => suite(env).await,
+        Some(env) => {
+            suite(env).await;
+            // Satu skema PG bersama → dijalankan berurutan di tes yang sama.
+            known_only_suite(pg_env().await.unwrap()).await;
+        }
         None => eprintln!("ACS_TEST_POSTGRES_URL tidak diset — dilewati"),
     }
+}
+
+// ---------- Phase 13: kebijakan pendaftaran ----------
+
+async fn known_only_suite(env: Env) {
+    use salfanet_acs::cwmp::enrolment::Enrolment;
+    use salfanet_acs::cwmp::model::DeviceId;
+    let q = Arc::new(TaskQueue::new(env.pool.clone(), env.dialect, None));
+    let st = cwmp_with(&env, q, Enrolment::KnownOnly);
+    let (code, cookie, _) = post(&st, None, &inform()).await;
+    assert_eq!(code, StatusCode::FORBIDDEN);
+    assert!(
+        cookie.is_none(),
+        "tidak ada sesi untuk perangkat belum disetujui"
+    );
+    let n = raw(&env.pool, "SELECT COUNT(*) FROM acs_devices").await;
+    assert_eq!(
+        salfanet_acs::persist::row_id(&n).unwrap(),
+        0,
+        "tidak ada baris DB"
+    );
+    let p = st.pending.list();
+    assert_eq!(p.len(), 1);
+    assert_eq!(p[0].serial_number, "HWTC00000001");
+    assert_eq!(p[0].last_ip, "10.9.9.9");
+    // Disetujui → Inform berikutnya diterima dan melengkapi data perangkat.
+    let id = DeviceId {
+        manufacturer: p[0].manufacturer.clone(),
+        oui: p[0].oui.clone(),
+        product_class: p[0].product_class.clone(),
+        serial_number: p[0].serial_number.clone(),
+    };
+    let created = salfanet_acs::persist::approve_device(&env.pool, env.dialect, &id, Some("admin"))
+        .await
+        .unwrap();
+    assert!(created.is_some());
+    assert!(
+        salfanet_acs::persist::approve_device(&env.pool, env.dialect, &id, None)
+            .await
+            .unwrap()
+            .is_none(),
+        "persetujuan ganda tidak membuat baris baru"
+    );
+    let (code, cookie, _) = post(&st, None, &inform()).await;
+    assert_eq!(code, StatusCode::OK);
+    assert!(cookie.is_some());
+    let r = raw(&env.pool, "SELECT inform_count FROM acs_devices").await;
+    assert_eq!(salfanet_acs::persist::row_id(&r).unwrap(), 1);
+    let e = raw(
+        &env.pool,
+        "SELECT COUNT(*) FROM acs_device_events WHERE code = 'ENROLMENT APPROVED'",
+    )
+    .await;
+    assert_eq!(salfanet_acs::persist::row_id(&e).unwrap(), 1);
+}
+
+#[tokio::test]
+async fn known_only_sqlite() {
+    known_only_suite(sqlite_env().await).await;
 }

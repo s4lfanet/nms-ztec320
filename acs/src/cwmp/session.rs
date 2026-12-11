@@ -55,6 +55,11 @@ pub trait EventSink: Send + Sync {
         tc: &'a TransferComplete,
         autonomous: bool,
     ) -> BoxFut<'a, ()>;
+    /// Perangkat sudah terdaftar? Dipakai kebijakan `known_only`. Bawaan: selalu ya.
+    /// `Err` = tidak bisa memastikan (DB bermasalah) → Inform ditolak sementara.
+    fn is_known<'a>(&'a self, _device_key: &'a str) -> BoxFut<'a, Result<bool, ()>> {
+        Box::pin(async { Ok(true) })
+    }
 }
 
 pub struct LogSink;

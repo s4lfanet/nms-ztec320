@@ -315,6 +315,20 @@ fn state(
     creds: Option<(&str, &str)>,
     max_sessions: usize,
 ) -> Arc<CwmpState> {
+    state_limited(
+        work,
+        creds,
+        max_sessions,
+        salfanet_acs::cwmp::limit::LimitConfig::off(),
+    )
+}
+
+fn state_limited(
+    work: Arc<dyn WorkSource>,
+    creds: Option<(&str, &str)>,
+    max_sessions: usize,
+    limits: salfanet_acs::cwmp::limit::LimitConfig,
+) -> Arc<CwmpState> {
     CwmpState::new(
         CwmpConfig {
             bind: "127.0.0.1:0".parse().unwrap(),
@@ -325,6 +339,8 @@ fn state(
             max_body_bytes: 64 * 1024,
             max_concurrent: 64,
             request_timeout: Duration::from_secs(5),
+            limits,
+            enrolment: Default::default(),
         },
         work,
         Arc::new(LogSink),
@@ -808,4 +824,76 @@ async fn malformed_and_orphan_messages() {
 fn base64_encode(s: &str) -> String {
     use base64::Engine;
     base64::engine::general_purpose::STANDARD.encode(s)
+}
+
+// ---------- Phase 13: pembatasan per IP ----------
+
+#[tokio::test]
+async fn informs_rate_limited_per_ip() {
+    use salfanet_acs::cwmp::limit::LimitConfig;
+    let st = state_limited(
+        TestQueue::with(vec![]),
+        None,
+        100,
+        LimitConfig {
+            informs_per_min: 2,
+            ..LimitConfig::off()
+        },
+    );
+    let x = inform_xml("SOAP-ENV", 0, "R1", true, &["2 PERIODIC"]);
+    for _ in 0..2 {
+        assert_eq!(
+            post(&st, "10.0.8.1:1", None, None, &x).await.status,
+            StatusCode::OK
+        );
+    }
+    let r = post(&st, "10.0.8.1:1", None, None, &x).await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
+    // IP lain tetap dilayani.
+    assert_eq!(
+        post(&st, "10.0.8.2:1", None, None, &x).await.status,
+        StatusCode::OK
+    );
+    assert_eq!(
+        st.metrics
+            .rate_limited
+            .load(std::sync::atomic::Ordering::Relaxed),
+        1
+    );
+}
+
+#[tokio::test]
+async fn repeated_wrong_credentials_block_ip_even_with_right_password() {
+    use salfanet_acs::cwmp::limit::LimitConfig;
+    let st = state_limited(
+        TestQueue::with(vec![]),
+        Some(("acs", "pw-123")),
+        100,
+        LimitConfig {
+            auth_fail_max: 3,
+            ..LimitConfig::off()
+        },
+    );
+    let x = inform_xml("SOAP-ENV", 0, "B1", true, &["2 PERIODIC"]);
+    // Tanpa header Authorization (tantangan awal CPE) tidak dihitung.
+    for _ in 0..5 {
+        assert_eq!(
+            post(&st, "10.0.9.1:1", None, None, &x).await.status,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    let wrong = format!("Basic {}", base64_encode("acs:salah"));
+    for _ in 0..3 {
+        assert_eq!(
+            post(&st, "10.0.9.1:1", None, Some(&wrong), &x).await.status,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    let ok = format!("Basic {}", base64_encode("acs:pw-123"));
+    let r = post(&st, "10.0.9.1:1", None, Some(&ok), &x).await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS, "IP diblokir");
+    assert_eq!(
+        post(&st, "10.0.9.2:1", None, Some(&ok), &x).await.status,
+        StatusCode::OK
+    );
 }

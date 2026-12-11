@@ -5,11 +5,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
 
-const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn() }));
+const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn() }));
 vi.mock('../lib/api', async (orig) => {
   const mod = await orig<typeof import('../lib/api')>();
   return { ...mod, api: { ...mod.api, ...Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])) } };
 });
+vi.mock('../components/ConfirmDialog', () => ({ confirm: () => Promise.resolve(true) }));
 vi.mock('../hooks/useHasPerm', () => ({ useHasPerm: () => () => true }));
 import { AcsNative } from '../pages/AcsNative';
 
@@ -50,5 +51,27 @@ describe('Halaman Native ACS', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /UPGRADE FIRMWARE/ }), { target: { value: 'UPGRADE FIRMWARE' } });
     fireEvent.click(submit);
     await waitFor(() => expect(m.acsFirmware).toHaveBeenCalledWith(5, 'https://fw/x.bin', 'UPGRADE FIRMWARE'));
+  });
+
+  it('pengaturan: daftar tunggu known_only bisa disetujui dan didaftarkan lebih dulu', async () => {
+    m.acsSettings.mockResolvedValue({ success: true, map_minutes: 10, internal_url: 'http://127.0.0.1:7549',
+      service: { configured: true, reachable: true, status: { version: '0.1', uptime_seconds: 1, database: 'ok', schema: 'ok',
+        cwmp: { enabled: true, bind: '0.0.0.0:7547', active_sessions: 0, auth: true, enrolment: 'known_only', pending_enrolment: 1, informs_per_min: 20, auth_fail_max: 10, blocked_ips: 2 },
+        task_queue: { enabled: true, secret_encryption: true }, connection_request: { enabled: true, require_peer_match: true } } } });
+    m.acsEnrolment.mockResolvedValue({ success: true, policy: 'known_only', pending: [
+      { device_key: '00E0FC-HG8245-X1', oui: '00E0FC', product_class: 'HG8245', serial_number: 'X1', manufacturer: 'Huawei', last_ip: '10.1.1.9', first_seen: 1, last_seen: 2, attempts: 3 }] });
+    m.acsEnrolApprove.mockResolvedValue({ success: true, device_key: '00E0FC-HG8245-X1', created: true });
+    renderIt();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Pengaturan' }));
+    expect(await screen.findByText('Hanya yang disetujui')).toBeTruthy();
+    expect(screen.getByText('setelah 10 gagal (2 IP diblokir)')).toBeTruthy();
+    expect(screen.getByText('Aktif (hanya ke IP asal Inform)')).toBeTruthy();
+    expect(await screen.findByText(/3× mencoba/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Setujui' }));
+    await waitFor(() => expect(m.acsEnrolApprove).toHaveBeenCalledWith({ device_key: '00E0FC-HG8245-X1' }));
+    fireEvent.change(screen.getByLabelText('OUI'), { target: { value: 'F46D04' } });
+    fireEvent.change(screen.getByLabelText('Serial number'), { target: { value: 'ZTEG1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Daftarkan lebih dulu' }));
+    await waitFor(() => expect(m.acsEnrolApprove).toHaveBeenLastCalledWith({ oui: 'F46D04', product_class: '', serial_number: 'ZTEG1' }));
   });
 });

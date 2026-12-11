@@ -39,7 +39,7 @@ export function AcsNativePanel({ onuId }: { onuId: number }) {
 
   const send = useMutation({
     mutationFn: ({ action, confirmWord }: { action: AcsAction; confirmWord?: string }) => api.onuAcsAction(onuId, action, confirmWord),
-    onSuccess: () => { toast.info(t('acsn.queued')); setFactoryOpen(false); setWord(''); refresh(); },
+    onSuccess: (r) => { if (r.delivery === 'connection_request') toast.success(t('acsn.sentNow')); else toast.info(t('acsn.queued')); setFactoryOpen(false); setWord(''); refresh(); },
     onError: (e) => toast.error((e as Error).message),
   });
   const cancel = useMutation({

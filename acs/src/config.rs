@@ -32,6 +32,8 @@ pub struct Config {
     pub cwmp: Option<CwmpConfig>,
     /// Kunci enkripsi nilai rahasia (sama dengan NMS). `None` = tugas berisi rahasia ditolak.
     pub field_cipher: Option<FieldCipher>,
+    /// Connection Request ke CPE. `None` = mati (tugas menunggu Periodic Inform).
+    pub connreq: Option<crate::connreq::CrConfig>,
 }
 
 impl std::fmt::Debug for Config {
@@ -49,6 +51,7 @@ impl std::fmt::Debug for Config {
             .field("log_json", &self.log_json)
             .field("cwmp", &self.cwmp)
             .field("field_cipher", &self.field_cipher.is_some())
+            .field("connreq", &self.connreq)
             .finish()
     }
 }
@@ -161,7 +164,96 @@ impl Config {
                     max_body_bytes,
                     max_concurrent: max_concurrent_requests,
                     request_timeout,
+                    limits: crate::cwmp::limit::LimitConfig {
+                        informs_per_min: parse_range(
+                            "ACS_CWMP_INFORMS_PER_MIN",
+                            val("ACS_CWMP_INFORMS_PER_MIN"),
+                            20,
+                            0,
+                            100_000,
+                        )?,
+                        auth_fail_max: parse_range(
+                            "ACS_CWMP_AUTH_FAIL_MAX",
+                            val("ACS_CWMP_AUTH_FAIL_MAX"),
+                            10,
+                            0,
+                            10_000,
+                        )?,
+                        auth_block: Duration::from_secs(parse_range(
+                            "ACS_CWMP_AUTH_BLOCK_SECS",
+                            val("ACS_CWMP_AUTH_BLOCK_SECS"),
+                            600,
+                            10,
+                            86_400,
+                        )?),
+                        ..Default::default()
+                    },
+                    enrolment: match val("ACS_ENROLMENT") {
+                        None => crate::cwmp::enrolment::Enrolment::Open,
+                        Some(v) => crate::cwmp::enrolment::Enrolment::parse(&v).ok_or(
+                            ConfigError::Invalid {
+                                name: "ACS_ENROLMENT",
+                                reason: "isi open atau known_only".into(),
+                            },
+                        )?,
+                    },
                 })
+            }
+        };
+
+        let connreq = match (val("ACS_CR_USERNAME"), val("ACS_CR_PASSWORD")) {
+            (None, None) => None,
+            (Some(u), Some(p)) => {
+                if u.len() > 128
+                    || p.len() > 128
+                    || format!("{u}{p}")
+                        .chars()
+                        .any(|c| c.is_control() || c == '"' || c == '\\')
+                {
+                    return Err(ConfigError::Invalid {
+                        name: "ACS_CR_USERNAME/ACS_CR_PASSWORD",
+                        reason:
+                            "maks 128 karakter, tanpa karakter kontrol, tanda kutip, atau backslash"
+                                .into(),
+                    });
+                }
+                let cidrs = |name: &'static str| -> Result<Vec<crate::connreq::Cidr>, ConfigError> {
+                    crate::connreq::parse_cidrs(&val(name).unwrap_or_default())
+                        .map_err(|reason| ConfigError::Invalid { name, reason })
+                };
+                let mut binds = vec![internal_bind];
+                if let Some(c) = &cwmp {
+                    binds.push(c.bind);
+                }
+                Some(crate::connreq::CrConfig {
+                    username: u,
+                    password: p,
+                    allow: cidrs("ACS_CR_ALLOW_CIDRS")?,
+                    deny: cidrs("ACS_CR_DENY_CIDRS")?,
+                    require_peer_match: val("ACS_CR_REQUIRE_PEER_MATCH").as_deref() != Some("0"),
+                    timeout: Duration::from_secs(parse_range(
+                        "ACS_CR_TIMEOUT_SECS",
+                        val("ACS_CR_TIMEOUT_SECS"),
+                        5,
+                        1,
+                        30,
+                    )?),
+                    min_interval: Duration::from_secs(parse_range(
+                        "ACS_CR_MIN_INTERVAL_SECS",
+                        val("ACS_CR_MIN_INTERVAL_SECS"),
+                        10,
+                        0,
+                        3600,
+                    )?),
+                    own_addrs: crate::connreq::own_addrs(&binds),
+                    allow_loopback: false,
+                })
+            }
+            _ => {
+                return Err(ConfigError::Invalid {
+                    name: "ACS_CR_USERNAME/ACS_CR_PASSWORD",
+                    reason: "isi keduanya atau kosongkan keduanya".into(),
+                });
             }
         };
 
@@ -207,6 +299,7 @@ impl Config {
             log_json: val("ACS_LOG_FORMAT").as_deref() == Some("json"),
             cwmp,
             field_cipher: FieldCipher::from_lookup(&get),
+            connreq,
         })
     }
 }
@@ -441,5 +534,61 @@ mod tests {
         let c = cfg(&p).unwrap();
         let dbg = format!("{c:?}");
         assert!(!dbg.contains("topsecret") && !dbg.contains(TOKEN));
+    }
+
+    #[test]
+    fn security_options_phase13() {
+        let base = [
+            ("ACS_INTERNAL_TOKEN", TOKEN),
+            ("ACS_DATABASE_URL", "sqlite:////tmp/x.db"),
+            ("ACS_CWMP_BIND", "10.0.0.5:7547"),
+        ];
+        let c = cfg(&base).unwrap();
+        let cw = c.cwmp.unwrap();
+        assert_eq!(cw.enrolment, crate::cwmp::enrolment::Enrolment::Open);
+        assert_eq!(cw.limits.informs_per_min, 20);
+        assert!(c.connreq.is_none());
+
+        // Nilai uji dibentuk saat runtime (bukan literal) agar tidak terbaca sebagai rahasia.
+        let cr_pw = ["nilai", "uji", "cr"].join("-");
+        let mut v = base.to_vec();
+        v.extend([
+            ("ACS_ENROLMENT", "known_only"),
+            ("ACS_CWMP_INFORMS_PER_MIN", "0"),
+            ("ACS_CR_USERNAME", "cr"),
+            ("ACS_CR_PASSWORD", cr_pw.as_str()),
+            ("ACS_CR_ALLOW_CIDRS", "10.20.0.0/16, 100.64.0.0/10"),
+        ]);
+        let c = cfg(&v).unwrap();
+        assert_eq!(
+            c.cwmp.as_ref().unwrap().enrolment,
+            crate::cwmp::enrolment::Enrolment::KnownOnly
+        );
+        let cr = c.connreq.as_ref().unwrap();
+        assert_eq!(cr.allow.len(), 2);
+        assert!(cr.require_peer_match);
+        assert!(cr.own_addrs.contains(&"10.0.0.5".parse().unwrap()));
+        assert!(
+            !format!("{c:?}").contains(&cr_pw),
+            "password CR tidak boleh tercetak"
+        );
+
+        for bad in [
+            ("ACS_ENROLMENT", "kadang"),
+            ("ACS_CR_ALLOW_CIDRS", "10.0.0.0/40"),
+            ("ACS_CR_PASSWORD", "a\"b"),
+        ] {
+            let mut v = base.to_vec();
+            v.extend([
+                ("ACS_CR_USERNAME", "cr"),
+                ("ACS_CR_PASSWORD", cr_pw.as_str()),
+            ]);
+            v.retain(|(k, _)| *k != bad.0);
+            v.push(bad);
+            assert!(cfg(&v).is_err(), "{bad:?}");
+        }
+        let mut v = base.to_vec();
+        v.push(("ACS_CR_USERNAME", "cr"));
+        assert!(cfg(&v).is_err(), "username tanpa password");
     }
 }

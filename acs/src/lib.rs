@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod config;
+pub mod connreq;
 pub mod crypto;
 pub mod cwmp;
 pub mod db;
