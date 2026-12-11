@@ -18,8 +18,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 9 — Hibrida OMCI/ACS | ✅ | #236 | Kunci per ONU, pemilik domain, ubah WiFi/PPPoE via ACS + verifikasi baca-ulang |
 | 11 — Menu Native ACS | ✅ | #237 | Ringkasan, perangkat, tugas, profil, pengaturan, firmware |
 | 12 — Diagnosis OLT × ACS | ✅ | #238 | Temuan korelasi di diagnosis ONU, alert layanan ACS, tool AI `acs_native` |
-| 13 — Keamanan | ✅ | (PR ini) | `known_only`, batas Inform per IP, blokir brute force, Connection Request anti-SSRF, `SECURITY_AUDIT.md` |
-| 14–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 13 — Keamanan | ✅ | #239 | `known_only`, batas Inform per IP, blokir brute force, Connection Request anti-SSRF, `SECURITY_AUDIT.md` |
+| 14 — Benchmark | ✅ | (PR ini) | 16–10 000 CPE, SQLite & PostgreSQL, `PERFORMANCE_BENCHMARK.md` |
+| 15–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -308,4 +309,12 @@ dua sumber terpisah; korelasi hanya menghasilkan temuan, tidak menimpa nilai man
   2 disetujui), CR Digest → tugas selesai 0,26 dtk setelah CR, 6 URL berbahaya semua `blocked`,
   40 Inform dari 1 IP → 17 ditolak 429, brute force → IP diblokir, 0 rahasia di log.
 - Belum: uji di modem fisik; TLS di depan CWMP; CR lewat STUN (TR-111).
+
+## Phase 14 — rincian
+
+- `tools/acs-benchmark/run_benchmark.py`: binari release + DB kosong + simulator `--once`; skenario cold/warm/tasks;
+  hasil JSON. Angka & kesimpulan di `docs/acs/PERFORMANCE_BENCHMARK.md`.
+- Hasil ringkas (2 vCPU, simulator di mesin yang sama): 900–1 300 sesi/dtk, 0 error sampai 10 000 CPE di SQLite
+  dan PostgreSQL; 10 000 tugas GPV selesai semua; RSS < 25 MB; beban berkelanjutan 50 Inform/dtk p50 3,5 ms.
+- Perbaikan dari benchmark: `PRAGMA journal_size_limit` 64 MB di koneksi SQLite ACS (WAL tak lagi tertahan ±190 MB).
 
