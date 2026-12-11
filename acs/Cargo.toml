@@ -2,7 +2,7 @@
 name = "salfanet-acs"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.94"
 description = "Native TR-069/CWMP ACS untuk Salfanet NMS"
 license = "MIT"
 publish = false

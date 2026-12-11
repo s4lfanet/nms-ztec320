@@ -1,11 +1,11 @@
 # Benchmark Performa Native ACS (Phase 14)
 
-Semua angka di bawah **hasil ukur nyata** (2026-12-11), bukan perkiraan. Ulangi dengan:
+Semua angka di bawah **hasil ukur nyata** (2026-12-11; baris n=500 ditambahkan di Phase 16), bukan perkiraan. Ulangi dengan:
 
 ```bash
 cd acs && cargo build --release && cd ..
-python3 tools/acs-benchmark/run_benchmark.py --db sqlite   --counts 16,100,1000,5000,10000 --out sqlite.json
-python3 tools/acs-benchmark/run_benchmark.py --db postgres --pg-url postgresql://user@host/dbkosong --counts 16,100,1000,5000,10000
+python3 tools/acs-benchmark/run_benchmark.py --db sqlite   --counts 16,100,500,1000,5000,10000 --out sqlite.json
+python3 tools/acs-benchmark/run_benchmark.py --db postgres --pg-url postgresql://user@host/dbkosong --counts 16,100,500,1000,5000,10000
 ```
 
 Skrip menghapus tabel ACS di DB tujuan — jangan arahkan ke DB produksi.
@@ -31,6 +31,7 @@ Skenario per jumlah CPE (`n`):
 |---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 16 | 160 | 40 / 95 / 95 | 278 | 50 | 149 | 102 | 16/16 | 543 | 0,02 s | 11,6 MB |
 | 100 | 402 | 196 / 203 / 242 | 566 | 155 | 260 | 368 | 100/100 | 1 272 | 0,10 s | 16,9 MB |
+| 500 | 723 | 126 / 214 / 283 | 746 | 200 | 402 | 362 | 500/500 | 1 444 | 0,38 s | 19,0 MB |
 | 1 000 | 927 | 95 / 169 / 201 | 947 | 154 | 395 | 371 | 1 000/1 000 | 1 825 | 0,64 s | 19,2 MB |
 | 5 000 | 903 | 104 / 173 / 214 | 865 | 183 | 332 | 431 | 5 000/5 000 | 1 735 | 3,81 s | 21,6 MB |
 | 10 000 | 899 | 105 / 165 / 253 | 1 119 | 137 | 350 | 382 | 9 999/9 999 ¹ | 2 051 | 8,15 s | 22,6 MB |
@@ -43,6 +44,7 @@ Ukuran DB n=10 000: berkas utama 39,7 MB (131 653 baris parameter). WAL dibatasi
 |---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 16 | 260 | 53 / 55 / 55 | 286 | 50 | 167 | 94 | 16/16 | 1 096 | 0,01 s | 8,1 MB |
 | 100 | 542 | 167 / 170 / 172 | 559 | 166 | 310 | 312 | 100/100 | 2 188 | 0,02 s | 12,5 MB |
+| 500 | 787 | 109 / 219 / 226 | 748 | 211 | 442 | 404 | 500/500 | 2 371 | 0,17 s | 13,7 MB |
 | 1 000 | 958 | 94 / 186 / 219 | 991 | 159 | 476 | 305 | 1 000/1 000 | 2 925 | 0,30 s | 14,0 MB |
 | 5 000 | 1 299 | 71 / 109 / 205 | 1 346 | 112 | 397 | 315 | 5 000/5 000 | 2 561 | 1,41 s | 14,8 MB |
 | 10 000 | 1 021 | 92 / 141 / 213 | 1 150 | 121 | 353 | 447 | 9 999/9 999 ¹ | 2 015 | 3,74 s | 14,6 MB |
