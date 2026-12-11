@@ -21,7 +21,7 @@ menghapus atau mengubah tipe kolom existing.
 
 | Tabel | Kolom baru | Alasan |
 |---|---|---|
-| `genieacs_device_map` | `engine` (str, default `'genieacs'`), `confidence` (str, default `'exact'` untuk baris lama `serial`, `'possible'` untuk `mac`, `'manual'` untuk pinned), `reason` (text) | Pemetaan dipakai kedua mesin ACS tanpa tabel duplikat. Nama tabel tidak diganti agar kode lama tetap jalan; model diberi alias `AcsDeviceMap`. |
+| `genieacs_device_map` | — (tidak diubah) | **Keputusan Phase 7 berubah dari rancangan awal:** pemetaan Native ACS memakai tabel baru `acs_device_map` + `acs_map_history` (revisi `k1c2d3e4f5a6`). Mengubah unique constraint tabel lama di SQLite berarti membangun ulang tabel produksi, dan tabel terpisah membuat GenieACS & Native ACS dapat berjalan berdampingan selama transisi. |
 | `acs_bulk_jobs` | `engine` (str, default `'genieacs'`) | Bulk job mencatat mesin yang dipakai. |
 
 ## 3. Tabel baru (urutan revisi)

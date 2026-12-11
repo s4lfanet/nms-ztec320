@@ -10,8 +10,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 2 — Protokol CWMP inti | ✅ | #228 | Mesin protokol & sesi; kini dipakai antrean tugas (Phase 10) dan penyimpanan (Phase 6). Rincian: `CWMP_PROTOCOL_IMPLEMENTATION.md` |
 | 5a — Simulator diperbaiki | ⏳ | | |
 | 6 — DB (revisi A) | ✅ | #229 | `acs_devices`, `acs_device_events`, `acs_parameters`; Inform tersimpan |
-| 10 — Antrean tugas | ✅ | (PR ini) | Persisten, retry/unknown, rahasia terenkripsi, API internal; dikirim saat Inform berikutnya |
-| 3, 4, 7–9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 10 — Antrean tugas | ✅ | #230 | Persisten, retry/unknown, rahasia terenkripsi, API internal; dikirim saat Inform berikutnya |
+| 7 — Pemetaan ONU ↔ ACS | ✅ | (PR ini) | Rekonsiliasi otomatis + manual, riwayat, API |
+| 3, 4, 8, 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -103,3 +104,29 @@ Batasan: tanpa Connection Request (Phase 13), tugas menunggu Inform periodik
 berikutnya (`delivery: next_inform`). Verifikasi baca-ulang setelah tulis dan
 kunci OMCI↔ACS ada di Phase 9. Simulator legacy menerima SPV apa pun (kelemahan
 yang tercatat), jadi `completed` di E2E belum membuktikan validasi sisi CPE.
+
+## Phase 7 — rincian
+
+Dikerjakan (sisi NMS, Python): tabel `acs_device_map` + `acs_map_history`
+(revisi `k1c2d3e4f5a6`; tabel baru, bukan mengubah `genieacs_device_map`);
+`backend/acs_mapping.py`: normalisasi serial (ASCII/heksa `48575443…`↔`HWTC…`,
+pemisah, huruf besar) dan MAC, bukti dari serial, MAC WAN/PPPoE (dibandingkan
+dengan caller-id sesi PPPoE dan serial ONU EPON berupa MAC), username PPPoE;
+tingkat `exact`/`high` (otomatis), `possible`/`ambiguous` (tidak otomatis);
+satu ONU ↔ satu perangkat; perebutan ONU oleh dua perangkat → keduanya ambigu;
+tautan basi ditandai `stale`; penggantian modem hanya lewat bukti kuat; tautan
+manual dikunci. Dijalankan link poller tiap `acs_map_minutes` (bawaan 10, 0 =
+mati) hanya bila `acs_devices` berisi. API: `GET /api/acs/devices`
+(filter/cari/paging + klasifikasi & kandidat), `GET /api/onu/<id>/acs`,
+`POST /api/acs/map`, `DELETE /api/acs/map/<onu_id>`, `POST /api/acs/reconcile`,
+`GET /api/acs/map-history`. Baca = `view_onus`, ubah = `genieacs_manage`.
+Hapus ONU → tautan ikut dihapus, riwayat tetap.
+
+Bukti: 12 tes baru (normalisasi, semua tingkat keyakinan, ambigu, stale/restore,
+penggantian modem, manual tidak ditimpa, hapus ONU, API + izin dengan header CSRF
+benar); 5.000 ONU × 5.000 perangkat direkonsiliasi 0,51 dtk; seluruh 1.076 tes
+backend lulus. E2E: dua perangkat yang dibuat biner ACS dari simulator tertaut
+`exact` ke ONU yang serialnya disimpan dalam bentuk heksa.
+
+Belum: UI (Phase 8/11). Serial TR-069 vs GPON pada modem fisik tiap vendor belum
+diverifikasi — bisa berbeda dari asumsi (ditangani lewat tautan manual).

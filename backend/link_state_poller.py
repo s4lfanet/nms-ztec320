@@ -503,6 +503,7 @@ def run_link_poller(app):
         last_prune = 0.0
         last_rx_maint = 0.0
         last_rx_anomaly = 0.0
+        last_acs_map = time.time() - 8 * 60  # pemetaan ACS pertama ±2 menit setelah start
         last_acs_sync = time.time() - 25 * 60  # sinkron ACS pertama ±5 menit setelah start
         while True:
             interval = _cfg_int('link_check_interval', 45, 15, 600)
@@ -546,6 +547,20 @@ def run_link_poller(app):
                 except Exception as e:
                     db.session.rollback()
                     logger.warning('genieacs auto-sync failed: %s', e)
+            # Pemetaan ONU ↔ Native ACS: hanya bila layanan ACS sudah mengisi acs_devices.
+            map_min = _cfg_int('acs_map_minutes', 10, 0, 1440)
+            if map_min and time.time() - last_acs_map > map_min * 60:
+                last_acs_map = time.time()
+                try:
+                    from models import AcsDevice
+                    if db.session.query(AcsDevice.id).first() is not None:
+                        import acs_mapping
+                        stats = acs_mapping.reconcile_all()
+                        if stats.get('linked') or stats.get('stale'):
+                            logger.info('acs mapping: %s', stats)
+                except Exception as e:
+                    db.session.rollback()
+                    logger.warning('acs mapping failed: %s', e)
             if time.time() - last_prune > 3600:
                 last_prune = time.time()
                 try:
