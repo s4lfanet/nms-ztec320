@@ -120,6 +120,14 @@ def diagnose_onu(onu):
                 add('acs_stale', 'info', f'Modem tidak lapor ke GenieACS selama {int(age_h)} jam: perintah TR-069 '
                                          'tidak akan sampai — cek VLAN/IP manajemen dan setelan ACS di modem.')
 
+    # Korelasi OLT × Native ACS (Phase 12). Gagal membaca data ACS tidak menggagalkan diagnosis.
+    try:
+        import acs_correlate
+        for f in acs_correlate.findings(onu, now):
+            add(f['code'], f['level'], f['text'])
+    except Exception:  # noqa: BLE001
+        db.session.rollback()
+
     if not findings:
         if status == 'online' and st and st.link_state == 'ok':
             add('ok', 'ok', 'Normal: optik baik, PPPoE tersambung, ping lancar.')
@@ -142,6 +150,9 @@ def diagnose_onu(onu):
         'flapping_physical': 'Jadwalkan pengecekan fisik (konektor, kabel, adaptor).',
         'flapping_pppoe': 'Reboot/ganti modem; cek log router untuk sesi ganda.',
         'flapping_optical': 'Jadwalkan pengecekan fisik.',
+        'acs_wan_down': 'Cek PPPoE/WAN di modem (panel Native ACS → Ubah lewat ACS) dan akun di billing.',
+        'acs_rx_mismatch': 'Bandingkan dengan pengukuran power meter di lokasi; bila profil vendor salah, perbaiki satuannya.',
+        'acs_alive_olt_offline': 'Sinkronkan OLT dulu sebelum mengirim teknisi.',
     }
     return {
         'level': top['level'], 'code': top['code'], 'title': top['text'],
