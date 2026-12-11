@@ -73,6 +73,17 @@ export interface FlowClientRow { ip: string; down: number; up: number; total: nu
 export interface FlowClientDetail { success: boolean; ip: string; user: string; onu: string; services: { service: string; down: number; up: number; total: number }[]; series_names: string[]; series: FlowPoint[]; step: number }
 export interface FlowIfaces { success: boolean; exporters: { exporter: string; name: string; interfaces: { if_index: number; name: string }[] }[] }
 
+
+// ---- Native ACS (Phase 8) ----
+export interface AcsMapInfo { onu_id: number; onu_name: string | null; onu_serial: string | null; confidence: string; reason: string | null; pinned: boolean; stale: boolean; linked_at: string | null; linked_by: string | null; checked_at: string | null }
+export interface AcsDeviceInfo { id: number; device_key: string; manufacturer: string; oui: string; product_class: string; serial_number: string; model_name: string | null; software_version: string | null; hardware_version: string | null; data_model: string | null; last_ip: string | null; inform_count: number; first_seen_at: string | null; last_inform_at: string | null; last_boot_at: string | null; map: AcsMapInfo | null }
+export interface AcsCandidate { device_id: number; device_key: string; confidence: string; reason: string }
+export interface AcsParam { path: string; value: string; type: string; secret: boolean; updated_at: string | null }
+export interface AcsEvent { code: string; command_key: string; detail: string | null; at: string | null }
+export interface AcsTaskInfo { id: number; rpc: string; status: string; attempts: number; max_attempts: number; created_at: string | null; claimed_at: string | null; finished_at: string | null; fault_code: number | null; fault_string: string | null; created_by: string | null; result: Record<string, unknown> | null }
+export interface OnuAcsResponse { success: boolean; enabled: boolean; service_configured: boolean; device: AcsDeviceInfo | null; candidates: AcsCandidate[]; params: AcsParam[]; params_truncated?: boolean; events: AcsEvent[]; tasks: AcsTaskInfo[] }
+export type AcsAction = 'refresh' | 'reboot' | 'factory_reset';
+
 export const api = {
   // Auth
   login: (username: string, password: string) =>
@@ -189,6 +200,11 @@ export const api = {
   },
   aiAsk: (question: string) => request<{ success: boolean; answer: string }>('/api/ai/ask', { method: 'POST', body: JSON.stringify({ question }) }),
   onuTr069Reboot: (id: number) => request<{ success: boolean; message: string; queued?: boolean }>(`/api/onu/${id}/tr069/reboot`, { method: 'POST' }),
+  onuAcs: (id: number) => request<OnuAcsResponse>(`/api/onu/${id}/acs`),
+  onuAcsAction: (id: number, action: AcsAction, confirm?: string) => request<{ success: boolean; message?: string; task: { id: number; status: string }; delivery: string }>(`/api/onu/${id}/acs/action`, { method: 'POST', body: JSON.stringify(confirm ? { action, confirm } : { action }) }),
+  onuAcsCancelTask: (id: number, taskId: number) => request<{ success: boolean; message?: string }>(`/api/onu/${id}/acs/tasks/${taskId}/cancel`, { method: 'POST' }),
+  acsMapLink: (device_id: number, onu_id: number, replace = false) => request<{ success: boolean; message?: string }>('/api/acs/map', { method: 'POST', body: JSON.stringify({ device_id, onu_id, replace }) }),
+  acsMapUnlink: (onu_id: number) => request<{ success: boolean; message?: string }>(`/api/acs/map/${onu_id}`, { method: 'DELETE' }),
   onuTr069Refresh: (id: number) => request<{ success: boolean; message: string; queued?: boolean }>(`/api/onu/${id}/tr069/refresh`, { method: 'POST' }),
   onuTr069SetWifi: (id: number, data: { ssid: string; password?: string; band?: string; index?: number }) => request<{ success: boolean; message: string; queued?: boolean }>(`/api/onu/${id}/tr069/wifi`, { method: 'POST', body: JSON.stringify(data) }),
   onuTr069AddObject: (id: number, object_name: string) => request<{ success: boolean; instance: string; message: string }>(`/api/onu/${id}/tr069/add-object`, { method: 'POST', body: JSON.stringify({ object_name }) }),
