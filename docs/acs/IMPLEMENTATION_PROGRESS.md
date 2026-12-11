@@ -7,8 +7,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 |---|---|---|---|
 | 0 — Audit & rancangan | ✅ | #226 | 4 dokumen di `docs/acs/`, simulator legacy disimpan |
 | 1 — Kerangka layanan Rust | ✅ | #227 | Lihat rincian di bawah |
-| 2 — Protokol CWMP inti | 🟡 | (PR ini) | Mesin protokol & sesi selesai; antrean tugas (Phase 10) dan penyimpanan DB (Phase 6) belum, jadi produksi hanya menerima Inform. Rincian: `CWMP_PROTOCOL_IMPLEMENTATION.md` |
+| 2 — Protokol CWMP inti | 🟡 | #228 | Mesin protokol & sesi selesai; antrean tugas (Phase 10) dan penyimpanan DB (Phase 6) belum, jadi produksi hanya menerima Inform. Rincian: `CWMP_PROTOCOL_IMPLEMENTATION.md` |
 | 5a — Simulator diperbaiki | ⏳ | | |
+| 6 — DB (revisi A) | ✅ | (PR ini) | `acs_devices`, `acs_device_events`, `acs_parameters`; Inform tersimpan |
 | 3, 4, 6–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
@@ -52,3 +53,25 @@ Ditemukan & diperbaiki saat uji biner: metrik CWMP tidak muncul di `/metrics`
 
 Status 🟡 karena: belum ada sumber tugas nyata (Phase 10) dan Inform belum
 disimpan (Phase 6). Belum diuji dengan modem fisik.
+
+## Phase 6 — rincian
+
+Dikerjakan: model `AcsDevice`/`AcsDeviceEvent`/`AcsParameter` di `backend/models.py`
++ revisi Alembic `i9a0b1c2d3e4` (aditif, downgrade bersih); DDL untuk tes Rust
+dihasilkan dari model (`backend/acs_schema.py` → `acs/schema/*.sql`) dan dijaga
+`tests/test_acs_schema.py` (file = model, migrasi = model, downgrade bersih);
+`acs_device_events` masuk `TELEMETRY_TABLES` backup. Di Rust: `persist.rs`
+(upsert perangkat per `device_key`, event, parameter hanya ditulis bila berubah,
+nilai password/PSK tidak disimpan, waktu UTC naif seperti kolom NMS, dialek
+SQLite/PostgreSQL), pemangkas event 30 hari per jam, `/readyz` gagal dengan
+`reason: schema` bila tabel belum dibuat NMS, metrik `acs_db_write_failures_total`.
+Gagal tulis DB tidak memutus sesi CWMP (modem tetap mendapat InformResponse).
+
+Bukti: 50 tes Rust (SQLite + PostgreSQL 16 lokal), 3 tes Python baru, seluruh
+1.064 tes backend lulus. E2E: DB dibuat Flask `db.create_all()` (WAL) → biner
+ACS + simulator 200 CPE selama ±10 dtk → 800 Inform, 0 gagal tulis, sementara
+proses Python lain menulis 1.846 kali ke DB yang sama tanpa satu pun "database is
+locked"; data dibaca kembali lewat model SQLAlchemy (tipe `datetime` benar).
+Itu bukan benchmark kapasitas (Phase 14).
+
+Belum: tampilan di NMS (Phase 8/11), pemetaan ONU (Phase 7), tugas (Phase 10).

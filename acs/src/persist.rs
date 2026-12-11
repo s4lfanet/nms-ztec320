@@ -1,0 +1,384 @@
+//! Penyimpanan Inform ke tabel `acs_*` di DB NMS (skema milik NMS:
+//! `backend/models.py`, DDL uji di `acs/schema/`).
+//!
+//! Waktu disimpan UTC naif, sama dengan kolom `db.DateTime` NMS. SQL berbeda
+//! sedikit antar dialek (placeholder, ekspresi waktu), jadi dibangun per dialek.
+
+use std::net::IpAddr;
+use std::time::Duration;
+
+// SQL di modul ini dirakit hanya dari konstanta + ekspresi dialek (tanpa input
+// pengguna); nilai selalu lewat bind. Karena itu ditandai `AssertSqlSafe`.
+use sqlx::{Any, AnyPool, AssertSqlSafe, Row, Transaction};
+
+use crate::cwmp::model::{Inform, ParamValue, TransferComplete};
+use crate::cwmp::session::{BoxFut, EventSink};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dialect {
+    Sqlite,
+    Postgres,
+}
+
+impl Dialect {
+    pub fn from_url(url: &str) -> Self {
+        if url.starts_with("postgres") {
+            Dialect::Postgres
+        } else {
+            Dialect::Sqlite
+        }
+    }
+
+    /// Waktu sekarang (UTC, tanpa zona) sebagai ekspresi SQL.
+    fn now(self) -> &'static str {
+        match self {
+            Dialect::Sqlite => "strftime('%Y-%m-%d %H:%M:%S','now')",
+            Dialect::Postgres => "(NOW() AT TIME ZONE 'UTC')",
+        }
+    }
+
+    fn days_ago(self, days: u32) -> String {
+        match self {
+            Dialect::Sqlite => format!("strftime('%Y-%m-%d %H:%M:%S','now','-{days} days')"),
+            Dialect::Postgres => format!("((NOW() AT TIME ZONE 'UTC') - INTERVAL '{days} days')"),
+        }
+    }
+
+    /// Placeholder ke-`n` (mulai 1).
+    fn p(self, n: usize) -> String {
+        match self {
+            Dialect::Sqlite => format!("?{n}"),
+            Dialect::Postgres => format!("${n}"),
+        }
+    }
+
+    fn sql(self, template: &str) -> String {
+        // Template memakai $1..$n; SQLite memakai ?1..?n.
+        let mut out = template.replace("{now}", self.now());
+        if self == Dialect::Sqlite {
+            for n in (1..=20).rev() {
+                out = out.replace(&format!("${n}"), &self.p(n));
+            }
+        }
+        out
+    }
+}
+
+/// Batas jumlah parameter Inform yang disimpan per Inform (Inform normal < 50).
+pub const MAX_INFORM_PARAMS: usize = 500;
+pub const EVENT_RETENTION_DAYS: u32 = 30;
+
+/// Path yang nilainya rahasia: nilainya tidak disimpan maupun dicatat.
+pub fn is_secret_path(path: &str) -> bool {
+    let leaf = path.rsplit('.').next().unwrap_or(path).to_ascii_lowercase();
+    leaf.contains("password")
+        || leaf.contains("passphrase")
+        || leaf.contains("presharedkey")
+        || leaf.starts_with("wepkey")
+        || leaf.ends_with("secret")
+}
+
+fn data_model(params: &[ParamValue]) -> Option<&'static str> {
+    params.iter().find_map(|p| {
+        if p.name.starts_with("InternetGatewayDevice.") {
+            Some("tr098")
+        } else if p.name.starts_with("Device.") {
+            Some("tr181")
+        } else {
+            None
+        }
+    })
+}
+
+fn param_suffix<'a>(params: &'a [ParamValue], suffix: &str) -> Option<&'a str> {
+    params
+        .iter()
+        .find(|p| p.name.ends_with(suffix))
+        .map(|p| p.value.as_str())
+        .filter(|v| !v.is_empty())
+}
+
+fn clip(s: &str, max: usize) -> String {
+    s.chars().take(max).collect()
+}
+
+pub struct DbSink {
+    pool: AnyPool,
+    dialect: Dialect,
+}
+
+impl DbSink {
+    pub fn new(pool: AnyPool, dialect: Dialect) -> Self {
+        Self { pool, dialect }
+    }
+
+    pub async fn record_inform(
+        &self,
+        i: &Inform,
+        peer: Option<IpAddr>,
+    ) -> Result<i64, sqlx::Error> {
+        let d = self.dialect;
+        let mut tx = self.pool.begin().await?;
+        let booted = i.has_event("1 BOOT");
+        let bootstrap = i.has_event("0 BOOTSTRAP");
+        let sql = d.sql(
+            "INSERT INTO acs_devices (device_key, oui, product_class, serial_number, manufacturer, model_name, \
+             software_version, hardware_version, data_model, conn_req_url, last_ip, inform_count, \
+             first_seen_at, last_inform_at, last_boot_at, last_bootstrap_at) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, {now}, {now}, \
+               CASE WHEN $12 = 1 THEN {now} ELSE NULL END, CASE WHEN $13 = 1 THEN {now} ELSE NULL END) \
+             ON CONFLICT (device_key) DO UPDATE SET \
+               manufacturer = excluded.manufacturer, \
+               model_name = COALESCE(excluded.model_name, acs_devices.model_name), \
+               software_version = COALESCE(excluded.software_version, acs_devices.software_version), \
+               hardware_version = COALESCE(excluded.hardware_version, acs_devices.hardware_version), \
+               data_model = COALESCE(excluded.data_model, acs_devices.data_model), \
+               conn_req_url = COALESCE(excluded.conn_req_url, acs_devices.conn_req_url), \
+               last_ip = excluded.last_ip, \
+               inform_count = acs_devices.inform_count + 1, \
+               last_inform_at = excluded.last_inform_at, \
+               last_boot_at = COALESCE(excluded.last_boot_at, acs_devices.last_boot_at), \
+               last_bootstrap_at = COALESCE(excluded.last_bootstrap_at, acs_devices.last_bootstrap_at) \
+             RETURNING id",
+        );
+        let row = sqlx::query(AssertSqlSafe(sql.clone()))
+            .bind(clip(&i.device.key(), 200))
+            .bind(clip(&i.device.oui, 16))
+            .bind(clip(&i.device.product_class, 64))
+            .bind(clip(&i.device.serial_number, 64))
+            .bind(clip(&i.device.manufacturer, 128))
+            .bind(param_suffix(&i.params, "DeviceInfo.ModelName").map(|v| clip(v, 128)))
+            .bind(param_suffix(&i.params, "DeviceInfo.SoftwareVersion").map(|v| clip(v, 128)))
+            .bind(param_suffix(&i.params, "DeviceInfo.HardwareVersion").map(|v| clip(v, 128)))
+            .bind(data_model(&i.params))
+            .bind(
+                param_suffix(&i.params, "ManagementServer.ConnectionRequestURL")
+                    .map(|v| clip(v, 512)),
+            )
+            .bind(peer.map(|p| p.to_string()))
+            .bind(i32::from(booted))
+            .bind(i32::from(bootstrap))
+            .fetch_one(&mut *tx)
+            .await?;
+        let id = row_id(&row)?;
+
+        for e in &i.events {
+            insert_event(&mut tx, d, id, &e.code, &e.command_key, None).await?;
+        }
+        upsert_params(
+            &mut tx,
+            d,
+            id,
+            &i.params[..i.params.len().min(MAX_INFORM_PARAMS)],
+        )
+        .await?;
+        tx.commit().await?;
+        Ok(id)
+    }
+
+    pub async fn record_transfer(
+        &self,
+        device_key: &str,
+        tc: &TransferComplete,
+        autonomous: bool,
+    ) -> Result<(), sqlx::Error> {
+        let d = self.dialect;
+        let mut tx = self.pool.begin().await?;
+        let row = sqlx::query(AssertSqlSafe(
+            d.sql("SELECT id FROM acs_devices WHERE device_key = $1"),
+        ))
+        .bind(device_key)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(row) = row else { return Ok(()) };
+        let id = row_id(&row)?;
+        let detail = if tc.fault_code == 0 {
+            "ok".to_string()
+        } else {
+            clip(
+                &format!("fault {}: {}", tc.fault_code, tc.fault_string),
+                256,
+            )
+        };
+        let code = if autonomous {
+            "AutonomousTransferComplete"
+        } else {
+            "TransferComplete"
+        };
+        insert_event(&mut tx, d, id, code, &tc.command_key, Some(&detail)).await?;
+        tx.commit().await
+    }
+
+    /// Membuang event lebih tua dari retensi. Mengembalikan jumlah baris.
+    pub async fn prune(&self) -> Result<u64, sqlx::Error> {
+        let sql = format!(
+            "DELETE FROM acs_device_events WHERE at < {}",
+            self.dialect.days_ago(EVENT_RETENTION_DAYS)
+        );
+        Ok(sqlx::query(AssertSqlSafe(sql.clone()))
+            .execute(&self.pool)
+            .await?
+            .rows_affected())
+    }
+}
+
+fn row_id(row: &sqlx::any::AnyRow) -> Result<i64, sqlx::Error> {
+    // PostgreSQL INTEGER → i32, SQLite → i64.
+    row.try_get::<i64, _>(0)
+        .or_else(|_| row.try_get::<i32, _>(0).map(i64::from))
+}
+
+async fn insert_event(
+    tx: &mut Transaction<'_, Any>,
+    d: Dialect,
+    device_id: i64,
+    code: &str,
+    command_key: &str,
+    detail: Option<&str>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(AssertSqlSafe(d.sql("INSERT INTO acs_device_events (device_id, code, command_key, detail, at) VALUES ($1, $2, $3, $4, {now})")))
+        .bind(device_id)
+        .bind(clip(code, 64))
+        .bind(clip(command_key, 64))
+        .bind(detail.map(|s| clip(s, 256)))
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
+/// Upsert yang hanya menulis baris bila nilai/tipe berubah.
+async fn upsert_params(
+    tx: &mut Transaction<'_, Any>,
+    d: Dialect,
+    device_id: i64,
+    params: &[ParamValue],
+) -> Result<(), sqlx::Error> {
+    let sql = d.sql(
+        "INSERT INTO acs_parameters (device_id, path, value, xsd_type, secret, updated_at) \
+         VALUES ($1, $2, $3, $4, $5, {now}) \
+         ON CONFLICT (device_id, path) DO UPDATE SET value = excluded.value, xsd_type = excluded.xsd_type, \
+           secret = excluded.secret, updated_at = excluded.updated_at \
+         WHERE acs_parameters.value <> excluded.value OR acs_parameters.xsd_type <> excluded.xsd_type \
+           OR acs_parameters.secret <> excluded.secret",
+    );
+    for p in params {
+        if p.name.is_empty() || p.name.len() > 256 {
+            continue;
+        }
+        let secret = is_secret_path(&p.name);
+        sqlx::query(AssertSqlSafe(sql.clone()))
+            .bind(device_id)
+            .bind(p.name.as_str())
+            .bind(if secret { "" } else { p.value.as_str() })
+            .bind(clip(&p.xsd_type, 32))
+            .bind(secret)
+            .execute(&mut **tx)
+            .await?;
+    }
+    Ok(())
+}
+
+/// `EventSink` yang menyimpan ke DB. Kegagalan DB tidak memutus sesi CWMP
+/// (modem tetap mendapat InformResponse); dicatat di log dan metrik.
+pub struct DbEventSink {
+    pub db: DbSink,
+    pub failures: std::sync::atomic::AtomicU64,
+}
+
+impl DbEventSink {
+    pub fn new(db: DbSink) -> Self {
+        Self {
+            db,
+            failures: Default::default(),
+        }
+    }
+}
+
+impl EventSink for DbEventSink {
+    fn inform<'a>(&'a self, i: &'a Inform, peer: Option<IpAddr>) -> BoxFut<'a, ()> {
+        Box::pin(async move {
+            match self.db.record_inform(i, peer).await {
+                Ok(id) => tracing::debug!(device = %i.device.key(), id, "inform tersimpan"),
+                Err(e) => {
+                    self.failures
+                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    tracing::error!(device = %i.device.key(), error = %e, "gagal menyimpan inform");
+                }
+            }
+        })
+    }
+
+    fn transfer_complete<'a>(
+        &'a self,
+        device_key: &'a str,
+        tc: &'a TransferComplete,
+        autonomous: bool,
+    ) -> BoxFut<'a, ()> {
+        Box::pin(async move {
+            if let Err(e) = self.db.record_transfer(device_key, tc, autonomous).await {
+                self.failures
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                tracing::error!(device = device_key, error = %e, "gagal menyimpan transfer complete");
+            }
+        })
+    }
+}
+
+/// Memangkas event lama tiap jam.
+pub fn spawn_pruner(db: std::sync::Arc<DbEventSink>) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(3600));
+        loop {
+            tick.tick().await;
+            match db.db.prune().await {
+                Ok(0) => {}
+                Ok(n) => tracing::info!(rows = n, "event ACS lama dipangkas"),
+                Err(e) => tracing::warn!(error = %e, "gagal memangkas event ACS"),
+            }
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn secret_paths() {
+        assert!(is_secret_path(
+            "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.PreSharedKey.1.KeyPassphrase"
+        ));
+        assert!(is_secret_path(
+            "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.PreSharedKey.1.PreSharedKey"
+        ));
+        assert!(is_secret_path(
+            "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Password"
+        ));
+        assert!(is_secret_path(
+            "Device.WiFi.AccessPoint.1.Security.KeyPassphrase"
+        ));
+        assert!(is_secret_path(
+            "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.WEPKey.1.WEPKey"
+        ));
+        assert!(!is_secret_path(
+            "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.SSID"
+        ));
+        assert!(!is_secret_path(
+            "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username"
+        ));
+    }
+
+    #[test]
+    fn dialect_sql() {
+        assert_eq!(
+            Dialect::Sqlite.sql("a = $1 AND b = $12"),
+            "a = ?1 AND b = ?12"
+        );
+        assert_eq!(
+            Dialect::Postgres.sql("a = $1, t = {now}"),
+            "a = $1, t = (NOW() AT TIME ZONE 'UTC')"
+        );
+        assert_eq!(Dialect::from_url("postgres://x"), Dialect::Postgres);
+        assert_eq!(Dialect::from_url("sqlite:///x.db?mode=rw"), Dialect::Sqlite);
+    }
+}

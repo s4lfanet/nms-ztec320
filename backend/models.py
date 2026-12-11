@@ -1437,6 +1437,74 @@ class GenieacsDeviceMap(db.Model):
     )
 
 
+class AcsDevice(db.Model):
+    """Perangkat yang pernah mengirim Inform ke Native ACS (layanan `acs/`, Rust).
+    Ditulis oleh layanan ACS; NMS hanya membaca. Identitas = `device_key`
+    (OUI-ProductClass-Serial), bukan IP."""
+    __tablename__ = 'acs_devices'
+    id = db.Column(db.Integer, primary_key=True)
+    device_key = db.Column(db.String(200), nullable=False)
+    oui = db.Column(db.String(16), nullable=False, default='')
+    product_class = db.Column(db.String(64), nullable=False, default='')
+    serial_number = db.Column(db.String(64), nullable=False, default='')
+    manufacturer = db.Column(db.String(128), nullable=False, default='')
+    model_name = db.Column(db.String(128), nullable=True)
+    software_version = db.Column(db.String(128), nullable=True)
+    hardware_version = db.Column(db.String(128), nullable=True)
+    data_model = db.Column(db.String(8), nullable=True)  # tr098 | tr181
+    conn_req_url = db.Column(db.String(512), nullable=True)
+    last_ip = db.Column(db.String(64), nullable=True)  # informasi saja, bukan identitas
+    inform_count = db.Column(db.Integer, nullable=False, default=0)
+    first_seen_at = db.Column(db.DateTime, nullable=True)
+    last_inform_at = db.Column(db.DateTime, nullable=True)
+    last_boot_at = db.Column(db.DateTime, nullable=True)
+    last_bootstrap_at = db.Column(db.DateTime, nullable=True)
+
+    __table_args__ = (
+        db.UniqueConstraint('device_key', name='uq_acs_devices_key'),
+        db.Index('ix_acs_devices_serial', 'serial_number'),
+        db.Index('ix_acs_devices_last_inform', 'last_inform_at'),
+    )
+
+
+class AcsDeviceEvent(db.Model):
+    """Event Inform (`0 BOOTSTRAP`, `1 BOOT`, `2 PERIODIC`, ...) dan TransferComplete.
+    Retensi 30 hari (dipangkas layanan ACS)."""
+    __tablename__ = 'acs_device_events'
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, db.ForeignKey('acs_devices.id', ondelete='CASCADE'), nullable=False)
+    code = db.Column(db.String(64), nullable=False)
+    command_key = db.Column(db.String(64), nullable=False, default='')
+    detail = db.Column(db.String(256), nullable=True)
+    at = db.Column(db.DateTime, nullable=False)
+
+    __table_args__ = (
+        db.Index('ix_acs_events_device_at', 'device_id', 'at'),
+        db.Index('ix_acs_events_at', 'at'),
+    )
+
+
+class AcsParameter(db.Model):
+    """Nilai parameter terakhir per perangkat (hanya ditulis bila berubah).
+    Parameter rahasia (password/PSK) tidak disimpan nilainya: `secret`=True, `value`=''."""
+    __tablename__ = 'acs_parameters'
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, db.ForeignKey('acs_devices.id', ondelete='CASCADE'), nullable=False)
+    path = db.Column(db.String(256), nullable=False)
+    value = db.Column(db.Text, nullable=False, default='')
+    xsd_type = db.Column(db.String(32), nullable=False, default='string')
+    writable = db.Column(db.Boolean, nullable=True)
+    secret = db.Column(db.Boolean, nullable=False, default=False)
+    updated_at = db.Column(db.DateTime, nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint('device_id', 'path', name='uq_acs_parameters_device_path'),
+    )
+
+
+ACS_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters')
+
+
 class ApiToken(db.Model):
     """Bearer token for REST API v1 — hashed storage, abilities, expiry.
     Abilities: comma-separated scope keys (e.g. 'onus:read,olts:read,onus:write').

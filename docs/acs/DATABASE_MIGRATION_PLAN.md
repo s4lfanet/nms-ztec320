@@ -26,7 +26,14 @@ menghapus atau mengubah tipe kolom existing.
 
 ## 3. Tabel baru (urutan revisi)
 
-**Revisi A — inti (Phase 1–2)**
+**Revisi A — inti (Phase 6, dikerjakan: `i9a0b1c2d3e4`)** — `acs_devices`,
+`acs_device_events`, `acs_parameters` (parameter dimajukan dari Revisi B).
+`acs_sessions` ditunda: riwayat percobaan per tugas (`acs_task_attempts`, Phase 10)
+lebih berguna daripada log semua sesi periodik. Model ada di `backend/models.py`
+(`AcsDevice`, `AcsDeviceEvent`, `AcsParameter`); tabel dibuat `db.create_all()`
+saat NMS start (instalasi yang tidak memakai Alembic) dan oleh revisi Alembic.
+
+Rancangan awal (untuk acuan):
 
 | Tabel | Kolom utama | Indeks / unik |
 |---|---|---|
@@ -59,8 +66,9 @@ menghapus atau mengubah tipe kolom existing.
 
 - Parameter: hanya diff yang ditulis; refresh pohon penuh hanya saat
   `0 BOOTSTRAP`, perangkat baru, atau permintaan manual.
-- Event 30 hari, sesi 7 hari, sampel optik mentah 48 jam + per jam 90 hari.
-  Dipangkas oleh job pemangkas yang sudah ada (tidak menambah scheduler baru).
+- Event 30 hari, sampel optik mentah 48 jam + per jam 90 hari. Event dipangkas
+  oleh layanan ACS sendiri (tugas per jam di proses `salfanet-acs`) karena ACS
+  pemilik penulisan tabel itu; tidak menambah job di NMS.
 - `db_backup` mengosongkan tabel telemetri pada salinan backup
   (`TELEMETRY_TABLES`); `acs_optical_samples`, `acs_device_events`,
   `acs_sessions` ditambahkan ke daftar itu.
