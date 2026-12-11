@@ -19,8 +19,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 11 — Menu Native ACS | ✅ | #237 | Ringkasan, perangkat, tugas, profil, pengaturan, firmware |
 | 12 — Diagnosis OLT × ACS | ✅ | #238 | Temuan korelasi di diagnosis ONU, alert layanan ACS, tool AI `acs_native` |
 | 13 — Keamanan | ✅ | #239 | `known_only`, batas Inform per IP, blokir brute force, Connection Request anti-SSRF, `SECURITY_AUDIT.md` |
-| 14 — Benchmark | ✅ | (PR ini) | 16–10 000 CPE, SQLite & PostgreSQL, `PERFORMANCE_BENCHMARK.md` |
-| 15–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 14 — Benchmark | ✅ | #240 | 16–10 000 CPE, SQLite & PostgreSQL, `PERFORMANCE_BENCHMARK.md` |
+| 15 — Deploy | ✅ | (PR ini) | Supervisor proses di NMS, rilis biner otomatis, Docker, Windows, panduan deploy & rollback |
+| 16–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -317,4 +318,22 @@ dua sumber terpisah; korelasi hanya menghasilkan temuan, tidak menimpa nilai man
 - Hasil ringkas (2 vCPU, simulator di mesin yang sama): 900–1 300 sesi/dtk, 0 error sampai 10 000 CPE di SQLite
   dan PostgreSQL; 10 000 tugas GPV selesai semua; RSS < 25 MB; beban berkelanjutan 50 Inform/dtk p50 3,5 ms.
 - Perbaikan dari benchmark: `PRAGMA journal_size_limit` 64 MB di koneksi SQLite ACS (WAL tak lagi tertahan ±190 MB).
+
+## Phase 15 — rincian
+
+- `backend/acs_supervisor.py`: NMS menjalankan `salfanet-acs` sebagai proses anak (thread `acs-supervisor`);
+  pengaturan di UI (super admin) → SystemConfig `acs_*` (rahasia terenkripsi), restart otomatis saat
+  konfigurasi berubah, jeda 5→60 dtk bila mati, log `instance/logs/acs.log`. Tanpa unit systemd/sudo baru:
+  Apply Update cukup. Mode eksternal bila `ACS_INTERNAL_TOKEN` diset.
+- Biner: `ACS_BINARY` → bawaan paket (Docker `/app/bin`, Windows `_internal/bin`) → build lokal → rilis
+  GitHub `acs-<hash tree acs/>` (workflow `acs-release.yml`, musl statis, SHA-256 diverifikasi) → versi sebelumnya.
+- `acs_client` memakai token/URL supervisor bila environment kosong.
+- API `/api/acs/service` (GET/PUT), `/api/acs/service/restart`; kartu *Layanan Native ACS* di Pengaturan.
+- Docker: tahap build Rust + port 7547; Windows: `salfanet-acs.exe` ikut paket.
+- Dokumen: `DEPLOYMENT_GUIDE.md`, `ROLLBACK_GUIDE.md`.
+- Uji: `tests/test_acs_supervisor.py` (7, termasuk siklus hidup dengan biner asli), vitest.
+  E2E `run_server.py` sungguhan: aktifkan dari API → berjalan 7 dtk → simulator (namespace terpisah)
+  Inform → tautkan ke ONU → *Ambil parameter* dari panel → Connection Request `sent`, tugas selesai
+  0,34 dtk → nonaktifkan → proses berhenti; NMS dihentikan → tidak ada proses ACS yatim; 0 rahasia di log.
+- Belum terverifikasi di sini (dijalankan CI): build musl, image Docker, paket Windows.
 

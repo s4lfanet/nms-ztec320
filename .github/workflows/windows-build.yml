@@ -15,6 +15,7 @@ on:
       - 'packaging/windows/**'
       - 'backend/windows_*.py'
       - 'backend/job_scheduler.py'
+      - 'backend/acs_supervisor.py'
       - '.github/workflows/windows-build.yml'
 
 permissions:
@@ -33,9 +34,27 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt pyinstaller
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Native ACS (salfanet-acs.exe, ikut dalam paket)
+        shell: pwsh
+        working-directory: acs
+        run: cargo build --release --locked
       - name: Build exe
         shell: pwsh
         run: pyinstaller packaging/windows/salfanet_nms.spec --noconfirm
+      - name: Pastikan biner ACS ikut dalam paket
+        shell: pwsh
+        run: |
+          $acs = Get-ChildItem -Recurse dist\SalfanetNMS -Filter salfanet-acs.exe | Select-Object -First 1
+          if (-not $acs) { throw "salfanet-acs.exe tidak ada di paket" }
+          Write-Host "ditemukan: $($acs.FullName)"
+          # Tanpa konfigurasi biner harus keluar dengan kode 2 + pesan jelas (Start-Process: kode
+          # keluar non-nol bukan dianggap galat skrip).
+          $p = Start-Process -FilePath $acs.FullName -Wait -PassThru -NoNewWindow `
+               -RedirectStandardError "$env:RUNNER_TEMP\acs-err.txt" -RedirectStandardOutput "$env:RUNNER_TEMP\acs-out.txt"
+          $msg = (Get-Content "$env:RUNNER_TEMP\acs-err.txt" -Raw) + (Get-Content "$env:RUNNER_TEMP\acs-out.txt" -Raw)
+          Write-Host "exit $($p.ExitCode): $msg"
+          if ($p.ExitCode -ne 2 -or $msg -notmatch 'ACS_INTERNAL_TOKEN') { throw "salfanet-acs.exe tidak berjalan semestinya" }
       - name: Smoke test (server naik + API + halaman depan)
         shell: pwsh
         run: |

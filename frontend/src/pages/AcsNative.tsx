@@ -7,7 +7,7 @@ import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Badge, Button, Card, EmptyState, LoadingOverlay, Modal, Notice, Tabs } from '../components/ui';
 import { toast } from '../components/Toast';
-import { api, type AcsListDevice, type AcsOverview, type AcsServiceInfo, type AcsTaskRow } from '../lib/api';
+import { api, type AcsListDevice, type AcsOverview, type AcsServiceInfo, type AcsServiceSettings, type AcsTaskRow } from '../lib/api';
 import { confirm } from '../components/ConfirmDialog';
 import { timeAgo } from '../lib/utils';
 import { useHasPerm } from '../hooks/useHasPerm';
@@ -290,6 +290,7 @@ function Settings() {
   const st = data.service.status;
   return (
     <div className="space-y-4">
+      {isAdmin && <ServiceCard />}
       <ServiceNotice s={data.service} />
       <Card title={t('acsm.svcConfig')}>
         <div className="space-y-1 text-xs">
@@ -368,6 +369,88 @@ function Enrolment() {
           <Button type="submit" variant="secondary" loading={approve.isPending && !approve.variables?.device_key}>{t('acsm.preRegister')}</Button>
         </form>
       )}
+    </Card>
+  );
+}
+
+const STATE_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
+  running: 'success', starting: 'info', downloading: 'info', crashed: 'danger', error: 'danger', no_binary: 'warning', disabled: 'neutral', external: 'info', idle: 'neutral',
+};
+
+/** Layanan ACS yang dijalankan NMS sebagai proses anak (Phase 15) — hanya super admin. */
+function ServiceCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({ queryKey: ['acs-service'], queryFn: api.acsService, refetchInterval: 5_000 });
+  const [form, setForm] = useState<(Partial<AcsServiceSettings> & { cwmp_password?: string; cr_password?: string }) | null>(null);
+  const [showLog, setShowLog] = useState(false);
+  const save = useMutation({
+    mutationFn: (body: Record<string, unknown>) => api.acsSaveService(body),
+    onSuccess: r => { toast.success(t('acsm.svcSaved')); setForm(null); qc.setQueryData(['acs-service'], r); qc.invalidateQueries({ queryKey: ['acs-settings'] }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const restart = useMutation({
+    mutationFn: () => api.acsRestartService(),
+    onSuccess: () => { toast.info(t('acsm.svcRestarting')); qc.invalidateQueries({ queryKey: ['acs-service'] }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  if (isLoading || !data) return <LoadingOverlay />;
+  const sv = data.supervisor;
+  const cur = { ...data.settings, ...(form ?? {}) };
+  const set = (k: string, v: unknown) => setForm({ ...(form ?? {}), [k]: v });
+  const field = (k: keyof AcsServiceSettings, label: string, type = 'text', extra: Record<string, unknown> = {}) => (
+    <label className="block"><span className="label-sm">{label}</span>
+      <input className="input-field" type={type} value={String(cur[k] ?? '')} onChange={e => set(k, type === 'number' ? Number(e.target.value) : e.target.value)} {...extra} /></label>
+  );
+  const pwField = (k: 'cwmp_password' | 'cr_password', has: boolean, label: string) => (
+    <label className="block"><span className="label-sm">{label}</span>
+      <input className="input-field" type="password" autoComplete="new-password" value={form?.[k] ?? ''} placeholder={has ? t('acsm.pwKeep') : ''} onChange={e => set(k, e.target.value)} /></label>
+  );
+  return (
+    <Card title={t('acsm.svcTitle')}>
+      {data.external
+        ? <Notice tone="info">{t('acsm.svcExternal')}</Notice>
+        : <>
+          <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
+            <Badge variant={STATE_VARIANT[sv.state] ?? 'neutral'}>{t(`acsm.svcState.${sv.state}`, { defaultValue: sv.state })}</Badge>
+            {sv.pid && <span className="text-xs text-tx3">PID {sv.pid}{sv.uptime_seconds != null ? ` · ${t('acsm.svcUptime', { m: Math.floor(sv.uptime_seconds / 60) })}` : ''}</span>}
+            {sv.binary.source && <span className="text-xs text-tx3">{t(`acsm.svcSrc.${sv.binary.source}`, { defaultValue: sv.binary.source })}{sv.binary.tree ? ` (acs-${sv.binary.tree})` : ''}</span>}
+            {sv.restarts > 0 && <span className="text-xs text-tx3">{t('acsm.svcRestarts', { n: sv.restarts, code: sv.last_exit ?? '-' })}</span>}
+            <span className="flex-1" />
+            {data.settings.enabled && <Button variant="secondary" icon={<RefreshCw size={14} />} loading={restart.isPending} onClick={() => restart.mutate()}>{t('acsm.svcRestart')}</Button>}
+          </div>
+          {sv.message && <p className="text-xs text-tx2 mb-1">{sv.message}</p>}
+          {sv.download_error && <Notice tone="warn">{sv.download_error}</Notice>}
+          <form className="space-y-3 mt-3" onSubmit={e => { e.preventDefault(); if (form) save.mutate(form); }}>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!!cur.enabled} onChange={e => set('enabled', e.target.checked)} />
+              {t('acsm.svcEnable')}
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {field('cwmp_bind_ip', t('acsm.svcBindIp'))}
+              {field('cwmp_port', t('acsm.svcPort'), 'number', { min: 1, max: 65535 })}
+              {field('internal_port', t('acsm.svcInternalPort'), 'number', { min: 1, max: 65535 })}
+              {field('cwmp_username', t('acsm.svcCwmpUser'), 'text', { autoComplete: 'off' })}
+              {pwField('cwmp_password', data.settings.has_cwmp_password, t('acsm.svcCwmpPw'))}
+              <label className="block"><span className="label-sm">{t('acsm.enrolPolicy')}</span>
+                <select className="input-field" value={cur.enrolment} onChange={e => set('enrolment', e.target.value)}>
+                  <option value="open">{t('acsm.enrol.open')}</option>
+                  <option value="known_only">{t('acsm.enrol.known_only')}</option>
+                </select></label>
+              {field('informs_per_min', t('acsm.rateLimit'), 'number', { min: 0, max: 100000 })}
+              {field('cr_username', t('acsm.svcCrUser'), 'text', { autoComplete: 'off' })}
+              {pwField('cr_password', data.settings.has_cr_password, t('acsm.svcCrPw'))}
+            </div>
+            {field('cr_allow_cidrs', t('acsm.svcCrCidrs'), 'text', { placeholder: '10.0.0.0/8, 100.64.0.0/10' })}
+            <p className="text-xs text-tx3">{t('acsm.svcHint', { port: cur.cwmp_port })}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={!form} loading={save.isPending}>{t('acsm.save')}</Button>
+              {form && <Button variant="ghost" onClick={() => setForm(null)}>{t('acsm.svcCancel')}</Button>}
+              <Button variant="ghost" onClick={() => setShowLog(v => !v)}>{showLog ? t('acsm.svcHideLog') : t('acsm.svcShowLog')}</Button>
+            </div>
+          </form>
+          {showLog && <pre className="mt-3 max-h-64 overflow-auto rounded bg-surface p-2 text-[11px] leading-snug whitespace-pre-wrap break-all">{sv.log_tail.length ? sv.log_tail.join('\n') : t('acsm.svcNoLog')}</pre>}
+        </>}
     </Card>
   );
 }

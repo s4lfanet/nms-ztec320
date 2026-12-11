@@ -35,6 +35,12 @@ for extra in ('migrations', 'static'):
     if os.path.isdir(p):
         datas.append((p, extra))
 
+# Native ACS (Rust) — dibangun lebih dulu (`cargo build --release` di acs/); supervisor NMS
+# mencarinya di <_MEIPASS>/bin/salfanet-acs.exe.
+_acs = os.path.join(ROOT, 'acs', 'target', 'release', 'salfanet-acs.exe')
+if os.path.isfile(_acs):
+    binaries.append((_acs, 'bin'))
+
 a = Analysis(
     [os.path.join(BACKEND, 'windows_app.py')],
     pathex=[BACKEND],

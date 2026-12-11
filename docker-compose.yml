@@ -20,6 +20,10 @@ services:
       # SQLite fallback path + backups + audit-log archives (still used when
       # DATABASE_URL is commented out in .env.docker)
       - nms_instance:/app/backend/instance
+    ports:
+      # CWMP Native ACS untuk modem (hanya mendengar bila diaktifkan di Native ACS → Pengaturan).
+      # Batasi di firewall host ke jaringan manajemen modem.
+      - "${ACS_CWMP_PUBLISH:-7547}:7547"
     depends_on:
       postgres:
         condition: service_healthy

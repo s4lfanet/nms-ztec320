@@ -269,3 +269,52 @@ def enrolment_dismiss():
     log_action('acs_enrolment_dismiss', 'acs', target=key)
     return jsonify({'success': True, 'removed': bool(r.get('removed'))})
 
+
+# ------------------------------------------------------------------ layanan (Phase 15)
+
+def _service_payload():
+    import acs_supervisor
+    cfg = acs_supervisor.settings()
+    return {'success': True, 'external': acs_supervisor.external_mode(),
+            'settings': {'enabled': cfg['acs_enabled'], 'cwmp_bind_ip': cfg['acs_cwmp_bind_ip'],
+                         'cwmp_port': cfg['acs_cwmp_port'], 'internal_port': cfg['acs_internal_port'],
+                         'cwmp_username': cfg['acs_cwmp_username'], 'has_cwmp_password': cfg['has_cwmp_password'],
+                         'enrolment': cfg['acs_enrolment'], 'informs_per_min': cfg['acs_informs_per_min'],
+                         'cr_username': cfg['acs_cr_username'], 'has_cr_password': cfg['has_cr_password'],
+                         'cr_allow_cidrs': cfg['acs_cr_allow_cidrs']},
+            'supervisor': acs_supervisor.SUPERVISOR.status()}
+
+
+@bp.route('/api/acs/service', methods=['GET'])
+@login_required
+@super_admin_required
+def service_get():
+    """Pengaturan & status proses ACS yang dijalankan NMS. Kata sandi tidak pernah dikirim."""
+    return jsonify(_service_payload())
+
+
+@bp.route('/api/acs/service', methods=['PUT'])
+@login_required
+@super_admin_required
+def service_put():
+    import acs_supervisor
+    data = request.get_json(silent=True) or {}
+    changes, errors = acs_supervisor.validate(data, acs_supervisor.settings())
+    if errors:
+        return jsonify({'success': False, 'message': '; '.join(errors)}), 400
+    acs_supervisor.save(changes)
+    # Detail log tanpa nilai rahasia.
+    log_action('acs_service_settings', 'acs', detail=', '.join(sorted(
+        k.replace('_enc', '') + ('=***' if k.endswith('_enc') else f'={v}') for k, v in changes.items())) or '-')
+    return jsonify(_service_payload())
+
+
+@bp.route('/api/acs/service/restart', methods=['POST'])
+@login_required
+@super_admin_required
+def service_restart():
+    import acs_supervisor
+    acs_supervisor.SUPERVISOR.restart()
+    log_action('acs_service_restart', 'acs')
+    return jsonify({'success': True})
+

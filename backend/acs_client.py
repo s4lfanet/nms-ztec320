@@ -1,7 +1,8 @@
 """Klien API internal layanan Native ACS (`acs/`, Rust).
 
-Alamat & token dari environment (sama dengan yang dipakai layanan ACS):
-``ACS_INTERNAL_URL`` (bawaan ``http://127.0.0.1:7549``) dan ``ACS_INTERNAL_TOKEN``.
+Alamat & token dari environment (layanan ACS dikelola di luar NMS):
+``ACS_INTERNAL_URL`` (bawaan ``http://127.0.0.1:7549``) dan ``ACS_INTERNAL_TOKEN``. Tanpa itu,
+dari pengaturan supervisor (`acs_supervisor`, ACS dijalankan NMS sebagai proses anak).
 Tanpa token, NMS tetap menampilkan data ACS dari DB, tetapi tidak dapat
 mengirim perintah. Tidak ada retry otomatis: membuat tugas dua kali dicegah
 oleh ``idempotency_key``, jadi pemanggil cukup mengulang permintaan bila perlu.
@@ -26,20 +27,30 @@ class AcsRejected(Exception):
         self.status = status
 
 
+def _conn():
+    """(url, token) — environment dulu, lalu supervisor NMS."""
+    tok = os.environ.get('ACS_INTERNAL_TOKEN', '').strip()
+    if tok:
+        return (os.environ.get('ACS_INTERNAL_URL') or DEFAULT_URL).rstrip('/'), tok
+    import acs_supervisor
+    url, tok = acs_supervisor.client_config()
+    return (url or DEFAULT_URL), (tok or '')
+
+
 def configured():
-    return bool(os.environ.get('ACS_INTERNAL_TOKEN', '').strip())
+    return bool(_conn()[1])
 
 
 def _base():
-    return (os.environ.get('ACS_INTERNAL_URL') or DEFAULT_URL).rstrip('/')
+    return _conn()[0]
 
 
 def _call(method, path, json_body=None):
-    token = os.environ.get('ACS_INTERNAL_TOKEN', '').strip()
+    base, token = _conn()
     if not token:
-        raise AcsUnavailable('layanan Native ACS belum dikonfigurasi (ACS_INTERNAL_TOKEN)')
+        raise AcsUnavailable('layanan Native ACS belum diaktifkan (Native ACS → Pengaturan → Layanan)')
     try:
-        r = httpx.request(method, _base() + path, json=json_body, timeout=TIMEOUT,
+        r = httpx.request(method, base + path, json=json_body, timeout=TIMEOUT,
                           headers={'Authorization': f'Bearer {token}'})
     except httpx.HTTPError as e:
         raise AcsUnavailable(f'layanan Native ACS tidak dapat dihubungi: {e.__class__.__name__}') from e

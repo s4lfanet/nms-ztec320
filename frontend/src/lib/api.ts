@@ -90,6 +90,9 @@ export type AcsAction = 'refresh' | 'reboot' | 'factory_reset';
 
 // ---- Menu Native ACS (Phase 11) ----
 export interface AcsServiceInfo { configured: boolean; reachable: boolean; error?: string; status?: { version: string; uptime_seconds: number; database: string; schema: string; cwmp: { enabled: boolean; bind?: string; active_sessions?: number; auth?: boolean; enrolment?: string; pending_enrolment?: number; informs_per_min?: number; auth_fail_max?: number; blocked_ips?: number }; task_queue: { enabled: boolean; secret_encryption?: boolean }; connection_request?: { enabled: boolean; require_peer_match?: boolean; allow_cidrs?: number; deny_cidrs?: number } } }
+export interface AcsServiceSettings { enabled: boolean; cwmp_bind_ip: string; cwmp_port: number; internal_port: number; cwmp_username: string; has_cwmp_password: boolean; enrolment: string; informs_per_min: number; cr_username: string; has_cr_password: boolean; cr_allow_cidrs: string }
+export interface AcsSupervisorStatus { state: string; message: string; pid: number | null; uptime_seconds: number | null; binary: { source: string | null; tree: string | null; file: string | null }; restarts: number; last_exit: number | null; download_error: string | null; log_tail: string[]; platform_release: boolean }
+export interface AcsServiceResponse { success: boolean; external: boolean; settings: AcsServiceSettings; supervisor: AcsSupervisorStatus }
 export interface AcsCrResult { status: string; detail?: string }
 export interface AcsPendingDevice { device_key: string; oui: string; product_class: string; serial_number: string; manufacturer: string; last_ip: string; first_seen: number; last_seen: number; attempts: number }
 export interface AcsTaskRow { id: number; device_key: string; rpc: string; status: string; attempts: number; fault_code: number | null; fault_string: string | null; created_by: string | null; created_at: string | null; finished_at: string | null; onu: { id: number; name: string } | null }
@@ -225,6 +228,9 @@ export const api = {
   acsEnrolment: () => request<{ success: boolean; policy: string | null; pending: AcsPendingDevice[] }>('/api/acs/enrolment'),
   acsEnrolApprove: (body: { device_key?: string; oui?: string; product_class?: string; serial_number?: string; manufacturer?: string }) => request<{ success: boolean; device_key: string; created: boolean }>('/api/acs/enrolment/approve', { method: 'POST', body: JSON.stringify(body) }),
   acsEnrolDismiss: (device_key: string) => request<{ success: boolean; removed: boolean }>('/api/acs/enrolment/dismiss', { method: 'POST', body: JSON.stringify({ device_key }) }),
+  acsService: () => request<AcsServiceResponse>('/api/acs/service'),
+  acsSaveService: (body: Record<string, unknown>) => request<AcsServiceResponse>('/api/acs/service', { method: 'PUT', body: JSON.stringify(body) }),
+  acsRestartService: () => request<{ success: boolean }>('/api/acs/service/restart', { method: 'POST' }),
   acsReconcile: () => request<{ success: boolean; stats: Record<string, number> }>('/api/acs/reconcile', { method: 'POST' }),
   acsFirmware: (deviceId: number, url: string, confirm: string) => request<{ success: boolean; task: { id: number } }>(`/api/acs/devices/${deviceId}/firmware`, { method: 'POST', body: JSON.stringify({ url, confirm }) }),
   onuAcsCancelTask: (id: number, taskId: number) => request<{ success: boolean; message?: string }>(`/api/onu/${id}/acs/tasks/${taskId}/cancel`, { method: 'POST' }),

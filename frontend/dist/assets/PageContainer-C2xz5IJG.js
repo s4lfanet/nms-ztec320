@@ -1,1 +1,0 @@
-import{S as e}from"./vendor-query-GSG5Ci53.js";import{t}from"./utils-m_8fGTo2.js";var n=e();function r({children:e,className:r}){return(0,n.jsx)(`div`,{className:t(`space-y-4 md:space-y-5`,r),children:e})}export{r as t};
