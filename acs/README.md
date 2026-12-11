@@ -4,9 +4,9 @@ Layanan Rust terpisah untuk Salfanet NMS. Rancangan lengkap:
 `docs/acs/INTEGRATION_ARCHITECTURE.md`; status per fase:
 `docs/acs/IMPLEMENTATION_PROGRESS.md`.
 
-**Status saat ini (Phase 6): protokol CWMP + penyimpanan Inform.** Inform
-disimpan ke tabel `acs_devices`, `acs_device_events`, `acs_parameters` di DB
-NMS. Belum ada antrean tugas (Phase 10): setiap sesi diakhiri setelah Inform. Belum dipasang otomatis oleh installer, Docker, atau paket
+**Status saat ini (Phase 10): protokol CWMP, penyimpanan Inform, antrean tugas.**
+Inform disimpan ke tabel `acs_*` di DB NMS; tugas dari `POST /api/v1/tasks`
+dikirim ke perangkat pada sesi berikutnya (belum ada Connection Request). Belum dipasang otomatis oleh installer, Docker, atau paket
 Windows (Phase 15), jadi tidak berpengaruh pada instalasi produksi.
 Rincian protokol: `docs/acs/CWMP_PROTOCOL_IMPLEMENTATION.md`.
 
@@ -40,6 +40,7 @@ migrasi. Tabel `acs_*` dibuat NMS (`db.create_all()` saat start, atau Alembic);
 | `ACS_SHUTDOWN_GRACE_SECS` | 20 | Waktu tunggu penutupan pool saat berhenti |
 | `ACS_LOG_FORMAT` | teks | `json` untuk log terstruktur |
 | `ACS_LOG` | `info` | Filter `tracing` (mis. `debug`) |
+| `CREDENTIAL_ENCRYPTION_KEY` / `SECRET_KEY` | — | Kunci yang sama dengan NMS; untuk mengenkripsi password/PSK di payload tugas. Tanpa ini, tugas berisi rahasia ditolak. |
 | `ACS_CWMP_BIND` | — (nonaktif) | Alamat endpoint CWMP untuk modem, mis. `0.0.0.0:7547` |
 | `ACS_CWMP_USERNAME` / `ACS_CWMP_PASSWORD` | — | Basic auth CPE → ACS (isi keduanya atau tidak sama sekali) |
 | `ACS_CWMP_SESSION_TIMEOUT_SECS` | 30 | Sesi idle ditutup (5–600) |
@@ -56,6 +57,10 @@ Konfigurasi tidak valid → keluar kode 2 dengan pesan yang jelas.
 | `GET /readyz` | — | 200 bila `SELECT 1` ke DB berhasil, 503 bila tidak (detail error hanya di log) |
 | `GET /metrics` | Bearer | Format teks Prometheus |
 | `GET /api/v1/status` | Bearer | Versi, uptime, status DB, status endpoint CWMP |
+| `POST /api/v1/tasks` | Bearer | Buat tugas: `{"device_key", "request": {"rpc": "GetParameterValues", "names": [...]}, "priority", "expires_in_secs", "max_attempts", "idempotency_key", "created_by"}` |
+| `GET /api/v1/tasks?device_key=&status=&limit=` | Bearer | Daftar tugas (rahasia disamarkan) |
+| `GET /api/v1/tasks/{id}` | Bearer | Detail + hasil RPC |
+| `POST /api/v1/tasks/{id}/cancel` | Bearer | Hanya untuk status `queued` (409 bila tidak) |
 | `POST /` (port CWMP) | Basic opsional | Endpoint TR-069 untuk modem |
 
 ## Pemeriksaan (sama dengan CI)

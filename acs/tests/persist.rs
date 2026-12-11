@@ -327,7 +327,13 @@ async fn persists_informs_postgres_when_configured() {
         .connect(&url)
         .await
         .unwrap();
-    for t in ["acs_parameters", "acs_device_events", "acs_devices"] {
+    for t in [
+        "acs_task_attempts",
+        "acs_tasks",
+        "acs_parameters",
+        "acs_device_events",
+        "acs_devices",
+    ] {
         sqlx::query(AssertSqlSafe(format!("DROP TABLE IF EXISTS {t}")))
             .execute(&pool)
             .await

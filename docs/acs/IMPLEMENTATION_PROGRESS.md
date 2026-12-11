@@ -7,10 +7,11 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 |---|---|---|---|
 | 0 — Audit & rancangan | ✅ | #226 | 4 dokumen di `docs/acs/`, simulator legacy disimpan |
 | 1 — Kerangka layanan Rust | ✅ | #227 | Lihat rincian di bawah |
-| 2 — Protokol CWMP inti | 🟡 | #228 | Mesin protokol & sesi selesai; antrean tugas (Phase 10) dan penyimpanan DB (Phase 6) belum, jadi produksi hanya menerima Inform. Rincian: `CWMP_PROTOCOL_IMPLEMENTATION.md` |
+| 2 — Protokol CWMP inti | ✅ | #228 | Mesin protokol & sesi; kini dipakai antrean tugas (Phase 10) dan penyimpanan (Phase 6). Rincian: `CWMP_PROTOCOL_IMPLEMENTATION.md` |
 | 5a — Simulator diperbaiki | ⏳ | | |
-| 6 — DB (revisi A) | ✅ | (PR ini) | `acs_devices`, `acs_device_events`, `acs_parameters`; Inform tersimpan |
-| 3, 4, 6–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 6 — DB (revisi A) | ✅ | #229 | `acs_devices`, `acs_device_events`, `acs_parameters`; Inform tersimpan |
+| 10 — Antrean tugas | ✅ | (PR ini) | Persisten, retry/unknown, rahasia terenkripsi, API internal; dikirim saat Inform berikutnya |
+| 3, 4, 7–9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -75,3 +76,30 @@ locked"; data dibaca kembali lewat model SQLAlchemy (tipe `datetime` benar).
 Itu bukan benchmark kapasitas (Phase 14).
 
 Belum: tampilan di NMS (Phase 8/11), pemetaan ONU (Phase 7), tugas (Phase 10).
+
+## Phase 10 — rincian
+
+Dikerjakan: tabel `acs_tasks` + `acs_task_attempts` (model, revisi Alembic
+`j0b1c2d3e4f5`, DDL uji); `acs/src/tasks.rs` sebagai `WorkSource` nyata:
+klaim atomik per perangkat (prioritas lalu urutan), riwayat percobaan,
+kebijakan hasil (sukses → `completed`; fault 9002/9004 → ulang dengan jeda
+60 dtk × 2ⁿ maks 1 jam; fault lain/protokol → `failed`; sesi putus → baca-saja
+diulang, yang mengubah perangkat → `unknown`), pemulihan tugas `running` saat
+start, kedaluwarsa (bawaan 7 hari, maks 30), pemangkasan tugas selesai > 90 hari,
+idempotency key. Nilai rahasia (password/PSK, kredensial download) disimpan
+terenkripsi Fernet dengan kunci yang sama dengan `encrypt_field` NMS
+(`CREDENTIAL_ENCRYPTION_KEY`/`SECRET_KEY`), dikirim asli ke CPE, lalu payload
+disamarkan permanen setelah tugas selesai/kedaluwarsa/dibatalkan; tanpa kunci,
+tugas berisi rahasia ditolak (422). API internal (Bearer): `POST/GET /api/v1/tasks`,
+`GET /api/v1/tasks/{id}`, `POST /api/v1/tasks/{id}/cancel`. Metrik `acs_tasks_*`.
+
+Bukti: 56 tes Rust (SQLite + PostgreSQL 16), termasuk interop Fernet dua arah
+dengan Python `cryptography` memakai rumus kunci NMS (`tests/crypto_compat.rs`,
+wajib di CI; token dibuat saat tes, tanpa literal di repo). E2E biner release + simulator legacy: GPV, SPV berisi PSK, dan
+Reboot dibuat lewat API → ketiganya `completed`; payload terenkripsi buatan Rust
+didekripsi `decrypt_field` NMS; PSK tidak muncul sebagai teks biasa di DB maupun log.
+
+Batasan: tanpa Connection Request (Phase 13), tugas menunggu Inform periodik
+berikutnya (`delivery: next_inform`). Verifikasi baca-ulang setelah tulis dan
+kunci OMCI↔ACS ada di Phase 9. Simulator legacy menerima SPV apa pun (kelemahan
+yang tercatat), jadi `completed` di E2E belum membuktikan validasi sisi CPE.

@@ -123,7 +123,7 @@ fn parses_responses_and_faults() {
         "acs-1",
         r#"<cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>A.B</Name><Value xsi:type="xsd:unsignedInt">5</Value></ParameterValueStruct><ParameterValueStruct><Name>A.C</Name><Value>x &amp; y</Value></ParameterValueStruct></ParameterList></cwmp:GetParameterValuesResponse>"#,
     );
-    let CpeMessage::Response(Response::GetParameterValues(p)) =
+    let CpeMessage::Response(Response::GetParameterValues { params: p }) =
         parse_envelope(&gpv).unwrap().message
     else {
         panic!()
@@ -143,7 +143,7 @@ fn parses_responses_and_faults() {
         "acs-2",
         "<cwmp:GetParameterNamesResponse><ParameterList><ParameterInfoStruct><Name>A.</Name><Writable>0</Writable></ParameterInfoStruct><ParameterInfoStruct><Name>A.X</Name><Writable>1</Writable></ParameterInfoStruct></ParameterList></cwmp:GetParameterNamesResponse>",
     );
-    let CpeMessage::Response(Response::GetParameterNames(n)) =
+    let CpeMessage::Response(Response::GetParameterNames { params: n }) =
         parse_envelope(&gpn).unwrap().message
     else {
         panic!()
@@ -482,7 +482,7 @@ async fn full_rpc_exchange_correlates_ids() {
     let done = q.done();
     assert_eq!(done.len(), 3);
     assert!(
-        matches!(&done[0], (1, Outcome::Response(Response::GetParameterValues(p))) if p.len() == 1)
+        matches!(&done[0], (1, Outcome::Response(Response::GetParameterValues { params: p })) if p.len() == 1)
     );
     assert!(matches!(&done[1], (2, Outcome::Fault(f)) if f.code == 9008));
     assert!(matches!(&done[2], (3, Outcome::ProtocolError(_))));

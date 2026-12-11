@@ -3,11 +3,12 @@
 
 use std::sync::Arc;
 
+use axum::extract::{Path, Query};
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::json;
 use sqlx::AnyPool;
@@ -20,6 +21,7 @@ use crate::cwmp::server::CwmpState;
 use crate::db;
 use crate::metrics::Metrics;
 use crate::persist::DbEventSink;
+use crate::tasks::{NewTask, TaskError, TaskQueue};
 
 pub struct AppState {
     pub cfg: Config,
@@ -29,6 +31,8 @@ pub struct AppState {
     pub cwmp: Option<Arc<CwmpState>>,
     /// Penyimpan Inform (ada bila CWMP aktif).
     pub sink: Option<Arc<DbEventSink>>,
+    /// Antrean tugas persisten.
+    pub tasks: Option<Arc<TaskQueue>>,
 }
 
 pub type Shared = Arc<AppState>;
@@ -36,6 +40,9 @@ pub type Shared = Arc<AppState>;
 pub fn router(state: Shared) -> Router {
     let api = Router::new()
         .route("/status", get(status))
+        .route("/tasks", get(list_tasks).post(create_task))
+        .route("/tasks/{id}", get(get_task))
+        .route("/tasks/{id}/cancel", post(cancel_task))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_token));
 
     Router::new()
@@ -90,6 +97,9 @@ async fn metrics(State(s): State<Shared>, headers: HeaderMap) -> Response {
     if let Some(c) = &s.cwmp {
         body.push_str(&c.metrics.render(c.store.len()));
     }
+    if let Some(q) = &s.tasks {
+        body.push_str(&q.render_metrics());
+    }
     if let Some(k) = &s.sink {
         let n = k.failures.load(std::sync::atomic::Ordering::Relaxed);
         body.push_str(&format!("# HELP acs_db_write_failures_total Penulisan Inform/event ke DB yang gagal.\n# TYPE acs_db_write_failures_total counter\nacs_db_write_failures_total {n}\n"));
@@ -110,7 +120,10 @@ async fn status(State(s): State<Shared>) -> Json<serde_json::Value> {
             None => json!({ "enabled": false }),
             Some(c) => json!({ "enabled": true, "bind": c.cfg.bind.to_string(), "active_sessions": c.store.len(), "auth": c.cfg.credentials.is_some() }),
         },
-        "task_queue": "not_implemented",
+        "task_queue": match &s.tasks {
+            None => json!({ "enabled": false }),
+            Some(_) => json!({ "enabled": true, "secret_encryption": s.cfg.field_cipher.is_some(), "delivery": "next_inform" }),
+        },
     }))
 }
 
@@ -174,5 +187,103 @@ mod tests {
         assert!(!token_ok(&h, "t"));
         h.insert(header::AUTHORIZATION, "Bearer t".parse().unwrap());
         assert!(token_ok(&h, "t"));
+    }
+}
+
+fn task_error(e: TaskError) -> Response {
+    let code = match &e {
+        TaskError::Invalid(_) => StatusCode::BAD_REQUEST,
+        TaskError::NoKey => StatusCode::UNPROCESSABLE_ENTITY,
+        TaskError::NotFound => StatusCode::NOT_FOUND,
+        TaskError::Conflict(_) => StatusCode::CONFLICT,
+        TaskError::Db(err) => {
+            tracing::error!(error = %err, "galat database pada API tugas");
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": "database" })),
+            )
+                .into_response();
+        }
+    };
+    (code, Json(json!({ "error": e.to_string() }))).into_response()
+}
+
+fn queue(s: &Shared) -> Result<&Arc<TaskQueue>, Response> {
+    s.tasks.as_ref().ok_or_else(|| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "error": "antrean tugas tidak aktif" })),
+        )
+            .into_response()
+    })
+}
+
+async fn create_task(State(s): State<Shared>, Json(t): Json<NewTask>) -> Response {
+    let q = match queue(&s) {
+        Ok(q) => q,
+        Err(r) => return r,
+    };
+    match q.create(t).await {
+        Ok((v, true)) => (StatusCode::CREATED, Json(v)).into_response(),
+        Ok((v, false)) => (StatusCode::OK, Json(v)).into_response(),
+        Err(e) => task_error(e),
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct ListQuery {
+    device_key: Option<String>,
+    status: Option<String>,
+    limit: Option<i64>,
+}
+
+async fn list_tasks(State(s): State<Shared>, Query(lq): Query<ListQuery>) -> Response {
+    let q = match queue(&s) {
+        Ok(q) => q,
+        Err(r) => return r,
+    };
+    match q
+        .list(
+            lq.device_key.as_deref(),
+            lq.status.as_deref(),
+            lq.limit.unwrap_or(50),
+        )
+        .await
+    {
+        Ok(v) => Json(json!({ "tasks": v })).into_response(),
+        Err(e) => task_error(e),
+    }
+}
+
+async fn get_task(State(s): State<Shared>, Path(id): Path<i64>) -> Response {
+    let q = match queue(&s) {
+        Ok(q) => q,
+        Err(r) => return r,
+    };
+    match q.get(id).await {
+        Ok(Some(v)) => Json(v).into_response(),
+        Ok(None) => task_error(TaskError::NotFound),
+        Err(e) => task_error(e),
+    }
+}
+
+#[derive(serde::Deserialize, Default)]
+struct CancelBody {
+    by: Option<String>,
+}
+
+async fn cancel_task(
+    State(s): State<Shared>,
+    Path(id): Path<i64>,
+    body: Option<Json<CancelBody>>,
+) -> Response {
+    let q = match queue(&s) {
+        Ok(q) => q,
+        Err(r) => return r,
+    };
+    let by = body.map(|b| b.0).unwrap_or_default().by;
+    match q.cancel(id, by.as_deref()).await {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => task_error(e),
     }
 }

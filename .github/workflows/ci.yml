@@ -26,6 +26,7 @@ jobs:
           --health-timeout 5s --health-retries 10
     env:
       ACS_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      ACS_REQUIRE_PY_FERNET: '1'
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +36,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: acs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Interop Fernet dengan NMS (tests/crypto_compat.rs).
+      - run: pip install 'cryptography>=42'
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked

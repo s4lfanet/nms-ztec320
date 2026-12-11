@@ -1502,7 +1502,55 @@ class AcsParameter(db.Model):
     )
 
 
-ACS_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters')
+class AcsTask(db.Model):
+    """Antrean perintah ke perangkat lewat Native ACS (ditulis layanan `acs/`).
+    Status: queued → running → completed | failed | unknown | expired | cancelled.
+    `unknown` = sesi putus setelah perintah terkirim: perintah MUNGKIN sudah
+    dijalankan modem; tidak diulang otomatis untuk perintah yang mengubah perangkat.
+    Payload berisi rahasia disimpan terenkripsi (Fernet, kunci sama dengan
+    `encrypt_field`) dan disamarkan setelah tugas selesai."""
+    __tablename__ = 'acs_tasks'
+    id = db.Column(db.Integer, primary_key=True)
+    device_key = db.Column(db.String(200), nullable=False)
+    rpc = db.Column(db.String(40), nullable=False)
+    payload = db.Column(db.Text, nullable=False, default='{}')
+    payload_encrypted = db.Column(db.Boolean, nullable=False, default=False)
+    status = db.Column(db.String(24), nullable=False, default='queued')
+    priority = db.Column(db.Integer, nullable=False, default=0)
+    idempotency_key = db.Column(db.String(100), nullable=True)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    max_attempts = db.Column(db.Integer, nullable=False, default=3)
+    not_before = db.Column(db.DateTime, nullable=True)
+    expires_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False)
+    claimed_at = db.Column(db.DateTime, nullable=True)
+    finished_at = db.Column(db.DateTime, nullable=True)
+    result = db.Column(db.Text, nullable=True)
+    fault_code = db.Column(db.Integer, nullable=True)
+    fault_string = db.Column(db.String(256), nullable=True)
+    created_by = db.Column(db.String(100), nullable=True)
+
+    __table_args__ = (
+        db.UniqueConstraint('idempotency_key', name='uq_acs_tasks_idempotency'),
+        db.Index('ix_acs_tasks_device_status', 'device_key', 'status', 'priority'),
+        db.Index('ix_acs_tasks_status_expires', 'status', 'expires_at'),
+    )
+
+
+class AcsTaskAttempt(db.Model):
+    """Riwayat percobaan pengiriman satu tugas ACS."""
+    __tablename__ = 'acs_task_attempts'
+    id = db.Column(db.Integer, primary_key=True)
+    task_id = db.Column(db.Integer, db.ForeignKey('acs_tasks.id', ondelete='CASCADE'), nullable=False)
+    started_at = db.Column(db.DateTime, nullable=False)
+    ended_at = db.Column(db.DateTime, nullable=True)
+    outcome = db.Column(db.String(24), nullable=True)
+    detail = db.Column(db.String(256), nullable=True)
+
+    __table_args__ = (db.Index('ix_acs_task_attempts_task', 'task_id'),)
+
+
+ACS_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters', 'acs_tasks', 'acs_task_attempts')
 
 
 class ApiToken(db.Model):

@@ -3,7 +3,9 @@
 
 pub mod app;
 pub mod config;
+pub mod crypto;
 pub mod cwmp;
 pub mod db;
 pub mod metrics;
 pub mod persist;
+pub mod tasks;
