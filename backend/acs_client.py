@@ -70,3 +70,18 @@ def cancel_task(task_id, by=None):
 
 def status():
     return _call('GET', '/api/v1/status')
+
+
+_KEY_OK = set('abcdefghijklmnopqrstuvwxyz0123456789-')
+
+
+def profile(key):
+    """Profil vendor (Phase 3) dari layanan ACS; None bila key tidak dikenal."""
+    if not key or len(key) > 64 or not set(key) <= _KEY_OK:
+        return None
+    try:
+        return _call('GET', f'/api/v1/profiles/{key}')
+    except AcsRejected as e:
+        if e.status == 404:
+            return None
+        raise

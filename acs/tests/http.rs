@@ -228,3 +228,43 @@ async fn metrics_include_cwmp_when_enabled() {
     let (_, body) = call(&s, get_auth("/api/v1/status", TOKEN)).await;
     assert!(body.contains("\"enabled\":true"), "{body}");
 }
+
+#[tokio::test]
+async fn profiles_api_lists_builtin_profiles_behind_token() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("nms.db");
+    std::fs::write(&path, b"").unwrap();
+    let s = state_for(&format!("sqlite:///{}", path.display())).await;
+    assert_eq!(
+        call(&s, get("/api/v1/profiles")).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    let (st, body) = call(&s, get_auth("/api/v1/profiles", TOKEN)).await;
+    assert_eq!(st, StatusCode::OK);
+    let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+    let keys: Vec<&str> = v["profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["key"].as_str().unwrap())
+        .collect();
+    assert!(keys.contains(&"generic-tr098") && keys.contains(&"zte-tr098"));
+    let (st, body) = call(&s, get_auth("/api/v1/profiles/huawei-tr098", TOKEN)).await;
+    assert_eq!(st, StatusCode::OK);
+    let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+    // Parameter efektif memuat warisan dari generic-tr098.
+    assert!(
+        v["params"]["optical.rx_power"]["paths"][0]
+            .as_str()
+            .unwrap()
+            .contains("X_GponInterafceConfig")
+    );
+    assert!(v["params"]["wifi.ssid_24"].is_object());
+    assert_eq!(v["status"], "unverified");
+    assert_eq!(
+        call(&s, get_auth("/api/v1/profiles/tidak-ada", TOKEN))
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+}

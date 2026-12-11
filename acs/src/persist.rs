@@ -13,6 +13,7 @@ use sqlx::{Any, AnyPool, AssertSqlSafe, Row, Transaction};
 
 use crate::cwmp::model::{Inform, ParamValue, TransferComplete};
 use crate::cwmp::session::{BoxFut, EventSink};
+use crate::profiles::{DataModel, DeviceId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dialect {
@@ -138,13 +139,27 @@ impl DbSink {
         let d = self.dialect;
         let mut tx = self.pool.begin().await?;
         let booted = i.has_event("1 BOOT");
+        // Profil dipilih ulang tiap Inform (murah, di memori): profil baru setelah update
+        // layanan langsung berlaku. Data model tak terbaca → profil lama dipertahankan.
+        let dm = data_model(&i.params);
+        let profile = match (dm.and_then(DataModel::parse), crate::profiles::builtin()) {
+            (Some(dm), Ok(set)) => Some(set.select(DeviceId {
+                oui: &i.device.oui,
+                product_class: &i.device.product_class,
+                manufacturer: &i.device.manufacturer,
+                data_model: dm,
+            })),
+            _ => None,
+        };
         let bootstrap = i.has_event("0 BOOTSTRAP");
         let sql = d.sql(
             "INSERT INTO acs_devices (device_key, oui, product_class, serial_number, manufacturer, model_name, \
              software_version, hardware_version, data_model, conn_req_url, last_ip, inform_count, \
-             first_seen_at, last_inform_at, last_boot_at, last_bootstrap_at) \
+             first_seen_at, last_inform_at, last_boot_at, last_bootstrap_at, \
+             profile_key, profile_version, profile_status) \
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, {now}, {now}, \
-               CASE WHEN $12 = 1 THEN {now} ELSE NULL END, CASE WHEN $13 = 1 THEN {now} ELSE NULL END) \
+               CASE WHEN $12 = 1 THEN {now} ELSE NULL END, CASE WHEN $13 = 1 THEN {now} ELSE NULL END, \
+               $14, $15, $16) \
              ON CONFLICT (device_key) DO UPDATE SET \
                manufacturer = excluded.manufacturer, \
                model_name = COALESCE(excluded.model_name, acs_devices.model_name), \
@@ -156,7 +171,10 @@ impl DbSink {
                inform_count = acs_devices.inform_count + 1, \
                last_inform_at = excluded.last_inform_at, \
                last_boot_at = COALESCE(excluded.last_boot_at, acs_devices.last_boot_at), \
-               last_bootstrap_at = COALESCE(excluded.last_bootstrap_at, acs_devices.last_bootstrap_at) \
+               last_bootstrap_at = COALESCE(excluded.last_bootstrap_at, acs_devices.last_bootstrap_at), \
+               profile_key = COALESCE(excluded.profile_key, acs_devices.profile_key), \
+               profile_version = COALESCE(excluded.profile_version, acs_devices.profile_version), \
+               profile_status = COALESCE(excluded.profile_status, acs_devices.profile_status) \
              RETURNING id",
         );
         let row = sqlx::query(AssertSqlSafe(sql.clone()))
@@ -168,7 +186,7 @@ impl DbSink {
             .bind(param_suffix(&i.params, "DeviceInfo.ModelName").map(|v| clip(v, 128)))
             .bind(param_suffix(&i.params, "DeviceInfo.SoftwareVersion").map(|v| clip(v, 128)))
             .bind(param_suffix(&i.params, "DeviceInfo.HardwareVersion").map(|v| clip(v, 128)))
-            .bind(data_model(&i.params))
+            .bind(dm)
             .bind(
                 param_suffix(&i.params, "ManagementServer.ConnectionRequestURL")
                     .map(|v| clip(v, 512)),
@@ -176,6 +194,9 @@ impl DbSink {
             .bind(peer.map(|p| p.to_string()))
             .bind(i32::from(booted))
             .bind(i32::from(bootstrap))
+            .bind(profile.map(|p| p.key.clone()))
+            .bind(profile.map(|p| i64::from(p.version)))
+            .bind(profile.map(|p| p.status.as_str()))
             .fetch_one(&mut *tx)
             .await?;
         let id = row_id(&row)?;

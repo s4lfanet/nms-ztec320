@@ -134,6 +134,23 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
             .as_deref(),
         Some("tr098")
     );
+    // Phase 3: profil vendor dipilih saat Inform (ZTE TR-098 → zte-tr098, belum terverifikasi).
+    assert_eq!(
+        scalar_str(&pool, "SELECT profile_key FROM acs_devices")
+            .await
+            .as_deref(),
+        Some("zte-tr098")
+    );
+    assert_eq!(
+        scalar_str(&pool, "SELECT profile_status FROM acs_devices")
+            .await
+            .as_deref(),
+        Some("unverified")
+    );
+    assert_eq!(
+        scalar_i64(&pool, "SELECT profile_version FROM acs_devices").await,
+        1
+    );
     assert_eq!(
         scalar_str(&pool, "SELECT last_ip FROM acs_devices")
             .await

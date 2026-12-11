@@ -1,0 +1,65 @@
+{
+  "key": "generic-tr181",
+  "version": 1,
+  "vendor": "Generik TR-181",
+  "status": "unverified",
+  "data_model": "tr181",
+  "params": {
+    "device.uptime": {
+      "paths": [
+        "Device.DeviceInfo.UpTime"
+      ],
+      "encoding": "integer"
+    },
+    "optical.rx_power": {
+      "paths": [
+        "Device.Optical.Interface.1.OpticalSignalLevel"
+      ],
+      "encoding": "dbm_x1000"
+    },
+    "optical.tx_power": {
+      "paths": [
+        "Device.Optical.Interface.1.TransmitOpticalLevel"
+      ],
+      "encoding": "dbm_x1000"
+    },
+    "wan.pppoe_username": {
+      "paths": [
+        "Device.PPP.Interface.*.Username"
+      ],
+      "encoding": "string"
+    },
+    "wan.ip": {
+      "paths": [
+        "Device.PPP.Interface.*.IPCP.LocalIPAddress"
+      ],
+      "encoding": "string"
+    },
+    "wan.status": {
+      "paths": [
+        "Device.PPP.Interface.*.ConnectionStatus"
+      ],
+      "encoding": "string"
+    },
+    "lan.hosts": {
+      "paths": [
+        "Device.Hosts.HostNumberOfEntries"
+      ],
+      "encoding": "integer"
+    }
+  },
+  "refresh": [
+    "Device.DeviceInfo.",
+    "Device.ManagementServer.",
+    "Device.Optical.",
+    "Device.PPP.",
+    "Device.IP.",
+    "Device.Ethernet.",
+    "Device.WiFi.",
+    "Device.Hosts."
+  ],
+  "notes": "TR-181 menyatakan OpticalSignalLevel/TransmitOpticalLevel dalam satuan 0,001 dBm. Pita SSID ditentukan lewat LowerLayers → Radio.OperatingFrequencyBand, tidak dari indeks, jadi SSID belum dipetakan di profil (dikerjakan di normalisasi Phase 4).",
+  "sources": [
+    "Broadband Forum TR-181 Issue 2 (Device.Optical.Interface, Device.PPP.Interface, Device.Hosts)"
+  ]
+}

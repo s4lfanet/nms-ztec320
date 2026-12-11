@@ -3524,6 +3524,14 @@
     "paramNone": "No parameters. Press \"Fetch parameters\" to read them from the ONT.",
     "paramMore": "Showing the first {{n}}; narrow the search.",
     "secret": "•••• (hidden)",
-    "events": "Events ({{n}})"
+    "events": "Events ({{n}})",
+    "profile": "Profile",
+    "pst": {
+      "unverified": "unverified",
+      "simulator_tested": "simulator tested",
+      "physical_verified": "device verified",
+      "firmware_verified": "firmware verified",
+      "unsupported": "unsupported"
+    }
   }
 }

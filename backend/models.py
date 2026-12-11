@@ -1459,6 +1459,10 @@ class AcsDevice(db.Model):
     last_inform_at = db.Column(db.DateTime, nullable=True)
     last_boot_at = db.Column(db.DateTime, nullable=True)
     last_bootstrap_at = db.Column(db.DateTime, nullable=True)
+    # Profil vendor yang dipilih layanan ACS saat Inform (Phase 3; `acs/profiles/*.json`).
+    profile_key = db.Column(db.String(64), nullable=True)
+    profile_version = db.Column(db.Integer, nullable=True)
+    profile_status = db.Column(db.String(24), nullable=True)
 
     __table_args__ = (
         db.UniqueConstraint('device_key', name='uq_acs_devices_key'),

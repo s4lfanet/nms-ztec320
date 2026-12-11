@@ -43,6 +43,8 @@ pub fn router(state: Shared) -> Router {
         .route("/tasks", get(list_tasks).post(create_task))
         .route("/tasks/{id}", get(get_task))
         .route("/tasks/{id}/cancel", post(cancel_task))
+        .route("/profiles", get(list_profiles))
+        .route("/profiles/{key}", get(get_profile))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_token));
 
     Router::new()
@@ -285,5 +287,34 @@ async fn cancel_task(
     match q.cancel(id, by.as_deref()).await {
         Ok(v) => Json(v).into_response(),
         Err(e) => task_error(e),
+    }
+}
+
+/// Profil vendor bawaan (Phase 3). Isi path tidak rahasia; tetap di balik token.
+async fn list_profiles() -> Response {
+    match crate::profiles::builtin() {
+        Ok(set) => Json(json!({
+            "profiles": set.all().map(|p| crate::profiles::summary(set, p)).collect::<Vec<_>>()
+        }))
+        .into_response(),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+async fn get_profile(Path(key): Path<String>) -> Response {
+    let Ok(set) = crate::profiles::builtin() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    match set.get(&key) {
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "profil tidak ditemukan" })),
+        )
+            .into_response(),
+        Some(p) => {
+            let mut v = crate::profiles::summary(set, p);
+            v["params"] = json!(set.params(&p.key));
+            Json(v).into_response()
+        }
     }
 }

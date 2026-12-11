@@ -32,6 +32,7 @@ function base(over: Partial<OnuAcsResponse> = {}): OnuAcsResponse {
       id: 1, device_key: 'ZTEG-F670L-ZTEGC0FFEE01', manufacturer: 'ZTE', oui: 'ZTEG', product_class: 'F670L',
       serial_number: 'ZTEGC0FFEE01', model_name: 'F670L', software_version: 'V9.9', hardware_version: null, data_model: 'tr181',
       last_ip: '10.0.0.2', inform_count: 3, first_seen_at: null, last_inform_at: null, last_boot_at: null,
+      profile: { key: 'generic-tr181', version: 1, status: 'unverified' },
       map: { onu_id: 7, onu_name: 'pel-1', onu_serial: 'ZTEGC0FFEE01', confidence: 'exact', reason: 'serial', pinned: false, stale: false, linked_at: null, linked_by: null, checked_at: null },
     },
     ...over,
@@ -60,6 +61,7 @@ describe('AcsNativePanel', () => {
     expect(screen.getByText('•••• (disembunyikan)')).toBeTruthy();
     expect(screen.queryByText('***')).toBeNull();
     expect(screen.getAllByText('V9.9').length).toBeGreaterThan(0);
+    expect(screen.getByText('generic-tr181 v1 · belum terverifikasi')).toBeTruthy();
   });
 
   it('factory reset hanya terkirim setelah kata konfirmasi diketik', async () => {

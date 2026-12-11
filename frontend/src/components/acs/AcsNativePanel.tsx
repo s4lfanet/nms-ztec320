@@ -105,6 +105,7 @@ export function AcsNativePanel({ onuId }: { onuId: number }) {
               [t('acsn.lastBoot'), d.last_boot_at ? timeAgo(d.last_boot_at) : '-'],
               [t('acsn.dataModel'), d.data_model === 'tr181' ? 'TR-181' : d.data_model === 'tr098' ? 'TR-098' : '-'],
               [t('acsn.ip'), d.last_ip || '-'],
+              [t('acsn.profile'), d.profile ? `${d.profile.key} v${d.profile.version ?? '?'} · ${t(`acsn.pst.${d.profile.status}`, d.profile.status ?? '')}` : '-'],
             ]} />
             <Rows label={t('acsn.mapping')} rows={[
               [t('acsn.confidence'), map ? t(`acsn.conf.${map.confidence}`, map.confidence) : '-'],

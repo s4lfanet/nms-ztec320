@@ -19,6 +19,11 @@ async fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    // Profil vendor ditanam di biner; profil rusak = jangan jalan (lebih baik gagal di awal).
+    if let Err(e) = salfanet_acs::profiles::builtin() {
+        eprintln!("salfanet-acs: {e}");
+        return ExitCode::from(2);
+    }
     init_tracing(cfg.log_json);
     tracing::info!(config = ?cfg, version = env!("CARGO_PKG_VERSION"), "salfanet-acs mulai");
 

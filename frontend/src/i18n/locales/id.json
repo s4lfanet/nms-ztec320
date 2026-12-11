@@ -3524,6 +3524,14 @@
     "paramNone": "Tidak ada parameter. Tekan \"Ambil parameter\" untuk membaca dari ONT.",
     "paramMore": "Menampilkan {{n}} pertama; persempit pencarian.",
     "secret": "•••• (disembunyikan)",
-    "events": "Event ({{n}})"
+    "events": "Event ({{n}})",
+    "profile": "Profil",
+    "pst": {
+      "unverified": "belum terverifikasi",
+      "simulator_tested": "diuji simulator",
+      "physical_verified": "terverifikasi perangkat",
+      "firmware_verified": "terverifikasi firmware",
+      "unsupported": "tidak didukung"
+    }
   }
 }
