@@ -1,0 +1,73 @@
+{
+  "key": "ctcom-tr098",
+  "version": 1,
+  "vendor": "CT-COM / CMCC XPON",
+  "status": "unverified",
+  "data_model": "tr098",
+  "extends": "generic-tr098",
+  "match": {
+    "manufacturer": [
+      "ciot",
+      "zicg",
+      "rteg",
+      "cmcc",
+      "vsol",
+      "v-sol",
+      "cdata",
+      "c-data",
+      "raisecom",
+      "bdcom"
+    ]
+  },
+  "params": {
+    "optical.rx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_GponInterfaceConfig.RXPower",
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.RXPower",
+        "InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.RXPower",
+        "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.RXPower"
+      ],
+      "encoding": "auto_dbm"
+    },
+    "optical.tx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_GponInterfaceConfig.TXPower",
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.TXPower",
+        "InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.TXPower",
+        "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.TXPower"
+      ],
+      "encoding": "auto_dbm"
+    },
+    "optical.temperature": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_GponInterfaceConfig.Temperature",
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.Temperature",
+        "InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.Temperature",
+        "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.Temperature"
+      ],
+      "encoding": "celsius"
+    },
+    "wifi.ssid_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.SSID"
+      ],
+      "encoding": "string"
+    },
+    "wifi.enabled_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.Enable"
+      ],
+      "encoding": "boolean"
+    },
+    "wifi.clients_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.TotalAssociations"
+      ],
+      "encoding": "integer"
+    }
+  },
+  "notes": "ONT XPON generik pasar Indonesia (VSOL, CDATA, CIOT, ZICG, RTEG, Raisecom, BDCOM). Memakai ekstensi CT-COM/CMCC; path dicoba berurutan GPON lalu EPON. Satuan RX/TX bervariasi antarpabrikan (dBm, 0,1 dBm, atau µW) sehingga auto_dbm. Daftar manufacturer perlu dipastikan dari Inform modem nyata sebelum status dinaikkan.",
+  "sources": [
+    "Pola path umum ekstensi CT-COM/CMCC pada integrasi GenieACS (belum diuji di perangkat milik pemilik)"
+  ]
+}

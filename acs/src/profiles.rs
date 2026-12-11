@@ -30,6 +30,14 @@ const BUILTIN: &[(&str, &str)] = &[
         "fiberhome-tr098.json",
         include_str!("../profiles/fiberhome-tr098.json"),
     ),
+    (
+        "nokia-tr098.json",
+        include_str!("../profiles/nokia-tr098.json"),
+    ),
+    (
+        "ctcom-tr098.json",
+        include_str!("../profiles/ctcom-tr098.json"),
+    ),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -629,6 +637,35 @@ mod tests {
                 .iter()
                 .all(|r| r.starts_with("Device."))
         );
+    }
+
+    #[test]
+    fn nokia_and_ctcom_profiles_match_by_manufacturer() {
+        let s = builtin().unwrap();
+        let pick = |man: &'static str| {
+            s.select(DeviceId {
+                oui: "001122",
+                product_class: "X",
+                manufacturer: man,
+                data_model: DataModel::Tr098,
+            })
+            .key
+            .clone()
+        };
+        assert_eq!(pick("Nokia"), "nokia-tr098");
+        assert_eq!(pick("ALCATEL-LUCENT"), "nokia-tr098");
+        for m in ["VSOL", "CDATA", "CIOT", "ZICG", "Raisecom", "BDCOM"] {
+            assert_eq!(pick(m), "ctcom-tr098", "{m}");
+        }
+        // Vendor yang sudah punya profil tidak tertimpa.
+        assert_eq!(pick("ZTE"), "zte-tr098");
+        assert_eq!(pick("Huawei Technologies"), "huawei-tr098");
+        assert_eq!(pick("TP-Link"), "generic-tr098");
+        // Kedua profil mewarisi generic dan memuat daya optik.
+        for k in ["nokia-tr098", "ctcom-tr098"] {
+            let p = s.params(k).unwrap();
+            assert!(p.contains_key("optical.rx_power") && p.contains_key("wifi.ssid_24"));
+        }
     }
 
     #[test]
