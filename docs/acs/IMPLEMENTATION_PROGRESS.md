@@ -15,8 +15,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 8 — Panel Native ACS di View ONU | ✅ | #232 | Data perangkat, parameter, event, tugas, aksi refresh/reboot/factory reset |
 | 3 — Profil vendor | ✅ | #233 | Skema + validator, 5 profil (semua `unverified`), dipilih saat Inform, akar refresh |
 | 4 — Normalisasi | ✅ | #234 | `acs_device_state` per domain, satuan dari profil, nilai tak wajar ditandai |
-| 9 — Hibrida OMCI/ACS | ✅ | (PR ini) | Kunci per ONU, pemilik domain, ubah WiFi/PPPoE via ACS + verifikasi baca-ulang |
-| 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 9 — Hibrida OMCI/ACS | ✅ | #236 | Kunci per ONU, pemilik domain, ubah WiFi/PPPoE via ACS + verifikasi baca-ulang |
+| 11 — Menu Native ACS | ✅ | (PR ini) | Ringkasan, perangkat, tugas, profil, pengaturan, firmware |
+| 12–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -251,3 +252,20 @@ Belum: satuan pasti per vendor (butuh modem fisik), tool AI untuk nilai ACS (Pha
   `verified` dengan snapshot, password tidak ada di DB/log.
 
 Belum: OMCI belum diverifikasi baca-ulang (bergantung CLI OLT); domain LAN lewat ACS; uji modem fisik.
+
+## Phase 11 — rincian
+
+- **Halaman `/dashboard/acs`** (menu Infrastruktur → "Native ACS (TR-069)", izin `view_onus`), tab:
+  Ringkasan (status layanan dari `/api/v1/status`, jumlah perangkat/inform/basi/pemetaan,
+  per profil, model terbanyak, tugas 24 jam, gagal/tidak pasti 7 hari), Perangkat (filter,
+  cari, tautan ke ONU, kandidat + tombol tautkan, firmware), Tugas (lintas perangkat, filter
+  status, nama ONU), Profil (dari layanan + jumlah perangkat; bila layanan mati, hanya profil
+  yang tercatat), Pengaturan (konfigurasi layanan baca-saja, interval rekonsiliasi — super admin,
+  tombol rekonsiliasi).
+- **Backend `routes_acs_admin.py`**: `GET /api/acs/overview|tasks|profiles|settings`,
+  `PUT /api/acs/settings` (super admin, dijepit 0–1440), `POST /api/acs/devices/<id>/firmware`
+  (`genieacs_manage` + `configure_onu`, ketik "UPGRADE FIRMWARE", URL http(s) tanpa kredensial &
+  tanpa spasi/kontrol, menghormati kunci ONU) → tugas Download `1 Firmware Upgrade Image`.
+- Tidak ada angka tiruan: layanan tak terjangkau dinyatakan apa adanya.
+- **Uji**: backend 6 tes, vitest 2 tes (58 total), halaman masuk `scripts/ui_check` (CI
+  ui-responsive). Dicek di 390 px dengan data E2E: tanpa overflow, tanpa error konsol.

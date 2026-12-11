@@ -22,7 +22,7 @@ ROUTES = [
     '/dashboard', '/dashboard/onus', '/dashboard/onus?filter=problem', '/dashboard/onus/1',
     '/dashboard/onus/unconfigured', '/dashboard/onus/register', '/dashboard/onus/provision',
     '/dashboard/settings/olts', '/dashboard/settings/olts/1/config', '/dashboard/settings/mikrotik',
-    '/dashboard/ftth', '/dashboard/traffic', '/dashboard/templates', '/dashboard/templates/tr069-profile',
+    '/dashboard/ftth', '/dashboard/traffic', '/dashboard/templates', '/dashboard/templates/tr069-profile', '/dashboard/acs', '/dashboard/acs?tab=devices',
     '/dashboard/settings/alerts', '/dashboard/alerts/history', '/dashboard/incidents', '/dashboard/devices', '/dashboard/devices/1?tab=ports', '/dashboard/incidents/1', '/dashboard/logs', '/dashboard/olt-logs',
     '/dashboard/reports', '/dashboard/terminal', '/dashboard/customization', '/dashboard/users',
     '/dashboard/profile', '/dashboard/settings/auto-provision', '/dashboard/settings/cloudflare',

@@ -68,6 +68,7 @@ const navItems: NavItem[] = [
       { labelKey: 'nav.oltSettings', path: '/dashboard/settings/olts', permission: 'settings_ip_olts' },
       { labelKey: 'nav.mikrotik', path: '/dashboard/settings/mikrotik', permission: 'settings_ip_olts' },
       { labelKey: 'nav.autoProvision', path: '/dashboard/settings/auto-provision', permission: 'settings_ip_olts' },
+      { labelKey: 'nav.acsNative', path: '/dashboard/acs', permission: 'view_onus' },
     ],
   },
   {
