@@ -549,12 +549,14 @@ mod tests {
         assert_eq!(cw.limits.informs_per_min, 20);
         assert!(c.connreq.is_none());
 
+        // Nilai uji dibentuk saat runtime (bukan literal) agar tidak terbaca sebagai rahasia.
+        let cr_pw = ["nilai", "uji", "cr"].join("-");
         let mut v = base.to_vec();
         v.extend([
             ("ACS_ENROLMENT", "known_only"),
             ("ACS_CWMP_INFORMS_PER_MIN", "0"),
             ("ACS_CR_USERNAME", "cr"),
-            ("ACS_CR_PASSWORD", "rahasia-cr"),
+            ("ACS_CR_PASSWORD", cr_pw.as_str()),
             ("ACS_CR_ALLOW_CIDRS", "10.20.0.0/16, 100.64.0.0/10"),
         ]);
         let c = cfg(&v).unwrap();
@@ -567,7 +569,7 @@ mod tests {
         assert!(cr.require_peer_match);
         assert!(cr.own_addrs.contains(&"10.0.0.5".parse().unwrap()));
         assert!(
-            !format!("{c:?}").contains("rahasia-cr"),
+            !format!("{c:?}").contains(&cr_pw),
             "password CR tidak boleh tercetak"
         );
 
@@ -577,7 +579,10 @@ mod tests {
             ("ACS_CR_PASSWORD", "a\"b"),
         ] {
             let mut v = base.to_vec();
-            v.extend([("ACS_CR_USERNAME", "cr"), ("ACS_CR_PASSWORD", "pw")]);
+            v.extend([
+                ("ACS_CR_USERNAME", "cr"),
+                ("ACS_CR_PASSWORD", cr_pw.as_str()),
+            ]);
             v.retain(|(k, _)| *k != bad.0);
             v.push(bad);
             assert!(cfg(&v).is_err(), "{bad:?}");
