@@ -23,6 +23,11 @@ pub async fn connect(cfg: &Config) -> Result<AnyPool, sqlx::Error> {
                     sqlx::query("PRAGMA busy_timeout = 5000")
                         .execute(&mut *conn)
                         .await?;
+                    // Batasi berkas -wal setelah checkpoint (64 MB). Tanpa ini WAL tetap sebesar
+                    // puncaknya (benchmark 10 000 CPE: ±190 MB) walau isinya sudah dipindah ke DB.
+                    sqlx::query("PRAGMA journal_size_limit = 67108864")
+                        .execute(&mut *conn)
+                        .await?;
                 }
                 Ok(())
             })
