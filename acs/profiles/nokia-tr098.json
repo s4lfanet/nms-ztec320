@@ -1,0 +1,60 @@
+{
+  "key": "nokia-tr098",
+  "version": 1,
+  "vendor": "Nokia",
+  "status": "unverified",
+  "data_model": "tr098",
+  "extends": "generic-tr098",
+  "match": {
+    "manufacturer": [
+      "nokia",
+      "alcatel",
+      "alcl"
+    ]
+  },
+  "params": {
+    "optical.rx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_ALU_OntOpticalParam.RXPower",
+        "InternetGatewayDevice.WANDevice.1.X_ALU-COM_OntOpticalParam.RXPower"
+      ],
+      "encoding": "auto_dbm"
+    },
+    "optical.tx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_ALU_OntOpticalParam.TXPower",
+        "InternetGatewayDevice.WANDevice.1.X_ALU-COM_OntOpticalParam.TXPower"
+      ],
+      "encoding": "auto_dbm"
+    },
+    "optical.temperature": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_ALU_OntOpticalParam.Temperature",
+        "InternetGatewayDevice.WANDevice.1.X_ALU-COM_OntOpticalParam.Temperature"
+      ],
+      "encoding": "celsius"
+    },
+    "wifi.ssid_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.SSID"
+      ],
+      "encoding": "string"
+    },
+    "wifi.enabled_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.Enable"
+      ],
+      "encoding": "boolean"
+    },
+    "wifi.clients_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.TotalAssociations"
+      ],
+      "encoding": "integer"
+    }
+  },
+  "notes": "ONT Nokia/Alcatel-Lucent (G-240W-F, G-2425G-A, G-140W-F). Objek optik ekstensi ALU; beberapa firmware memakai TR-181 (Device.*) sehingga perangkat itu otomatis jatuh ke generic-tr181. Satuan RX/TX belum dipastikan, jadi auto_dbm. Instance WLAN 5 GHz = 5 belum diuji di modem.",
+  "sources": [
+    "Pola path umum komunitas TR-069/GenieACS untuk ONT Nokia/ALU (belum diuji di perangkat milik pemilik)"
+  ]
+}

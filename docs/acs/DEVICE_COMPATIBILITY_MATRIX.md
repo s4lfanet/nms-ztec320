@@ -15,6 +15,8 @@ Legenda: ✅ terverifikasi di modem fisik · 🧪 lolos di simulator saja · ⏳
 | `huawei-tr098` | TR-098 | manufacturer mengandung `huawei` | unverified | satuan RX/TX per firmware belum dikonfirmasi (`auto_dbm`); WLAN 5 GHz = instance 5 |
 | `zte-tr098` | TR-098 | `zte` | unverified | RX/TX mungkin µW×10 pada sebagian firmware (ditangani `auto_dbm` + catatan "satuan ditebak") |
 | `fiberhome-tr098` | TR-098 | `fiberhome` | unverified | WLAN 5 GHz = instance 2 pada model AN5506 |
+| `nokia-tr098` | TR-098 | `nokia`, `alcatel`, `alcl` | unverified | objek optik ekstensi ALU; firmware TR-181 jatuh ke `generic-tr181` |
+| `ctcom-tr098` | TR-098 | `vsol`, `cdata`, `ciot`, `zicg`, `rteg`, `cmcc`, `raisecom`, `bdcom` | unverified | ekstensi CT-COM/CMCC, GPON lalu EPON; daftar manufacturer perlu dicek dari Inform nyata |
 
 ## Matriks fitur
 
