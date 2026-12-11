@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
 
-const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn() }));
+const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
 vi.mock('../lib/api', async (orig) => {
   const mod = await orig<typeof import('../lib/api')>();
   return { ...mod, api: { ...mod.api, ...Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])) } };
@@ -22,13 +22,17 @@ const overview = {
 };
 const device = { id: 5, device_key: 'K', manufacturer: 'ZTE', oui: 'F46D04', product_class: 'F670L', serial_number: 'ZTEGAA', model_name: 'ZXHN F670L', software_version: 'V9', hardware_version: null, data_model: 'tr098', last_ip: null, inform_count: 1, first_seen_at: null, last_inform_at: null, last_boot_at: null, profile: null, map: null, classification: 'possible', candidates: [{ onu_id: 3, onu_name: 'pel-3', confidence: 'possible', reason: 'PPPoE u' }] };
 
+const svc = { success: true, external: false,
+  settings: { enabled: true, cwmp_bind_ip: '0.0.0.0', cwmp_port: 7547, internal_port: 7549, cwmp_username: 'cpe', has_cwmp_password: true, enrolment: 'open', informs_per_min: 20, cr_username: '', has_cr_password: false, cr_allow_cidrs: '' },
+  supervisor: { state: 'running', message: '', pid: 4242, uptime_seconds: 600, binary: { source: 'release', tree: 'abcdefabcdef', file: 'salfanet-acs-abcdefabcdef' }, restarts: 0, last_exit: null, download_error: null, log_tail: ['INFO pool database disiapkan'], platform_release: true } };
+
 function renderIt() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={qc}><MemoryRouter><AcsNative /></MemoryRouter></QueryClientProvider>);
 }
 
 describe('Halaman Native ACS', () => {
-  beforeEach(() => { Object.values(m).forEach(f => f.mockReset()); i18n.changeLanguage('id'); m.acsOverview.mockResolvedValue(overview); });
+  beforeEach(() => { Object.values(m).forEach(f => f.mockReset()); i18n.changeLanguage('id'); m.acsOverview.mockResolvedValue(overview); m.acsService.mockResolvedValue(svc); });
 
   it('ringkasan menampilkan angka nyata dan status layanan tidak terjangkau', async () => {
     renderIt();
@@ -73,5 +77,24 @@ describe('Halaman Native ACS', () => {
     fireEvent.change(screen.getByLabelText('Serial number'), { target: { value: 'ZTEG1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Daftarkan lebih dulu' }));
     await waitFor(() => expect(m.acsEnrolApprove).toHaveBeenLastCalledWith({ oui: 'F46D04', product_class: '', serial_number: 'ZTEG1' }));
+  });
+
+  it('layanan: status proses, kata sandi tidak ditampilkan, simpan hanya field yang diubah', async () => {
+    m.acsSettings.mockResolvedValue({ success: true, map_minutes: 10, internal_url: 'http://127.0.0.1:7549', service: { configured: true, reachable: true, status: { version: '0.1', uptime_seconds: 1, database: 'ok', schema: 'ok', cwmp: { enabled: true }, task_queue: { enabled: true } } } });
+    m.acsEnrolment.mockResolvedValue({ success: true, policy: 'open', pending: [] });
+    m.acsSaveService.mockResolvedValue(svc);
+    renderIt();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Pengaturan' }));
+    expect(await screen.findByText('Berjalan')).toBeTruthy();
+    expect(screen.getByText(/PID 4242/)).toBeTruthy();
+    expect(screen.getByText('Biner rilis (acs-abcdefabcdef)')).toBeTruthy();
+    const pw = screen.getByLabelText('Kata sandi CWMP') as HTMLInputElement;
+    expect(pw.value).toBe('');
+    expect(pw.placeholder).toMatch(/tersimpan/);
+    fireEvent.change(screen.getByLabelText('Port CWMP (untuk modem)'), { target: { value: '7550' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Simpan' })[0]);
+    await waitFor(() => expect(m.acsSaveService).toHaveBeenCalledWith({ cwmp_port: 7550 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat log' }));
+    expect(screen.getByText('INFO pool database disiapkan')).toBeTruthy();
   });
 });

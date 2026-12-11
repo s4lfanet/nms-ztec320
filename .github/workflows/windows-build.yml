@@ -15,6 +15,7 @@ on:
       - 'packaging/windows/**'
       - 'backend/windows_*.py'
       - 'backend/job_scheduler.py'
+      - 'backend/acs_supervisor.py'
       - '.github/workflows/windows-build.yml'
 
 permissions:
@@ -33,9 +34,20 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt pyinstaller
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Native ACS (salfanet-acs.exe, ikut dalam paket)
+        shell: pwsh
+        working-directory: acs
+        run: cargo build --release --locked
       - name: Build exe
         shell: pwsh
         run: pyinstaller packaging/windows/salfanet_nms.spec --noconfirm
+      - name: Pastikan biner ACS ikut dalam paket
+        shell: pwsh
+        run: |
+          $acs = Get-ChildItem -Recurse dist\SalfanetNMS -Filter salfanet-acs.exe | Select-Object -First 1
+          if (-not $acs) { throw "salfanet-acs.exe tidak ada di paket" }
+          $out = & $acs.FullName 2>&1; if ($LASTEXITCODE -ne 2) { throw "salfanet-acs.exe tidak berjalan (exit $LASTEXITCODE): $out" }
       - name: Smoke test (server naik + API + halaman depan)
         shell: pwsh
         run: |

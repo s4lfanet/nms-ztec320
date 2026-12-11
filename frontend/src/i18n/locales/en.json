@@ -3702,6 +3702,46 @@
     "dismissed": "Removed from the waiting list",
     "productClass": "Product class",
     "serial": "Serial number",
-    "preRegister": "Register ahead"
+    "preRegister": "Register ahead",
+    "svcTitle": "Native ACS service",
+    "svcExternal": "The ACS service is managed outside NMS (ACS_INTERNAL_TOKEN is set in the environment). Configure it there.",
+    "svcState": {
+      "running": "Running",
+      "starting": "Starting",
+      "downloading": "Downloading binary",
+      "crashed": "Stopped unexpectedly",
+      "error": "Error",
+      "no_binary": "No binary yet",
+      "disabled": "Disabled",
+      "external": "External",
+      "idle": "Waiting"
+    },
+    "svcSrc": {
+      "env": "Binary from ACS_BINARY",
+      "bundled": "Bundled binary",
+      "local-build": "Local build",
+      "release": "Release binary",
+      "previous": "Previous version binary"
+    },
+    "svcUptime": "up {{m}} min",
+    "svcRestarts": "restarted {{n}}× (last code {{code}})",
+    "svcRestart": "Restart",
+    "svcRestarting": "ACS service is restarting",
+    "svcEnable": "Run the Native ACS service on this server",
+    "svcBindIp": "CWMP bind address",
+    "svcPort": "CWMP port (for modems)",
+    "svcInternalPort": "Internal API port (127.0.0.1)",
+    "svcCwmpUser": "CWMP username (modem → ACS)",
+    "svcCwmpPw": "CWMP password",
+    "svcCrUser": "Connection Request username",
+    "svcCrPw": "Connection Request password",
+    "svcCrCidrs": "Connection Request target networks (CIDR, empty = anything the policy allows)",
+    "pwKeep": "(saved — leave empty to keep)",
+    "svcHint": "ACS URL in the modem TR-069 profile: http://<server IP>:{{port}}/ — open this port in the firewall only for the modem management network. Changes apply immediately (the service restarts automatically).",
+    "svcSaved": "Service settings saved",
+    "svcCancel": "Cancel",
+    "svcShowLog": "Show log",
+    "svcHideLog": "Hide log",
+    "svcNoLog": "No log yet"
   }
 }

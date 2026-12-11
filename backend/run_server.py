@@ -165,6 +165,12 @@ def start_servers(flask_port: int = 5000, ws_port: int = 8765,
     trap_thread.start()
     logger.info("SNMP trap receiver thread started")
 
+    # Native ACS (TR-069): proses anak yang dikelola NMS (idle sampai diaktifkan di
+    # Native ACS → Pengaturan → Layanan; diam bila ACS dikelola di luar lewat ACS_INTERNAL_TOKEN)
+    from acs_supervisor import run_acs_supervisor
+    threading.Thread(target=run_acs_supervisor, args=(flask_app,), daemon=True, name="acs-supervisor").start()
+    logger.info("Native ACS supervisor started")
+
     # AI agent: balas pertanyaan dari bot Telegram (idle sampai diaktifkan
     # di Pengaturan AI Agent + kanal Telegram dinyalakan)
     from ai_agent import start_telegram_poller

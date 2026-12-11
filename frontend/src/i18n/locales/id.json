@@ -3702,6 +3702,46 @@
     "dismissed": "Dihapus dari daftar tunggu",
     "productClass": "Product class",
     "serial": "Serial number",
-    "preRegister": "Daftarkan lebih dulu"
+    "preRegister": "Daftarkan lebih dulu",
+    "svcTitle": "Layanan Native ACS",
+    "svcExternal": "Layanan ACS dikelola di luar NMS (ACS_INTERNAL_TOKEN diset di environment). Atur lewat konfigurasi layanan tersebut.",
+    "svcState": {
+      "running": "Berjalan",
+      "starting": "Memulai",
+      "downloading": "Mengunduh biner",
+      "crashed": "Berhenti tak terduga",
+      "error": "Galat",
+      "no_binary": "Biner belum ada",
+      "disabled": "Nonaktif",
+      "external": "Eksternal",
+      "idle": "Menunggu"
+    },
+    "svcSrc": {
+      "env": "Biner dari ACS_BINARY",
+      "bundled": "Biner bawaan paket",
+      "local-build": "Hasil build lokal",
+      "release": "Biner rilis",
+      "previous": "Biner versi sebelumnya"
+    },
+    "svcUptime": "aktif {{m}} menit",
+    "svcRestarts": "{{n}}× dimulai ulang (kode terakhir {{code}})",
+    "svcRestart": "Mulai ulang",
+    "svcRestarting": "Layanan ACS dimulai ulang",
+    "svcEnable": "Jalankan layanan Native ACS di server ini",
+    "svcBindIp": "Alamat bind CWMP",
+    "svcPort": "Port CWMP (untuk modem)",
+    "svcInternalPort": "Port API internal (127.0.0.1)",
+    "svcCwmpUser": "Username CWMP (modem → ACS)",
+    "svcCwmpPw": "Kata sandi CWMP",
+    "svcCrUser": "Username Connection Request",
+    "svcCrPw": "Kata sandi Connection Request",
+    "svcCrCidrs": "Jaringan tujuan Connection Request (CIDR, kosong = semua yang lolos kebijakan)",
+    "pwKeep": "(tersimpan — kosongkan untuk tidak mengubah)",
+    "svcHint": "URL ACS di profil TR-069 modem: http://<IP server>:{{port}}/ — pastikan port ini dibuka di firewall hanya untuk jaringan manajemen modem. Perubahan langsung diterapkan (layanan dimulai ulang otomatis).",
+    "svcSaved": "Pengaturan layanan disimpan",
+    "svcCancel": "Batal",
+    "svcShowLog": "Lihat log",
+    "svcHideLog": "Sembunyikan log",
+    "svcNoLog": "Belum ada log"
   }
 }

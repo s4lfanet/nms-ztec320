@@ -1,0 +1,86 @@
+name: ACS release binary
+
+# Membangun biner Native ACS statis (Linux x86_64, musl) dan menerbitkannya sebagai rilis
+# `acs-<12 karakter hash tree folder acs/>`. Supervisor NMS (backend/acs_supervisor.py) di VPS
+# menghitung hash yang sama dari checkout-nya (`git rev-parse HEAD:acs`) lalu mengunduh rilis ini
+# + memverifikasi SHA-256 — Apply Update tidak perlu Rust di server.
+# PR hanya membangun & menguji (tanpa terbit).
+on:
+  push:
+    branches: [main]
+    paths: ['acs/**', '.github/workflows/acs-release.yml']
+  pull_request:
+    paths: ['acs/**', 'Dockerfile', 'backend/acs_supervisor.py', '.github/workflows/acs-release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux-musl:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: acs
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: acs
+          key: musl
+      - run: cargo build --release --locked --target x86_64-unknown-linux-musl
+      - name: Siapkan aset
+        id: asset
+        run: |
+          TREE=$(git rev-parse HEAD:acs | cut -c1-12)
+          mkdir -p ../out
+          cp target/x86_64-unknown-linux-musl/release/salfanet-acs ../out/salfanet-acs-linux-x86_64
+          cd ../out
+          sha256sum salfanet-acs-linux-x86_64 > salfanet-acs-linux-x86_64.sha256
+          file salfanet-acs-linux-x86_64
+          ls -la
+          echo "tree=$TREE" >> "$GITHUB_OUTPUT"
+      - name: Uji biner statis (tolak konfigurasi kosong dengan pesan jelas)
+        run: |
+          set +e
+          out=$(env -i ../out/salfanet-acs-linux-x86_64 2>&1); code=$?
+          echo "$out"
+          test "$code" = 2 && echo "$out" | grep -q "ACS_INTERNAL_TOKEN"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salfanet-acs-linux-x86_64
+          path: out/
+      - name: Terbitkan rilis acs-${{ steps.asset.outputs.tree }}
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: acs-${{ steps.asset.outputs.tree }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG sudah ada — dilewati (hash tree sama = sumber sama)"; exit 0
+          fi
+          gh release create "$TAG" ../out/salfanet-acs-linux-x86_64 ../out/salfanet-acs-linux-x86_64.sha256 \
+            --target "$GITHUB_SHA" --title "Native ACS $TAG" --latest=false \
+            --notes "Biner Native ACS untuk folder acs/ tree ${{ steps.asset.outputs.tree }} (commit $GITHUB_SHA). Diunduh otomatis oleh NMS; tidak perlu dipasang manual."
+
+  docker-image:
+    # Image Docker memuat biner ACS di /app/bin (dicari supervisor sebagai "bundled").
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t nms-acs-check .
+      - name: Biner ACS ada & berjalan di image
+        run: |
+          set +e
+          out=$(docker run --rm --entrypoint /app/bin/salfanet-acs nms-acs-check 2>&1); code=$?
+          echo "$out"
+          test "$code" = 2 && echo "$out" | grep -q ACS_INTERNAL_TOKEN
+      - name: Supervisor menemukan biner bawaan
+        run: |
+          docker run --rm --entrypoint python nms-acs-check -c "import acs_supervisor as s; p, src = s.resolve_binary('/tmp', None); print(p, src); assert src == 'bundled', src"
+
