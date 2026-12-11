@@ -83,3 +83,4 @@ AGENTS.md
 
 # Native ACS (Rust)
 acs/target/
+tools/cpe-simulator/node_modules/

@@ -8,13 +8,13 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 0 — Audit & rancangan | ✅ | #226 | 4 dokumen di `docs/acs/`, simulator legacy disimpan |
 | 1 — Kerangka layanan Rust | ✅ | #227 | Lihat rincian di bawah |
 | 2 — Protokol CWMP inti | ✅ | #228 | Mesin protokol & sesi; kini dipakai antrean tugas (Phase 10) dan penyimpanan (Phase 6). Rincian: `CWMP_PROTOCOL_IMPLEMENTATION.md` |
-| 5a — Simulator diperbaiki | ⏳ | | |
+| 5a — Simulator diperbaiki | ✅ | (PR ini) | `tools/cpe-simulator/simulate-cpe.js` + 9 tes, job CI `cpe-simulator` |
 | 6 — DB (revisi A) | ✅ | #229 | `acs_devices`, `acs_device_events`, `acs_parameters`; Inform tersimpan |
 | 10 — Antrean tugas | ✅ | #230 | Persisten, retry/unknown, rahasia terenkripsi, API internal; dikirim saat Inform berikutnya |
 | 7 — Pemetaan ONU ↔ ACS | ✅ | #231 | Rekonsiliasi otomatis + manual, riwayat, API |
 | 8 — Panel Native ACS di View ONU | ✅ | #232 | Data perangkat, parameter, event, tugas, aksi refresh/reboot/factory reset |
 | 3 — Profil vendor | ✅ | #233 | Skema + validator, 5 profil (semua `unverified`), dipilih saat Inform, akar refresh |
-| 4 — Normalisasi | ✅ | (PR ini) | `acs_device_state` per domain, satuan dari profil, nilai tak wajar ditandai |
+| 4 — Normalisasi | ✅ | #234 | `acs_device_state` per domain, satuan dari profil, nilai tak wajar ditandai |
 | 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
@@ -205,3 +205,21 @@ Belum: normalisasi nilai (Phase 4), override profil lokal dari DB, verifikasi mo
   simulator (dBm, bukan 0,001 dBm) → RX/TX tertangkap peringatan satuan, bukan diterima diam-diam.
 
 Belum: satuan pasti per vendor (butuh modem fisik), tool AI untuk nilai ACS (Phase 12).
+
+## Phase 5a — rincian
+
+- `tools/cpe-simulator/simulate-cpe.js` + `lib.js` (logika murni) menggantikan simulator lama
+  sebagai alat uji; `simulate-cpe.legacy.js` tetap disimpan apa adanya.
+- Menutup semua kelemahan di `EXISTING_SYSTEM_AUDIT.md` §6: SPV atomik dengan 9005/9006/9007/9008,
+  GPN, GetRPCMethods, Get/SetParameterAttributes, RPC tak dikenal → 9000, FactoryReset ke nilai
+  pabrik, Inform dengan parameter wajib, MAC/IP valid sampai jutaan CPE, Basic auth, timeout,
+  jitter, interval ikut SPV, Connection Request (opsional auth), state persisten, seed
+  deterministik, Download → TransferComplete, ScheduleInform. TR-181 optik dalam 0,001 dBm.
+- Uji: 9 tes `node --test` (job CI baru `cpe-simulator`). E2E dengan binary ACS rilis:
+  200 CPE `--once` 0 error (p95 ≈ 110 ms, ±430 sesi/dtk di sandbox, SQLite); kredensial salah →
+  semua ditolak; SPV ke parameter read-only → tugas `failed` 9003 dengan rincian 9008 per
+  parameter; SPV SSID → `completed` dan terbukti lewat GPV baca-ulang; RX/TX TR-181 ternormalisasi
+  tanpa peringatan; PSK tidak ada di DB/log.
+- Catatan: ZTE di simulator memakai 0,1 µW untuk RX (tiruan). Dengan profil `zte-tr098`
+  (`auto_dbm`) nilai seperti 70 (0,1 µW ≈ −21,5 dBm) akan dibaca sebagai 0,7 dBm dan ditandai
+  peringatan satuan — contoh nyata mengapa satuan ZTE wajib diverifikasi di modem fisik.
