@@ -323,6 +323,83 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
         scalar_i64(&pool, "SELECT COUNT(*) FROM acs_device_events").await,
         before - 1
     );
+
+    // Phase 4: normalisasi lewat profil zte-tr098 (RX auto_dbm, SSID dari generic-tr098).
+    const RX: &str = "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.RXPower";
+    const SSID: &str = "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.SSID";
+    db.record_inform(
+        &inform(
+            "ZTEG00000001",
+            &["2 PERIODIC"],
+            &[(RX, "-215"), (SSID, "Rumah"), (PSK, wifi_value.as_str())],
+        ),
+        peer,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        scalar_str(
+            &pool,
+            "SELECT value FROM acs_device_state WHERE domain = 'optical.rx_power'"
+        )
+        .await
+        .as_deref(),
+        Some("-21.5")
+    );
+    assert!(
+        scalar_str(
+            &pool,
+            "SELECT note FROM acs_device_state WHERE domain = 'optical.rx_power'"
+        )
+        .await
+        .unwrap()
+        .contains("ditebak")
+    );
+    assert_eq!(
+        scalar_str(
+            &pool,
+            "SELECT value FROM acs_device_state WHERE domain = 'wifi.ssid_24'"
+        )
+        .await
+        .as_deref(),
+        Some("Rumah")
+    );
+    // Rahasia tidak pernah sampai ke tabel normalisasi.
+    assert_eq!(
+        scalar_i64(
+            &pool,
+            &format!(
+                "SELECT COUNT(*) FROM acs_device_state WHERE raw_value = '{wifi_value}' OR value = '{wifi_value}'"
+            )
+        )
+        .await,
+        0
+    );
+    // Inform berikutnya tanpa RX: nilai RX lama dibiarkan, SSID diperbarui.
+    db.record_inform(
+        &inform("ZTEG00000001", &["2 PERIODIC"], &[(SSID, "Rumah-2")]),
+        peer,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        scalar_str(
+            &pool,
+            "SELECT value FROM acs_device_state WHERE domain = 'optical.rx_power'"
+        )
+        .await
+        .as_deref(),
+        Some("-21.5")
+    );
+    assert_eq!(
+        scalar_str(
+            &pool,
+            "SELECT value FROM acs_device_state WHERE domain = 'wifi.ssid_24'"
+        )
+        .await
+        .as_deref(),
+        Some("Rumah-2")
+    );
 }
 
 #[tokio::test]
@@ -347,6 +424,7 @@ async fn persists_informs_postgres_when_configured() {
     for t in [
         "acs_task_attempts",
         "acs_tasks",
+        "acs_device_state",
         "acs_parameters",
         "acs_device_events",
         "acs_devices",

@@ -559,6 +559,7 @@ impl TaskQueue {
         let device_id = row_id(&row)?;
         let mut tx = self.pool.begin().await?;
         upsert_params(&mut tx, self.d, device_id, params).await?;
+        crate::persist::store_state(&mut tx, self.d, device_id, params).await?;
         tx.commit().await?;
         Ok(params.len())
     }

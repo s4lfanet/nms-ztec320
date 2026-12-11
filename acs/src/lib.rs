@@ -7,6 +7,7 @@ pub mod crypto;
 pub mod cwmp;
 pub mod db;
 pub mod metrics;
+pub mod normalize;
 pub mod persist;
 pub mod profiles;
 pub mod tasks;

@@ -11,6 +11,7 @@ import json
 import time
 
 import acs_client
+import acs_state
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
 from models import AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsMapHistory, AcsParameter, AcsTask, ONU, db
@@ -164,6 +165,10 @@ def onu_acs(onu_id):
     out['events'] = [{'code': e.code, 'command_key': e.command_key, 'detail': e.detail, 'at': utc_iso(e.at)} for e in ev]
     tasks = AcsTask.query.filter_by(device_key=d.device_key).order_by(AcsTask.id.desc()).limit(TASK_LIMIT).all()
     out['tasks'] = [_task_dict(t) for t in tasks]
+    out['state'] = acs_state.device_state(d.id)
+    # Pembanding dari OLT — sumber berbeda, ditampilkan terpisah (tidak menimpa nilai ACS).
+    out['olt'] = {'onu_rx_power': onu.onu_rx_power if onu.status == 'online' else None,
+                  'status': onu.status, 'last_seen': utc_iso(onu.last_seen)}
     return jsonify(out)
 
 

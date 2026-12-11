@@ -496,3 +496,56 @@ def test_acs_client_profile_rejects_unsafe_key(monkeypatch):
     monkeypatch.setattr(acs_client, '_call', lambda *a, **k: pytest.fail('tidak boleh memanggil layanan'))
     for key in ('', '../status', 'A-B', 'x' * 65, 'a/b'):
         assert acs_client.profile(key) is None
+
+
+# ---- Phase 4: nilai ternormalisasi ----
+
+def test_onu_acs_detail_includes_normalized_state_and_olt_separately(client):
+    from datetime import timedelta
+    from models import AcsDeviceState
+    with app.app_context():
+        oid, did, _ = _setup_mapped()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.add_all([
+            AcsDeviceState(device_id=did, domain='optical.rx_power', raw_path='X.RXPower', raw_value='-215',
+                           value='-21.5', unit='dBm', encoding='auto_dbm', valid=True,
+                           note='satuan ditebak (profil belum terverifikasi)', profile_key='huawei-tr098',
+                           profile_version=1, updated_at=now),
+            AcsDeviceState(device_id=did, domain='wifi.ssid_24', raw_path='X.SSID', raw_value='Lama', value='Lama',
+                           unit='', encoding='string', valid=True, updated_at=now - timedelta(days=1)),
+            AcsDeviceState(device_id=did, domain='optical.tx_power', raw_path='X.TXPower', raw_value='N/A',
+                           value=None, unit='', encoding='auto_dbm', valid=False, note='bukan angka', updated_at=now),
+        ])
+        o = db.session.get(ONU, oid)
+        o.status, o.onu_rx_power = 'online', -22.1
+        db.session.commit()
+    login(client)
+    r = client.get(f'/api/onu/{oid}/acs').get_json()
+    items = {i['domain']: i for i in r['state']['items']}
+    assert [i['domain'] for i in r['state']['items']][:2] == ['optical.rx_power', 'optical.tx_power']
+    assert items['optical.rx_power']['value'] == '-21.5' and not items['optical.rx_power']['stale']
+    assert 'ditebak' in items['optical.rx_power']['note']
+    assert items['wifi.ssid_24']['stale'] is True  # 1 hari > 2× interval bawaan
+    assert items['optical.tx_power']['valid'] is False and items['optical.tx_power']['raw_value'] == 'N/A'
+    # RX dari OLT dikirim terpisah, tidak menimpa nilai ACS.
+    assert r['olt']['onu_rx_power'] == -22.1
+    with app.app_context():
+        import acs_state
+        assert acs_state.values(did) == {'optical.rx_power': '-21.5'}
+
+
+def test_state_stale_uses_reported_inform_interval(client):
+    from datetime import timedelta
+    from models import AcsDeviceState
+    import acs_state
+    with app.app_context():
+        _, did, _ = _setup_mapped()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.add(AcsParameter(device_id=did, path='InternetGatewayDevice.ManagementServer.PeriodicInformInterval',
+                                    value='86400', xsd_type='unsignedInt', secret=False, updated_at=now))
+        db.session.add(AcsDeviceState(device_id=did, domain='wan.ip', raw_path='X', raw_value='10.0.0.1',
+                                      value='10.0.0.1', unit='', encoding='string', valid=True,
+                                      updated_at=now - timedelta(hours=30)))
+        db.session.commit()
+        st = acs_state.device_state(did, now=now)
+        assert st['inform_interval'] == 86400 and st['items'][0]['stale'] is False

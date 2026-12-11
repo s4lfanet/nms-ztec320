@@ -58,6 +58,25 @@ CREATE TABLE acs_parameters (
 	FOREIGN KEY(device_id) REFERENCES acs_devices (id) ON DELETE CASCADE
 );
 
+CREATE TABLE acs_device_state (
+	id INTEGER NOT NULL, 
+	device_id INTEGER NOT NULL, 
+	domain VARCHAR(48) NOT NULL, 
+	raw_path VARCHAR(256) NOT NULL, 
+	raw_value TEXT NOT NULL, 
+	value TEXT, 
+	unit VARCHAR(16) NOT NULL, 
+	encoding VARCHAR(24) NOT NULL, 
+	valid BOOLEAN NOT NULL, 
+	note VARCHAR(128), 
+	profile_key VARCHAR(64), 
+	profile_version INTEGER, 
+	updated_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_acs_device_state_domain UNIQUE (device_id, domain), 
+	FOREIGN KEY(device_id) REFERENCES acs_devices (id) ON DELETE CASCADE
+);
+
 CREATE TABLE acs_tasks (
 	id INTEGER NOT NULL, 
 	device_key VARCHAR(200) NOT NULL, 

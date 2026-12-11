@@ -1506,6 +1506,30 @@ class AcsParameter(db.Model):
     )
 
 
+class AcsDeviceState(db.Model):
+    """Nilai ternormalisasi per domain (Phase 4), ditulis layanan ACS dari parameter yang
+    masuk lewat profil vendor. `value` NULL bila nilai mentah tidak bisa dipakai (`valid`=False,
+    alasan di `note`). Nilai OLT (SNMP/telnet) TIDAK pernah ditulis ke sini."""
+    __tablename__ = 'acs_device_state'
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, db.ForeignKey('acs_devices.id', ondelete='CASCADE'), nullable=False)
+    domain = db.Column(db.String(48), nullable=False)          # mis. optical.rx_power
+    raw_path = db.Column(db.String(256), nullable=False)
+    raw_value = db.Column(db.Text, nullable=False, default='')
+    value = db.Column(db.Text, nullable=True)
+    unit = db.Column(db.String(16), nullable=False, default='')
+    encoding = db.Column(db.String(24), nullable=False, default='')
+    valid = db.Column(db.Boolean, nullable=False, default=True)
+    note = db.Column(db.String(128), nullable=True)
+    profile_key = db.Column(db.String(64), nullable=True)
+    profile_version = db.Column(db.Integer, nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint('device_id', 'domain', name='uq_acs_device_state_domain'),
+    )
+
+
 class AcsTask(db.Model):
     """Antrean perintah ke perangkat lewat Native ACS (ditulis layanan `acs/`).
     Status: queued → running → completed | failed | unknown | expired | cancelled.
@@ -1598,7 +1622,8 @@ class AcsMapHistory(db.Model):
 
 
 # Tabel yang ditulis layanan Rust (`acs/`); DDL ujinya dihasilkan acs_schema.py.
-ACS_SERVICE_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters', 'acs_tasks', 'acs_task_attempts')
+ACS_SERVICE_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters', 'acs_device_state', 'acs_tasks',
+                      'acs_task_attempts')
 # Semua tabel ACS. Pemetaan ONU dimiliki NMS (bergantung pada tabel `onus`).
 ACS_TABLES = ACS_SERVICE_TABLES + ('acs_device_map', 'acs_map_history')
 

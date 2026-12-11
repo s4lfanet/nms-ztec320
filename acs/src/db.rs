@@ -48,7 +48,12 @@ pub async fn ping(pool: &AnyPool) -> Result<(), String> {
 }
 
 /// Tabel ACS yang harus sudah dibuat NMS (`db.create_all()` / Alembic).
-pub const REQUIRED_TABLES: [&str; 3] = ["acs_devices", "acs_device_events", "acs_parameters"];
+pub const REQUIRED_TABLES: [&str; 4] = [
+    "acs_devices",
+    "acs_device_events",
+    "acs_parameters",
+    "acs_device_state",
+];
 
 /// Memastikan tabel ACS ada. Mengembalikan nama tabel pertama yang hilang/tidak terbaca.
 pub async fn check_schema(pool: &AnyPool) -> Result<(), String> {
