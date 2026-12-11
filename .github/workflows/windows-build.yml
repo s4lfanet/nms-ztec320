@@ -47,7 +47,14 @@ jobs:
         run: |
           $acs = Get-ChildItem -Recurse dist\SalfanetNMS -Filter salfanet-acs.exe | Select-Object -First 1
           if (-not $acs) { throw "salfanet-acs.exe tidak ada di paket" }
-          $out = & $acs.FullName 2>&1; if ($LASTEXITCODE -ne 2) { throw "salfanet-acs.exe tidak berjalan (exit $LASTEXITCODE): $out" }
+          Write-Host "ditemukan: $($acs.FullName)"
+          # Tanpa konfigurasi biner harus keluar dengan kode 2 + pesan jelas (Start-Process: kode
+          # keluar non-nol bukan dianggap galat skrip).
+          $p = Start-Process -FilePath $acs.FullName -Wait -PassThru -NoNewWindow `
+               -RedirectStandardError "$env:RUNNER_TEMP\acs-err.txt" -RedirectStandardOutput "$env:RUNNER_TEMP\acs-out.txt"
+          $msg = (Get-Content "$env:RUNNER_TEMP\acs-err.txt" -Raw) + (Get-Content "$env:RUNNER_TEMP\acs-out.txt" -Raw)
+          Write-Host "exit $($p.ExitCode): $msg"
+          if ($p.ExitCode -ne 2 -or $msg -notmatch 'ACS_INTERNAL_TOKEN') { throw "salfanet-acs.exe tidak berjalan semestinya" }
       - name: Smoke test (server naik + API + halaman depan)
         shell: pwsh
         run: |
