@@ -1,7 +1,8 @@
 # Salfanet NMS app image — Flask (WSGI :5000) + FastAPI (ASGI :8765)
 # in one process via backend/run_server.py. Native ACS (Rust) dibangun di tahap terpisah dan
 # dijalankan oleh NMS sebagai proses anak bila diaktifkan (Native ACS → Pengaturan → Layanan).
-FROM rust:1.88-slim-bookworm AS acs
+# sqlx 0.9 butuh rustc ≥ 1.94 → pakai stable terbaru (sama dengan CI).
+FROM rust:1-slim-bookworm AS acs
 WORKDIR /src
 COPY acs/ acs/
 RUN cd acs && cargo build --release --locked
