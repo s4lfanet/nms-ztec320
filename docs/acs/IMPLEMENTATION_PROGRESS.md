@@ -25,7 +25,7 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 
 ## Phase 1 — rincian
 
-Dikerjakan: crate `acs/` (`salfanet-acs` 0.1.0, Rust 2024, MSRV 1.88): konfigurasi
+Dikerjakan: crate `acs/` (`salfanet-acs` 0.1.0, Rust 2024, MSRV 1.94 — sqlx 0.9 membutuhkannya; dikoreksi di Phase 16): konfigurasi
 dari env dengan validasi (token wajib ≥24, API internal hanya loopback, rentang
 angka), normalisasi `DATABASE_URL` gaya SQLAlchemy → sqlx (SQLite `mode=rw`,
 `postgresql+driver` → `postgres`), pool SQLx Any (SQLite & PostgreSQL) dengan
