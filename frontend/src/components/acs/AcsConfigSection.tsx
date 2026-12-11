@@ -42,7 +42,7 @@ export function AcsConfigSection({ onuId, config, canEdit }: { onuId: number; co
     },
     onSuccess: (r) => {
       if (!r) return;
-      toast.info(t('acsn.cfgQueued'));
+      if (r.delivery === 'connection_request') toast.success(t('acsn.cfgSentNow')); else toast.info(t('acsn.cfgQueued'));
       setEdit(null);
       qc.invalidateQueries({ queryKey: ['onu-acs', onuId] });
     },

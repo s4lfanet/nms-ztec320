@@ -102,6 +102,7 @@ async fn main() -> ExitCode {
         }
     };
 
+    let connreq = Arc::new(salfanet_acs::connreq::ConnReq::new(cfg.connreq.clone()));
     let state = Arc::new(AppState {
         cfg,
         pool: pool.clone(),
@@ -109,6 +110,7 @@ async fn main() -> ExitCode {
         cwmp: cwmp_state,
         sink: sink_ref,
         tasks: Some(queue),
+        connreq,
     });
     let server =
         axum::serve(listener, app::router(state)).with_graceful_shutdown(shutdown_signal());

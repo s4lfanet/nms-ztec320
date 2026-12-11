@@ -17,8 +17,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 4 — Normalisasi | ✅ | #234 | `acs_device_state` per domain, satuan dari profil, nilai tak wajar ditandai |
 | 9 — Hibrida OMCI/ACS | ✅ | #236 | Kunci per ONU, pemilik domain, ubah WiFi/PPPoE via ACS + verifikasi baca-ulang |
 | 11 — Menu Native ACS | ✅ | #237 | Ringkasan, perangkat, tugas, profil, pengaturan, firmware |
-| 12 — Diagnosis OLT × ACS | ✅ | (PR ini) | Temuan korelasi di diagnosis ONU, alert layanan ACS, tool AI `acs_native` |
-| 13–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 12 — Diagnosis OLT × ACS | ✅ | #238 | Temuan korelasi di diagnosis ONU, alert layanan ACS, tool AI `acs_native` |
+| 13 — Keamanan | ✅ | (PR ini) | `known_only`, batas Inform per IP, blokir brute force, Connection Request anti-SSRF, `SECURITY_AUDIT.md` |
+| 14–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -291,4 +292,20 @@ dua sumber terpisah; korelasi hanya menghasilkan temuan, tidak menimpa nilai man
 - Tool AI `acs_native` (per ONU: profil, inform, nilai ternormalisasi, temuan; tanpa ONU: ringkasan armada).
 - Uji: `tests/test_acs_correlate.py` (7). Seluruh backend: 1111 lolos.
 - Belum: verifikasi selisih RX OLT vs modem pada modem fisik (bergantung profil vendor terverifikasi).
+
+## Phase 13 — rincian
+
+- Rust: `cwmp/limit.rs` (Inform/menit per IP, blokir IP setelah kredensial salah berulang), `cwmp/enrolment.rs`
+  (`ACS_ENROLMENT=open|known_only`, daftar tunggu di memori), `persist::approve_device`, `connreq.rs`
+  (Connection Request Digest/Basic + kebijakan alamat), API `/api/v1/enrolment*`,
+  `/api/v1/devices/{id}/connection-request`, status & metrik baru. Konfigurasi di `acs/README.md`.
+- NMS: setiap tugas dari panel (refresh/reboot/factory reset), ubah konfigurasi, dan firmware langsung
+  mencoba Connection Request (`delivery=connection_request` bila diterima; selain itu tetap antre sampai
+  Inform berikutnya). Menu Native ACS → Pengaturan: ringkasan keamanan + kartu Persetujuan perangkat.
+- Simulator: `--cr-digest` (CR Digest seperti modem nyata).
+- Uji: Rust (unit + integrasi SQLite & PostgreSQL), backend `tests/test_acs_security.py` (5), vitest.
+  E2E dengan simulator di network namespace terpisah (IP 10.77.0.2, ACS 10.77.0.1): known_only (3 ditolak,
+  2 disetujui), CR Digest → tugas selesai 0,26 dtk setelah CR, 6 URL berbahaya semua `blocked`,
+  40 Inform dari 1 IP → 17 ditolak 429, brute force → IP diblokir, 0 rahasia di log.
+- Belum: uji di modem fisik; TLS di depan CWMP; CR lewat STUN (TR-111).
 

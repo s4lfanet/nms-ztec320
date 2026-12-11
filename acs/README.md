@@ -46,6 +46,16 @@ migrasi. Tabel `acs_*` dibuat NMS (`db.create_all()` saat start, atau Alembic);
 | `ACS_CWMP_SESSION_TIMEOUT_SECS` | 30 | Sesi idle ditutup (5–600) |
 | `ACS_CWMP_MAX_SESSIONS` | 10000 | Inform baru ditolak 503 bila penuh |
 | `ACS_CWMP_MAX_RPCS_PER_SESSION` | 256 | Batas permintaan ACS per sesi |
+| `ACS_ENROLMENT` | `open` | `known_only` = hanya perangkat yang sudah ada/disetujui; yang baru ditolak 403 dan masuk daftar tunggu |
+| `ACS_CWMP_INFORMS_PER_MIN` | 20 | Inform (awal sesi) per menit per IP; lebih → 429. `0` = mati (perhatikan CPE di balik NAT bersama) |
+| `ACS_CWMP_AUTH_FAIL_MAX` | 10 | Kredensial salah sebanyak ini dalam 10 menit → IP diblokir. `0` = mati |
+| `ACS_CWMP_AUTH_BLOCK_SECS` | 600 | Lama blokir (10–86400) |
+| `ACS_CR_USERNAME` / `ACS_CR_PASSWORD` | — (CR mati) | Kredensial Connection Request (sama di semua modem; isi keduanya) |
+| `ACS_CR_ALLOW_CIDRS` | — | Bila diisi, tujuan CR WAJIB di salah satu CIDR (mis. jaringan manajemen) |
+| `ACS_CR_DENY_CIDRS` | — | CIDR yang selalu ditolak |
+| `ACS_CR_REQUIRE_PEER_MATCH` | `1` | IP di URL CR harus sama dengan IP asal Inform terakhir; `0` untuk mematikan |
+| `ACS_CR_TIMEOUT_SECS` | 5 | 1–30 |
+| `ACS_CR_MIN_INTERVAL_SECS` | 10 | Jeda minimum CR ke perangkat yang sama |
 
 Konfigurasi tidak valid → keluar kode 2 dengan pesan yang jelas.
 
@@ -61,7 +71,13 @@ Konfigurasi tidak valid → keluar kode 2 dengan pesan yang jelas.
 | `GET /api/v1/tasks?device_key=&status=&limit=` | Bearer | Daftar tugas (rahasia disamarkan) |
 | `GET /api/v1/tasks/{id}` | Bearer | Detail + hasil RPC |
 | `POST /api/v1/tasks/{id}/cancel` | Bearer | Hanya untuk status `queued` (409 bila tidak) |
+| `POST /api/v1/devices/{id}/connection-request` | Bearer | Minta modem segera membuka sesi; hasil `sent/auth_failed/unreachable/http_error/blocked/throttled/no_url/not_configured` |
+| `GET /api/v1/enrolment` | Bearer | Kebijakan + daftar tunggu `known_only` |
+| `POST /api/v1/enrolment/approve` | Bearer | `{"device_key"}` dari daftar tunggu, atau `{"oui","product_class","serial_number"}` untuk mendaftarkan lebih dulu |
+| `POST /api/v1/enrolment/dismiss` | Bearer | Hapus entri daftar tunggu |
 | `POST /` (port CWMP) | Basic opsional | Endpoint TR-069 untuk modem |
+
+Keamanan: lihat `docs/acs/SECURITY_AUDIT.md`.
 
 ## Pemeriksaan (sama dengan CI)
 

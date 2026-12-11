@@ -207,4 +207,65 @@ def firmware(device_id):
     except acs_client.AcsRejected as e:
         return jsonify({'success': False, 'message': str(e)}), 400
     log_action('acs_firmware', 'acs', target=d.device_key, detail=f'tugas #{task.get("id")} {urlparse(data["url"]).hostname}')
-    return jsonify({'success': True, 'task': task, 'delivery': 'next_inform'})
+    from routes_acs import _kick
+    delivery, cr = _kick(d, current_user.username)
+    return jsonify({'success': True, 'task': task, 'delivery': delivery, 'connection_request': cr})
+
+
+# ------------------------------------------------------------------ pendaftaran (Phase 13)
+
+_IDENT = re.compile(r'^[A-Za-z0-9._:/ -]{1,64}$')
+
+
+@bp.route('/api/acs/enrolment', methods=['GET'])
+@login_required
+@permission_required(_MANAGE)
+def enrolment():
+    """Kebijakan pendaftaran + perangkat yang ditolak `known_only` dan menunggu persetujuan."""
+    try:
+        r = acs_client.enrolment()
+    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
+        return jsonify({'success': False, 'message': str(e), 'policy': None, 'pending': []}), 503
+    return jsonify({'success': True, 'policy': r.get('policy'), 'pending': r.get('pending') or []})
+
+
+@bp.route('/api/acs/enrolment/approve', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def enrolment_approve():
+    """Setujui entri daftar tunggu (`device_key`) atau daftarkan lebih dulu (`oui`+`serial_number`)."""
+    data = request.get_json(silent=True) or {}
+    key = (data.get('device_key') or '').strip()
+    ident = {k: (data.get(k) or '').strip() for k in ('oui', 'product_class', 'serial_number', 'manufacturer')}
+    if not key:
+        if not ident['oui'] or not ident['serial_number']:
+            return jsonify({'success': False, 'message': 'isi OUI dan serial number'}), 400
+        bad = [k for k in ('oui', 'product_class', 'serial_number') if ident[k] and not _IDENT.match(ident[k])]
+        if bad:
+            return jsonify({'success': False, 'message': f'format tidak valid: {", ".join(bad)}'}), 400
+    try:
+        r = acs_client.enrolment_approve(device_key=key or None, by=current_user.username,
+                                         **({} if key else ident))
+    except acs_client.AcsUnavailable as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    except acs_client.AcsRejected as e:
+        return jsonify({'success': False, 'message': str(e)}), 400
+    log_action('acs_enrolment_approve', 'acs', target=r.get('device_key'),
+               detail='baru' if r.get('created') else 'sudah terdaftar')
+    return jsonify({'success': True, **r})
+
+
+@bp.route('/api/acs/enrolment/dismiss', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def enrolment_dismiss():
+    key = ((request.get_json(silent=True) or {}).get('device_key') or '').strip()
+    if not key:
+        return jsonify({'success': False, 'message': 'device_key wajib'}), 400
+    try:
+        r = acs_client.enrolment_dismiss(key)
+    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    log_action('acs_enrolment_dismiss', 'acs', target=key)
+    return jsonify({'success': True, 'removed': bool(r.get('removed'))})
+

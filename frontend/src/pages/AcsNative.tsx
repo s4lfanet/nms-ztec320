@@ -8,6 +8,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Badge, Button, Card, EmptyState, LoadingOverlay, Modal, Notice, Tabs } from '../components/ui';
 import { toast } from '../components/Toast';
 import { api, type AcsListDevice, type AcsOverview, type AcsServiceInfo, type AcsTaskRow } from '../lib/api';
+import { confirm } from '../components/ConfirmDialog';
 import { timeAgo } from '../lib/utils';
 import { useHasPerm } from '../hooks/useHasPerm';
 
@@ -297,12 +298,17 @@ function Settings() {
             [t('acsm.cwmpBind'), st?.cwmp.enabled ? st.cwmp.bind : t('acsm.cwmpOff')],
             [t('acsm.cwmpAuth'), st ? (st.cwmp.auth ? t('acsn.on') : t('acsn.off')) : '-'],
             [t('acsm.secretEnc'), st ? (st.task_queue.secret_encryption ? t('acsn.on') : t('acsn.off')) : '-'],
+            [t('acsm.enrolPolicy'), st?.cwmp.enrolment ? t(`acsm.enrol.${st.cwmp.enrolment}`) : '-'],
+            [t('acsm.rateLimit'), st?.cwmp.enabled ? (st.cwmp.informs_per_min ? t('acsm.perMin', { n: st.cwmp.informs_per_min }) : t('acsn.off')) : '-'],
+            [t('acsm.authBlock'), st?.cwmp.enabled ? (st.cwmp.auth_fail_max ? t('acsm.authBlockVal', { n: st.cwmp.auth_fail_max, b: st.cwmp.blocked_ips ?? 0 }) : t('acsn.off')) : '-'],
+            [t('acsm.connReq'), st ? (st.connection_request?.enabled ? (st.connection_request.require_peer_match ? t('acsm.crPeer') : t('acsn.on')) : t('acsn.off')) : '-'],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{k}</span><span className="font-mono truncate">{v}</span></div>
           ))}
           <p className="text-tx3 pt-1">{t('acsm.envHint')}</p>
         </div>
       </Card>
+      {hasPerm('genieacs_manage') && <Enrolment />}
       <Card title={t('acsm.mapping')}>
         <div className="flex flex-wrap items-end gap-2 text-sm">
           <label className="block"><span className="label-sm">{t('acsm.mapMinutes')}</span>
@@ -315,3 +321,54 @@ function Settings() {
     </div>
   );
 }
+
+/** Persetujuan perangkat untuk kebijakan `known_only` (Phase 13). */
+function Enrolment() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { data, isLoading, error } = useQuery({ queryKey: ['acs-enrolment'], queryFn: api.acsEnrolment, refetchInterval: 30_000, retry: false });
+  const [form, setForm] = useState({ oui: '', product_class: '', serial_number: '' });
+  const done = (msg: string) => { toast.success(msg); qc.invalidateQueries({ queryKey: ['acs-enrolment'] }); qc.invalidateQueries({ queryKey: ['acs-settings'] }); };
+  const approve = useMutation({
+    mutationFn: (b: Parameters<typeof api.acsEnrolApprove>[0]) => api.acsEnrolApprove(b),
+    onSuccess: r => { done(r.created ? t('acsm.approved', { key: r.device_key }) : t('acsm.alreadyKnown')); setForm({ oui: '', product_class: '', serial_number: '' }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const dismiss = useMutation({
+    mutationFn: (k: string) => api.acsEnrolDismiss(k),
+    onSuccess: () => done(t('acsm.dismissed')),
+    onError: e => toast.error((e as Error).message),
+  });
+  if (isLoading) return <LoadingOverlay />;
+  if (error || !data) return <Card title={t('acsm.enrolTitle')}><Notice tone="warn">{(error as Error)?.message || t('acsm.svcDown')}</Notice></Card>;
+  const knownOnly = data.policy === 'known_only';
+  return (
+    <Card title={t('acsm.enrolTitle')}>
+      <p className="text-xs text-tx3 mb-3">{knownOnly ? t('acsm.enrolKnownHint') : t('acsm.enrolOpenHint')}</p>
+      {knownOnly && (data.pending.length === 0
+        ? <EmptyState title={t('acsm.noPending')} />
+        : <ul className="divide-y divide-line mb-3">
+            {data.pending.map(p => (
+              <li key={p.device_key} className="py-2 flex flex-wrap items-center gap-2 text-sm">
+                <div className="min-w-0 flex-1">
+                  <div className="font-mono truncate">{p.serial_number}</div>
+                  <div className="text-xs text-tx3 truncate">{[p.manufacturer, p.product_class, p.oui].filter(Boolean).join(' / ')} — {p.last_ip} — {t('acsm.attempts', { n: p.attempts })}, {timeAgo(new Date(p.last_seen * 1000).toISOString())}</div>
+                </div>
+                <Button loading={approve.isPending && approve.variables?.device_key === p.device_key}
+                  onClick={() => confirm({ title: t('acsm.approveTitle'), message: t('acsm.approveMsg', { key: p.device_key }), confirmLabel: t('acsm.approve') }).then(ok => ok && approve.mutate({ device_key: p.device_key }))}>{t('acsm.approve')}</Button>
+                <Button variant="ghost" onClick={() => dismiss.mutate(p.device_key)}>{t('acsm.dismiss')}</Button>
+              </li>
+            ))}
+          </ul>)}
+      {knownOnly && (
+        <form className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end" onSubmit={e => { e.preventDefault(); approve.mutate(form); }}>
+          <label className="block"><span className="label-sm">OUI</span><input className="input-field" value={form.oui} onChange={e => setForm({ ...form, oui: e.target.value.trim() })} required maxLength={16} /></label>
+          <label className="block"><span className="label-sm">{t('acsm.productClass')}</span><input className="input-field" value={form.product_class} onChange={e => setForm({ ...form, product_class: e.target.value.trim() })} maxLength={64} /></label>
+          <label className="block"><span className="label-sm">{t('acsm.serial')}</span><input className="input-field" value={form.serial_number} onChange={e => setForm({ ...form, serial_number: e.target.value.trim() })} required maxLength={64} /></label>
+          <Button type="submit" variant="secondary" loading={approve.isPending && !approve.variables?.device_key}>{t('acsm.preRegister')}</Button>
+        </form>
+      )}
+    </Card>
+  );
+}
+

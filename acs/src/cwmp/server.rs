@@ -17,6 +17,8 @@ use tower::limit::ConcurrencyLimitLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
 
+use super::enrolment::{Enrolment, PendingList};
+use super::limit::{LimitConfig, PeerLimiter, Verdict};
 use super::model::{CpeEnvelope, CpeMessage};
 use super::parse::parse_envelope;
 use super::session::{EventSink, Reply, Session, WorkSource};
@@ -35,6 +37,9 @@ pub struct CwmpConfig {
     pub max_body_bytes: usize,
     pub max_concurrent: usize,
     pub request_timeout: Duration,
+    /// Batas per IP (Inform/menit, blokir brute force). `LimitConfig::off()` = mati.
+    pub limits: LimitConfig,
+    pub enrolment: Enrolment,
 }
 
 impl std::fmt::Debug for CwmpConfig {
@@ -48,6 +53,8 @@ impl std::fmt::Debug for CwmpConfig {
             .field("session_timeout", &self.session_timeout)
             .field("max_sessions", &self.max_sessions)
             .field("max_rpcs_per_session", &self.max_rpcs_per_session)
+            .field("limits", &self.limits)
+            .field("enrolment", &self.enrolment)
             .finish()
     }
 }
@@ -62,6 +69,10 @@ pub struct CwmpMetrics {
     pub auth_failures: AtomicU64,
     pub rejected_full: AtomicU64,
     pub orphan_requests: AtomicU64,
+    pub rate_limited: AtomicU64,
+    pub auth_blocked: AtomicU64,
+    pub limiter_full: AtomicU64,
+    pub enrolment_rejected: AtomicU64,
 }
 
 impl CwmpMetrics {
@@ -116,6 +127,30 @@ impl CwmpMetrics {
                 self.orphan_requests.load(Ordering::Relaxed),
             ),
             (
+                "acs_cwmp_rate_limited_total",
+                "counter",
+                "Inform ditolak karena batas per IP.",
+                self.rate_limited.load(Ordering::Relaxed),
+            ),
+            (
+                "acs_cwmp_auth_blocked_total",
+                "counter",
+                "Permintaan ditolak karena IP diblokir (gagal autentikasi berulang).",
+                self.auth_blocked.load(Ordering::Relaxed),
+            ),
+            (
+                "acs_cwmp_limiter_full_total",
+                "counter",
+                "Inform tidak dibatasi karena tabel pembatas penuh.",
+                self.limiter_full.load(Ordering::Relaxed),
+            ),
+            (
+                "acs_cwmp_enrolment_rejected_total",
+                "counter",
+                "Inform perangkat belum terdaftar ditolak (known_only).",
+                self.enrolment_rejected.load(Ordering::Relaxed),
+            ),
+            (
                 "acs_cwmp_sessions_active",
                 "gauge",
                 "Sesi CWMP aktif.",
@@ -138,22 +173,28 @@ pub struct CwmpState {
     pub work: Arc<dyn WorkSource>,
     pub sink: Arc<dyn EventSink>,
     pub metrics: CwmpMetrics,
+    pub limiter: PeerLimiter,
+    pub pending: PendingList,
 }
 
 impl CwmpState {
     pub fn new(cfg: CwmpConfig, work: Arc<dyn WorkSource>, sink: Arc<dyn EventSink>) -> Arc<Self> {
         let store = SessionStore::new(cfg.max_sessions, cfg.session_timeout);
+        let limiter = PeerLimiter::new(cfg.limits.clone());
         Arc::new(Self {
             cfg,
             store,
             work,
             sink,
             metrics: CwmpMetrics::default(),
+            limiter,
+            pending: PendingList::new(1000),
         })
     }
 
     /// Menutup sesi idle. Dipanggil berkala oleh `spawn_sweeper`.
     pub async fn sweep(&self) {
+        self.limiter.sweep(Instant::now());
         for s in self.store.take_expired(Instant::now()) {
             self.metrics
                 .sessions_expired
@@ -250,18 +291,48 @@ async fn handle(
     body: Bytes,
 ) -> Response {
     let peer = addr.ip();
-    if let Some(creds) = &st.cfg.credentials
-        && !auth_ok(&headers, creds)
-    {
-        st.metrics.auth_failures.fetch_add(1, Ordering::Relaxed);
-        let mut r = StatusCode::UNAUTHORIZED.into_response();
-        r.headers_mut().insert(
-            header::WWW_AUTHENTICATE,
-            HeaderValue::from_static("Basic realm=\"salfanet-acs\""),
-        );
-        return r;
+    if let Verdict::Limited(secs) = st.limiter.blocked(peer, Instant::now()) {
+        st.metrics.auth_blocked.fetch_add(1, Ordering::Relaxed);
+        return too_many(secs);
     }
+    if let Some(creds) = &st.cfg.credentials {
+        if !auth_ok(&headers, creds) {
+            return auth_failed(&st, &headers, peer);
+        }
+        st.limiter.auth_succeeded(peer);
+    }
+    handle_authed(st, peer, headers, body).await
+}
 
+fn too_many(secs: u64) -> Response {
+    let mut r = (StatusCode::TOO_MANY_REQUESTS, "terlalu banyak permintaan").into_response();
+    if let Ok(v) = HeaderValue::from_str(&secs.to_string()) {
+        r.headers_mut().insert(header::RETRY_AFTER, v);
+    }
+    r
+}
+
+fn auth_failed(st: &Arc<CwmpState>, headers: &HeaderMap, peer: IpAddr) -> Response {
+    st.metrics.auth_failures.fetch_add(1, Ordering::Relaxed);
+    // CPE pertama kali biasanya mengirim tanpa header Authorization lalu mengulang setelah 401;
+    // itu bukan percobaan menebak, jadi hanya kredensial SALAH yang dihitung.
+    if headers.contains_key(header::AUTHORIZATION) && st.limiter.auth_failed(peer, Instant::now()) {
+        tracing::warn!(%peer, block_secs = st.cfg.limits.auth_block.as_secs(), "IP diblokir sementara: autentikasi CWMP gagal berulang");
+    }
+    let mut r = StatusCode::UNAUTHORIZED.into_response();
+    r.headers_mut().insert(
+        header::WWW_AUTHENTICATE,
+        HeaderValue::from_static("Basic realm=\"salfanet-acs\""),
+    );
+    r
+}
+
+async fn handle_authed(
+    st: Arc<CwmpState>,
+    peer: IpAddr,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
     let Ok(text) = std::str::from_utf8(&body) else {
         st.metrics.parse_errors.fetch_add(1, Ordering::Relaxed);
         return (StatusCode::BAD_REQUEST, "body bukan UTF-8").into_response();
@@ -329,6 +400,31 @@ async fn start_session(
     inform: &super::model::Inform,
 ) -> Response {
     st.metrics.informs.fetch_add(1, Ordering::Relaxed);
+    match st.limiter.inform(peer, Instant::now()) {
+        Some(Verdict::Allow) => {}
+        Some(Verdict::Limited(secs)) => {
+            st.metrics.rate_limited.fetch_add(1, Ordering::Relaxed);
+            tracing::debug!(%peer, device = %inform.device.key(), "Inform dibatasi (per IP)");
+            return too_many(secs);
+        }
+        None => {
+            st.metrics.limiter_full.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    if st.cfg.enrolment == Enrolment::KnownOnly {
+        match st.sink.is_known(&inform.device.key()).await {
+            Ok(true) => {}
+            Ok(false) => {
+                st.metrics
+                    .enrolment_rejected
+                    .fetch_add(1, Ordering::Relaxed);
+                st.pending.record(&inform.device, peer);
+                tracing::info!(%peer, device = %inform.device.key(), "perangkat belum terdaftar ditolak (known_only); setujui dari NMS");
+                return (StatusCode::FORBIDDEN, "perangkat belum disetujui").into_response();
+            }
+            Err(()) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        }
+    }
     // Inform baru menggantikan sesi lama dengan cookie yang sama.
     if let Some(old) = cookie_value(headers).and_then(|c| st.store.remove(&c)) {
         old.lock().await.abandon("Inform baru").await;

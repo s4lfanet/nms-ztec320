@@ -6,12 +6,12 @@
 //   node simulate-cpe.js --acs ... --count 1000 --once --concurrency 100     # uji beban: 1 Inform/CPE
 //
 // Opsi: --user/--pass (Basic auth ke ACS), --cr-host/--crport/--cr-user/--cr-pass (Connection
-// Request), --state <dir> (state persisten per CPE), --timeout <ms>, --jitter <0..1>.
+// Request; --cr-digest untuk Digest seperti modem nyata), --state <dir> (state persisten per CPE), --timeout <ms>, --jitter <0..1>.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  parser, txt, makeCpe, buildInform, buildTransferComplete, handleRpc, applyAfter, snapshot, restore,
+  parser, txt, makeCpe, buildInform, buildTransferComplete, handleRpc, applyAfter, snapshot, restore, digestOk,
 } from './lib.js';
 
 function parseArgs(argv) {
@@ -38,6 +38,8 @@ const STATE_DIR = a.state || '';
 const CR_HOST = a['cr-host'] || '127.0.0.1';
 const CR_PORT = Number(a.crport || 7548);
 const AUTH = a.user ? 'Basic ' + Buffer.from(`${a.user}:${a.pass || ''}`).toString('base64') : null;
+const CR_DIGEST = a['cr-digest'] === 'true';
+const CR_NONCE = Math.random().toString(16).slice(2) + Date.now().toString(16);
 const CR_AUTH = a['cr-user'] ? 'Basic ' + Buffer.from(`${a['cr-user']}:${a['cr-pass'] || ''}`).toString('base64') : null;
 
 const stats = { informs: 0, sessions: 0, rpcs: 0, errors: 0, latencies: [] };
@@ -163,7 +165,12 @@ async function main() {
   http.createServer((req, res) => {
     const serial = decodeURIComponent((req.url || '/').slice(1).split('?')[0]);
     const c = bySerial.get(serial);
-    if (CR_AUTH && req.headers.authorization !== CR_AUTH) {
+    if (CR_DIGEST && a['cr-user']) {
+      if (!digestOk(req.headers.authorization, { user: a['cr-user'], pass: a['cr-pass'] || '', realm: 'cpe', nonce: CR_NONCE, method: req.method })) {
+        res.writeHead(401, { 'WWW-Authenticate': `Digest realm="cpe", nonce="${CR_NONCE}", qop="auth", algorithm=MD5` }).end();
+        return;
+      }
+    } else if (CR_AUTH && req.headers.authorization !== CR_AUTH) {
       res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="cpe"' }).end();
       return;
     }

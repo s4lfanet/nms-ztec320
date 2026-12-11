@@ -93,3 +93,27 @@ def profile(key):
         if e.status == 404:
             return None
         raise
+
+
+def connection_request(device_id, by=None):
+    """Minta CPE segera membuka sesi. Hasil: {status, http_status, detail}; status `sent` bila diterima."""
+    return _call('POST', f'/api/v1/devices/{int(device_id)}/connection-request',
+                 {'by': (by or '')[:100]} if by else {})
+
+
+def enrolment():
+    return _call('GET', '/api/v1/enrolment')
+
+
+def enrolment_approve(device_key=None, by=None, **ident):
+    body = {k: v for k, v in ident.items() if v}
+    if device_key:
+        body['device_key'] = device_key
+    if by:
+        body['by'] = by[:100]
+    return _call('POST', '/api/v1/enrolment/approve', body)
+
+
+def enrolment_dismiss(device_key):
+    return _call('POST', '/api/v1/enrolment/dismiss', {'device_key': device_key})
+

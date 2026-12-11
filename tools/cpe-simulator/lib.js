@@ -1,6 +1,7 @@
 // Simulator CPE TR-069 (Phase 5a) — logika murni, tanpa jaringan, supaya bisa diuji.
 // HANYA untuk pengembangan/uji. Nilai vendor (path ekstensi, satuan RX) adalah TIRUAN dan
 // tidak boleh dipakai sebagai bukti kecocokan modem fisik.
+import { createHash } from 'node:crypto';
 import { XMLParser } from 'fast-xml-parser';
 
 export const parser = new XMLParser({
@@ -412,3 +413,28 @@ export function applyAfter(cpe, after) {
 }
 
 export const secretName = (n) => SECRET.test(n);
+
+// ---------------------------------------------------------------- Connection Request (Digest)
+
+const md5 = (s) => createHash('md5').update(s).digest('hex');
+
+/** Parameter header `Authorization: Digest ...` → objek. */
+export function digestParams(header) {
+  const out = {};
+  const re = /(\w+)=(?:"([^"]*)"|([^,\s]*))/g;
+  let m;
+  while ((m = re.exec(String(header || '').replace(/^Digest\s+/i, '')))) out[m[1].toLowerCase()] = m[2] ?? m[3];
+  return out;
+}
+
+/** Periksa jawaban Digest (RFC 2617, qop=auth atau tanpa qop) seperti modem nyata. */
+export function digestOk(header, { user, pass, realm, nonce, method = 'GET' }) {
+  if (!/^Digest\s/i.test(String(header || ''))) return false;
+  const p = digestParams(header);
+  if (p.username !== user || p.realm !== realm || p.nonce !== nonce || !p.uri || !p.response) return false;
+  const ha1 = md5(`${user}:${realm}:${pass}`);
+  const ha2 = md5(`${method}:${p.uri}`);
+  const want = p.qop === 'auth' ? md5(`${ha1}:${nonce}:${p.nc}:${p.cnonce}:auth:${ha2}`) : md5(`${ha1}:${nonce}:${ha2}`);
+  return want === p.response;
+}
+

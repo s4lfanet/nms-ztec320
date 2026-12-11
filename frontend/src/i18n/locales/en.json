@@ -3497,7 +3497,7 @@
     "factoryWarn": "All ONT configuration (WiFi, WAN, PPPoE) will be erased. The subscriber may stay offline until the ONT is provisioned again.",
     "factoryType": "Type {{word}} to continue",
     "queued": "Command queued; it is sent at the next Inform",
-    "deliveryHint": "Commands are sent when the ONT next sends an Inform (Connection Request is not supported yet).",
+    "deliveryHint": "If Connection Request is enabled and the modem is reachable, the command runs right away; otherwise at the next Inform.",
     "tasks": "Recent tasks",
     "noTasks": "No ACS tasks for this device yet.",
     "cancel": "Cancel task",
@@ -3598,7 +3598,9 @@
     "method": {
       "omci": "OMCI (OLT CLI)",
       "acs": "Native ACS"
-    }
+    },
+    "sentNow": "Command sent; the modem was asked to connect now (Connection Request).",
+    "cfgSentNow": "Change sent; the modem was asked to connect now (Connection Request)."
   },
   "acsm": {
     "title": "Native ACS",
@@ -3674,6 +3676,32 @@
     "saved": "Saved",
     "reconcileNow": "Reconcile now",
     "reconciled": "Reconciliation done — {{n}} linked",
-    "mapHint": "Only exact/high matches are linked automatically; manual links are never overwritten."
+    "mapHint": "Only exact/high matches are linked automatically; manual links are never overwritten.",
+    "enrolPolicy": "Device enrolment",
+    "enrol": {
+      "open": "Open (every modem accepted)",
+      "known_only": "Approved devices only"
+    },
+    "rateLimit": "Inform limit per IP",
+    "perMin": "{{n}}/minute",
+    "authBlock": "Block failed logins",
+    "authBlockVal": "after {{n}} failures ({{b}} IPs blocked)",
+    "connReq": "Connection Request",
+    "crPeer": "On (only to the Inform source IP)",
+    "enrolTitle": "Device approval",
+    "enrolKnownHint": "Modems that are not approved are rejected at Inform and listed here. Approve one if it belongs to your network, or register it ahead with its OUI and serial number.",
+    "enrolOpenHint": "Open policy: every modem that passes authentication is registered immediately. Set ACS_ENROLMENT=known_only in the service configuration to require approval.",
+    "noPending": "No devices waiting for approval",
+    "attempts": "{{n}} attempts",
+    "approve": "Approve",
+    "approveTitle": "Approve device?",
+    "approveMsg": "{{key}} will be accepted by Native ACS from its next Inform.",
+    "dismiss": "Dismiss",
+    "approved": "{{key}} approved",
+    "alreadyKnown": "Device is already registered",
+    "dismissed": "Removed from the waiting list",
+    "productClass": "Product class",
+    "serial": "Serial number",
+    "preRegister": "Register ahead"
   }
 }

@@ -23,6 +23,7 @@ rand = "0.9"
 base64 = "0.22"
 fernet = { version = "0.2", default-features = false, features = ["rustcrypto"] }
 sha2 = "0.10"
+md-5 = "0.10"
 
 [dev-dependencies]
 http-body-util = "0.1"

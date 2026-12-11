@@ -192,6 +192,17 @@ def _refresh_roots(d, root):
     roots = [r for r in (prof or {}).get('refresh') or [] if isinstance(r, str) and r.startswith(root)]
     return roots[:16] or [root]
 
+def _kick(d, user):
+    """Connection Request setelah tugas dibuat (best-effort). Gagal/mati → tugas tetap antre
+    sampai Inform berikutnya. Return (delivery, info)."""
+    try:
+        r = acs_client.connection_request(d.id, by=user)
+    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
+        return 'next_inform', {'status': 'unavailable', 'detail': str(e)}
+    info = {'status': r.get('status'), 'detail': r.get('detail')}
+    return ('connection_request' if r.get('status') == 'sent' else 'next_inform'), info
+
+
 @bp.route('/api/onu/<int:onu_id>/acs/action', methods=['POST'])
 @login_required
 @permission_required(_MANAGE)
@@ -235,7 +246,8 @@ def onu_acs_action(onu_id):
         return jsonify({'success': False, 'message': str(e)}), 400
     log_action(f'acs_{action}', 'acs', target=f'ONU {onu_id} ({onu_name(onu_id)})',
                detail=f'{d.device_key} tugas #{task.get("id")}')
-    return jsonify({'success': True, 'task': task, 'delivery': task.get('delivery') or 'next_inform'})
+    delivery, cr = _kick(d, user)
+    return jsonify({'success': True, 'task': task, 'delivery': delivery, 'connection_request': cr})
 
 
 @bp.route('/api/onu/<int:onu_id>/acs/tasks/<int:task_id>/cancel', methods=['POST'])
@@ -444,4 +456,6 @@ def onu_acs_config(onu_id):
     log_action(f'acs_config_{domain}', 'acs', target=f'ONU {onu_id} ({onu_name(onu_id)})',
                detail=json.dumps({'changes': list(expected) + [f'{secrets_n} nilai rahasia'] * bool(secrets_n),
                                   'task': ch.spv_task_id}, ensure_ascii=False))
-    return jsonify({'success': True, 'change': onu_config.change_dict(ch), 'delivery': 'next_inform'})
+    delivery, cr = _kick(d, user)
+    return jsonify({'success': True, 'change': onu_config.change_dict(ch), 'delivery': delivery,
+                    'connection_request': cr})

@@ -268,10 +268,68 @@ impl DbSink {
     }
 }
 
-pub(crate) fn row_id(row: &sqlx::any::AnyRow) -> Result<i64, sqlx::Error> {
+pub fn row_id(row: &sqlx::any::AnyRow) -> Result<i64, sqlx::Error> {
     // PostgreSQL INTEGER → i32, SQLite → i64.
     row.try_get::<i64, _>(0)
         .or_else(|_| row.try_get::<i32, _>(0).map(i64::from))
+}
+
+/// Setujui perangkat (kebijakan `known_only`): buat baris `acs_devices` tanpa Inform.
+/// `Ok(None)` = sudah terdaftar (tidak diubah). Data lengkap terisi saat Inform pertama.
+pub async fn approve_device(
+    pool: &AnyPool,
+    d: Dialect,
+    id: &crate::cwmp::model::DeviceId,
+    by: Option<&str>,
+) -> Result<Option<i64>, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    let key = clip(&id.key(), 200);
+    let exists = sqlx::query(AssertSqlSafe(
+        d.sql("SELECT id FROM acs_devices WHERE device_key = $1"),
+    ))
+    .bind(&key)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if exists.is_some() {
+        return Ok(None);
+    }
+    let row = sqlx::query(AssertSqlSafe(d.sql(
+        "INSERT INTO acs_devices (device_key, oui, product_class, serial_number, manufacturer, inform_count, first_seen_at) \
+         VALUES ($1, $2, $3, $4, $5, 0, {now}) RETURNING id",
+    )))
+    .bind(&key)
+    .bind(clip(&id.oui, 16))
+    .bind(clip(&id.product_class, 64))
+    .bind(clip(&id.serial_number, 64))
+    .bind(clip(&id.manufacturer, 128))
+    .fetch_one(&mut *tx)
+    .await?;
+    let device_id = row_id(&row)?;
+    let detail = by.map(|b| format!("disetujui oleh {}", clip(b, 64)));
+    insert_event(
+        &mut tx,
+        d,
+        device_id,
+        "ENROLMENT APPROVED",
+        "",
+        detail.as_deref(),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Some(device_id))
+}
+
+/// Catat satu event perangkat di luar sesi CWMP (mis. Connection Request).
+pub async fn record_event(
+    pool: &AnyPool,
+    d: Dialect,
+    device_id: i64,
+    code: &str,
+    detail: &str,
+) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    insert_event(&mut tx, d, device_id, code, "", Some(detail)).await?;
+    tx.commit().await
 }
 
 async fn insert_event(
@@ -395,7 +453,29 @@ impl DbEventSink {
     }
 }
 
+impl DbEventSink {
+    pub async fn device_exists(&self, device_key: &str) -> Result<bool, sqlx::Error> {
+        let sql = self
+            .db
+            .dialect
+            .sql("SELECT 1 FROM acs_devices WHERE device_key = $1");
+        Ok(sqlx::query(AssertSqlSafe(sql))
+            .bind(device_key)
+            .fetch_optional(&self.db.pool)
+            .await?
+            .is_some())
+    }
+}
+
 impl EventSink for DbEventSink {
+    fn is_known<'a>(&'a self, device_key: &'a str) -> BoxFut<'a, Result<bool, ()>> {
+        Box::pin(async move {
+            self.device_exists(device_key).await.map_err(|e| {
+                tracing::error!(device = device_key, error = %e, "gagal memeriksa pendaftaran perangkat");
+            })
+        })
+    }
+
     fn inform<'a>(&'a self, i: &'a Inform, peer: Option<IpAddr>) -> BoxFut<'a, ()> {
         Box::pin(async move {
             match self.db.record_inform(i, peer).await {

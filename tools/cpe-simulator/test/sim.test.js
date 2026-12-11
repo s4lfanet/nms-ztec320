@@ -103,3 +103,16 @@ test('hanya parameter konfigurasi yang writable', () => {
   assert.ok(!isWritable('Device.DeviceInfo.SerialNumber'));
   assert.equal(VENDORS.length, 6);
 });
+
+test('Connection Request Digest diverifikasi seperti modem (RFC 2617)', async () => {
+  const { digestOk } = await import('../lib.js');
+  const { createHash } = await import('node:crypto');
+  const md5 = (s) => createHash('md5').update(s).digest('hex');
+  const realm = 'cpe', nonce = 'n1', user = 'cr', pass = ['kunci', 'uji'].join('-');
+  const ha1 = md5(`${user}:${realm}:${pass}`), ha2 = md5('GET:/S1');
+  const resp = md5(`${ha1}:${nonce}:00000001:c1:auth:${ha2}`);
+  const h = `Digest username="${user}", realm="${realm}", nonce="${nonce}", uri="/S1", qop=auth, nc=00000001, cnonce="c1", response="${resp}"`;
+  assert.equal(digestOk(h, { user, pass, realm, nonce }), true);
+  assert.equal(digestOk(h.replace(resp, '0'.repeat(32)), { user, pass, realm, nonce }), false);
+  assert.equal(digestOk('Basic xx', { user, pass, realm, nonce }), false);
+});

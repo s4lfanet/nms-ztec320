@@ -27,6 +27,7 @@ async fn state_for(db_url: &str) -> Arc<AppState> {
         cwmp: None,
         sink: None,
         tasks: None,
+        connreq: Arc::new(salfanet_acs::connreq::ConnReq::new(None)),
     })
 }
 
@@ -212,6 +213,8 @@ async fn metrics_include_cwmp_when_enabled() {
             max_body_bytes: 1024,
             max_concurrent: 10,
             request_timeout: std::time::Duration::from_secs(5),
+            limits: salfanet_acs::cwmp::limit::LimitConfig::off(),
+            enrolment: Default::default(),
         },
         Arc::new(NoWork),
         Arc::new(LogSink),
@@ -223,6 +226,7 @@ async fn metrics_include_cwmp_when_enabled() {
         cwmp: Some(cwmp),
         sink: None,
         tasks: None,
+        connreq: Arc::new(salfanet_acs::connreq::ConnReq::new(None)),
     });
     let (_, body) = call(&s, get_auth("/metrics", TOKEN)).await;
     assert!(body.contains("acs_cwmp_sessions_active 0"), "{body}");

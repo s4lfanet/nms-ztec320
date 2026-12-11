@@ -33,6 +33,7 @@ pub struct AppState {
     pub sink: Option<Arc<DbEventSink>>,
     /// Antrean tugas persisten.
     pub tasks: Option<Arc<TaskQueue>>,
+    pub connreq: Arc<crate::connreq::ConnReq>,
 }
 
 pub type Shared = Arc<AppState>;
@@ -45,6 +46,10 @@ pub fn router(state: Shared) -> Router {
         .route("/tasks/{id}/cancel", post(cancel_task))
         .route("/profiles", get(list_profiles))
         .route("/profiles/{key}", get(get_profile))
+        .route("/devices/{id}/connection-request", post(connection_request))
+        .route("/enrolment", get(list_enrolment))
+        .route("/enrolment/approve", post(approve_enrolment))
+        .route("/enrolment/dismiss", post(dismiss_enrolment))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_token));
 
     Router::new()
@@ -102,6 +107,14 @@ async fn metrics(State(s): State<Shared>, headers: HeaderMap) -> Response {
     if let Some(q) = &s.tasks {
         body.push_str(&q.render_metrics());
     }
+    {
+        let m = &s.connreq.metrics;
+        use std::sync::atomic::Ordering::Relaxed;
+        body.push_str(&format!(
+            "# HELP acs_connreq_total Connection Request ke CPE menurut hasil.\n# TYPE acs_connreq_total counter\nacs_connreq_total{{result=\"sent\"}} {}\nacs_connreq_total{{result=\"failed\"}} {}\nacs_connreq_total{{result=\"blocked\"}} {}\n",
+            m.sent.load(Relaxed), m.failed.load(Relaxed), m.blocked.load(Relaxed)
+        ));
+    }
     if let Some(k) = &s.sink {
         let n = k.failures.load(std::sync::atomic::Ordering::Relaxed);
         body.push_str(&format!("# HELP acs_db_write_failures_total Penulisan Inform/event ke DB yang gagal.\n# TYPE acs_db_write_failures_total counter\nacs_db_write_failures_total {n}\n"));
@@ -120,11 +133,34 @@ async fn status(State(s): State<Shared>) -> Json<serde_json::Value> {
         "schema": if schema_ok { "ok" } else { "missing" },
         "cwmp": match &s.cwmp {
             None => json!({ "enabled": false }),
-            Some(c) => json!({ "enabled": true, "bind": c.cfg.bind.to_string(), "active_sessions": c.store.len(), "auth": c.cfg.credentials.is_some() }),
+            Some(c) => json!({
+                "enabled": true,
+                "bind": c.cfg.bind.to_string(),
+                "active_sessions": c.store.len(),
+                "auth": c.cfg.credentials.is_some(),
+                "enrolment": c.cfg.enrolment.as_str(),
+                "pending_enrolment": c.pending.len(),
+                "informs_per_min": c.cfg.limits.informs_per_min,
+                "auth_fail_max": c.cfg.limits.auth_fail_max,
+                "blocked_ips": c.limiter.blocked_count(std::time::Instant::now()),
+            }),
         },
         "task_queue": match &s.tasks {
             None => json!({ "enabled": false }),
-            Some(_) => json!({ "enabled": true, "secret_encryption": s.cfg.field_cipher.is_some(), "delivery": "next_inform" }),
+            Some(_) => json!({
+                "enabled": true,
+                "secret_encryption": s.cfg.field_cipher.is_some(),
+                "delivery": if s.connreq.cfg.is_some() { "connection_request" } else { "next_inform" },
+            }),
+        },
+        "connection_request": match &s.connreq.cfg {
+            None => json!({ "enabled": false }),
+            Some(c) => json!({
+                "enabled": true,
+                "require_peer_match": c.require_peer_match,
+                "allow_cidrs": c.allow.len(),
+                "deny_cidrs": c.deny.len(),
+            }),
         },
     }))
 }
@@ -317,4 +353,161 @@ async fn get_profile(Path(key): Path<String>) -> Response {
             Json(v).into_response()
         }
     }
+}
+
+// ------------------------------------------------------------------ pendaftaran (Phase 13)
+
+async fn list_enrolment(State(s): State<Shared>) -> Response {
+    let Some(c) = &s.cwmp else {
+        return Json(json!({ "policy": "disabled", "pending": [] })).into_response();
+    };
+    Json(json!({
+        "policy": c.cfg.enrolment.as_str(),
+        "pending": c.pending.list(),
+    }))
+    .into_response()
+}
+
+#[derive(serde::Deserialize, Default)]
+struct ApproveBody {
+    /// Setujui entri daftar tunggu…
+    device_key: Option<String>,
+    /// …atau daftarkan lebih dulu dengan identitas lengkap (sebelum modem pertama kali Inform).
+    oui: Option<String>,
+    product_class: Option<String>,
+    serial_number: Option<String>,
+    manufacturer: Option<String>,
+    by: Option<String>,
+}
+
+fn valid_ident(v: &str, max: usize) -> bool {
+    !v.is_empty()
+        && v.len() <= max
+        && v.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.:/ ".contains(c))
+}
+
+async fn approve_enrolment(State(s): State<Shared>, Json(b): Json<ApproveBody>) -> Response {
+    use crate::cwmp::model::DeviceId;
+    let bad = |m: &str| (StatusCode::BAD_REQUEST, Json(json!({ "error": m }))).into_response();
+    let pending = s.cwmp.as_ref().map(|c| &c.pending);
+    let id = match (&b.device_key, &b.oui, &b.serial_number) {
+        (Some(k), _, _) => match pending.and_then(|p| p.get(k)) {
+            Some(p) => DeviceId {
+                manufacturer: p.manufacturer,
+                oui: p.oui,
+                product_class: p.product_class,
+                serial_number: p.serial_number,
+            },
+            None => {
+                return (
+                    StatusCode::NOT_FOUND,
+                    Json(json!({ "error": "perangkat tidak ada di daftar tunggu" })),
+                )
+                    .into_response();
+            }
+        },
+        (None, Some(oui), Some(sn)) => {
+            let pc = b.product_class.clone().unwrap_or_default();
+            if !valid_ident(oui, 16)
+                || !valid_ident(sn, 64)
+                || (!pc.is_empty() && !valid_ident(&pc, 64))
+            {
+                return bad("OUI/ProductClass/Serial tidak valid");
+            }
+            DeviceId {
+                manufacturer: b
+                    .manufacturer
+                    .clone()
+                    .unwrap_or_default()
+                    .chars()
+                    .take(128)
+                    .collect(),
+                oui: oui.clone(),
+                product_class: pc,
+                serial_number: sn.clone(),
+            }
+        }
+        _ => return bad("isi device_key, atau oui + serial_number"),
+    };
+    let d = crate::persist::Dialect::from_url(&s.cfg.database_url);
+    match crate::persist::approve_device(&s.pool, d, &id, b.by.as_deref()).await {
+        Ok(created) => {
+            if let Some(p) = pending {
+                p.remove(&id.key());
+            }
+            tracing::info!(device = %id.key(), by = ?b.by, created = created.is_some(), "perangkat disetujui");
+            Json(json!({ "device_key": id.key(), "device_id": created, "created": created.is_some() })).into_response()
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "gagal menyetujui perangkat");
+            StatusCode::SERVICE_UNAVAILABLE.into_response()
+        }
+    }
+}
+
+async fn dismiss_enrolment(State(s): State<Shared>, Json(b): Json<ApproveBody>) -> Response {
+    let removed = match (&s.cwmp, &b.device_key) {
+        (Some(c), Some(k)) => c.pending.remove(k).is_some(),
+        _ => false,
+    };
+    Json(json!({ "removed": removed })).into_response()
+}
+
+// ------------------------------------------------------------------ Connection Request (Phase 13)
+
+#[derive(serde::Deserialize, Default)]
+struct CrBody {
+    by: Option<String>,
+}
+
+async fn connection_request(
+    State(s): State<Shared>,
+    Path(id): Path<i64>,
+    body: Option<Json<CrBody>>,
+) -> Response {
+    use sqlx::{AssertSqlSafe, Row};
+    let d = crate::persist::Dialect::from_url(&s.cfg.database_url);
+    let row = sqlx::query(AssertSqlSafe(
+        d.sql("SELECT conn_req_url, last_ip FROM acs_devices WHERE id = $1"),
+    ))
+    .bind(id)
+    .fetch_optional(&s.pool)
+    .await;
+    let row = match row {
+        Ok(Some(r)) => r,
+        Ok(None) => {
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "perangkat tidak ditemukan" })),
+            )
+                .into_response();
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "gagal membaca perangkat");
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+    };
+    let url: Option<String> = row.try_get(0).ok().flatten();
+    let last_ip: Option<String> = row.try_get(1).ok().flatten();
+    let out = s.connreq.send(id, url.as_deref(), last_ip.as_deref()).await;
+    if !matches!(out.status, "throttled" | "not_configured") {
+        let by = body.and_then(|b| b.0.by).unwrap_or_default();
+        let detail = format!(
+            "{}{}",
+            out.status,
+            if by.is_empty() {
+                String::new()
+            } else {
+                format!(" oleh {by}")
+            }
+        );
+        if let Err(e) =
+            crate::persist::record_event(&s.pool, d, id, "CONNECTION REQUEST", &detail).await
+        {
+            tracing::warn!(error = %e, "gagal mencatat event connection request");
+        }
+    }
+    tracing::info!(device_id = id, status = out.status, http = ?out.http_status, "connection request");
+    Json(out).into_response()
 }

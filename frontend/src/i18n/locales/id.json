@@ -3497,7 +3497,7 @@
     "factoryWarn": "Semua konfigurasi ONT (WiFi, WAN, PPPoE) akan dihapus. Pelanggan bisa offline sampai ONT diprovisioning ulang.",
     "factoryType": "Ketik {{word}} untuk melanjutkan",
     "queued": "Perintah masuk antrean; dikirim saat Inform berikutnya",
-    "deliveryHint": "Perintah dikirim saat ONT melakukan Inform berikutnya (Connection Request belum didukung).",
+    "deliveryHint": "Bila Connection Request aktif dan modem dapat dihubungi, perintah dijalankan segera; selain itu saat Inform berikutnya.",
     "tasks": "Tugas terbaru",
     "noTasks": "Belum ada tugas ACS untuk perangkat ini.",
     "cancel": "Batalkan tugas",
@@ -3598,7 +3598,9 @@
     "method": {
       "omci": "OMCI (CLI OLT)",
       "acs": "Native ACS"
-    }
+    },
+    "sentNow": "Perintah dikirim; modem diminta segera terhubung (Connection Request).",
+    "cfgSentNow": "Perubahan dikirim; modem diminta segera terhubung (Connection Request)."
   },
   "acsm": {
     "title": "Native ACS",
@@ -3674,6 +3676,32 @@
     "saved": "Tersimpan",
     "reconcileNow": "Rekonsiliasi sekarang",
     "reconciled": "Rekonsiliasi selesai — {{n}} tertaut",
-    "mapHint": "Hanya kecocokan pasti/tinggi yang ditautkan otomatis; tautan manual tidak pernah ditimpa."
+    "mapHint": "Hanya kecocokan pasti/tinggi yang ditautkan otomatis; tautan manual tidak pernah ditimpa.",
+    "enrolPolicy": "Pendaftaran perangkat",
+    "enrol": {
+      "open": "Terbuka (semua modem diterima)",
+      "known_only": "Hanya yang disetujui"
+    },
+    "rateLimit": "Batas Inform per IP",
+    "perMin": "{{n}}/menit",
+    "authBlock": "Blokir gagal login",
+    "authBlockVal": "setelah {{n}} gagal ({{b}} IP diblokir)",
+    "connReq": "Connection Request",
+    "crPeer": "Aktif (hanya ke IP asal Inform)",
+    "enrolTitle": "Persetujuan perangkat",
+    "enrolKnownHint": "Modem yang belum disetujui ditolak saat Inform dan muncul di sini. Setujui bila modem memang milik jaringan Anda, atau daftarkan lebih dulu dengan OUI dan serial number.",
+    "enrolOpenHint": "Kebijakan terbuka: setiap modem yang lolos autentikasi langsung terdaftar. Set ACS_ENROLMENT=known_only di konfigurasi layanan untuk mewajibkan persetujuan.",
+    "noPending": "Tidak ada perangkat yang menunggu persetujuan",
+    "attempts": "{{n}}× mencoba",
+    "approve": "Setujui",
+    "approveTitle": "Setujui perangkat?",
+    "approveMsg": "{{key}} akan diterima Native ACS mulai Inform berikutnya.",
+    "dismiss": "Abaikan",
+    "approved": "{{key}} disetujui",
+    "alreadyKnown": "Perangkat sudah terdaftar",
+    "dismissed": "Dihapus dari daftar tunggu",
+    "productClass": "Product class",
+    "serial": "Serial number",
+    "preRegister": "Daftarkan lebih dulu"
   }
 }
