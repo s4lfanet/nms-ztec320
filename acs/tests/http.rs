@@ -24,6 +24,7 @@ async fn state_for(db_url: &str) -> Arc<AppState> {
         cfg,
         pool,
         metrics: Metrics::default(),
+        cwmp: None,
     })
 }
 
@@ -99,7 +100,7 @@ async fn api_requires_token() {
     assert_eq!(st, StatusCode::OK);
     let v: serde_json::Value = serde_json::from_str(&body).unwrap();
     assert_eq!(v["database"], "ok");
-    assert_eq!(v["cwmp"], "not_implemented");
+    assert_eq!(v["cwmp"]["enabled"], false);
 }
 
 #[tokio::test]
@@ -153,4 +154,36 @@ async fn ready_with_postgres_when_configured() {
     let (st, body) = call(&s, get_auth("/api/v1/status", TOKEN)).await;
     assert_eq!(st, StatusCode::OK);
     assert!(body.contains("\"database\":\"ok\""), "{body}");
+}
+
+#[tokio::test]
+async fn metrics_include_cwmp_when_enabled() {
+    use salfanet_acs::cwmp::server::{CwmpConfig, CwmpState};
+    use salfanet_acs::cwmp::session::{LogSink, NoWork};
+    let (_d, url) = sqlite_file();
+    let base = state_for(&url).await;
+    let cwmp = CwmpState::new(
+        CwmpConfig {
+            bind: "127.0.0.1:0".parse().unwrap(),
+            credentials: None,
+            session_timeout: std::time::Duration::from_secs(30),
+            max_sessions: 10,
+            max_rpcs_per_session: 10,
+            max_body_bytes: 1024,
+            max_concurrent: 10,
+            request_timeout: std::time::Duration::from_secs(5),
+        },
+        Arc::new(NoWork),
+        Arc::new(LogSink),
+    );
+    let s = Arc::new(AppState {
+        cfg: base.cfg.clone(),
+        pool: base.pool.clone(),
+        metrics: Metrics::default(),
+        cwmp: Some(cwmp),
+    });
+    let (_, body) = call(&s, get_auth("/metrics", TOKEN)).await;
+    assert!(body.contains("acs_cwmp_sessions_active 0"), "{body}");
+    let (_, body) = call(&s, get_auth("/api/v1/status", TOKEN)).await;
+    assert!(body.contains("\"enabled\":true"), "{body}");
 }

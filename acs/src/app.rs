@@ -1,5 +1,5 @@
 //! Router HTTP internal: health, readiness, metrik, dan API internal ber-token.
-//! Endpoint CWMP untuk modem belum ada di fase ini (Phase 2).
+//! Endpoint CWMP untuk modem dilayani router terpisah (`cwmp::server`) di port sendiri.
 
 use std::sync::Arc;
 
@@ -16,6 +16,7 @@ use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
 
 use crate::config::Config;
+use crate::cwmp::server::CwmpState;
 use crate::db;
 use crate::metrics::Metrics;
 
@@ -23,6 +24,8 @@ pub struct AppState {
     pub cfg: Config,
     pub pool: AnyPool,
     pub metrics: Metrics,
+    /// Ada bila endpoint CWMP diaktifkan (`ACS_CWMP_BIND`).
+    pub cwmp: Option<Arc<CwmpState>>,
 }
 
 pub type Shared = Arc<AppState>;
@@ -73,11 +76,11 @@ async fn metrics(State(s): State<Shared>, headers: HeaderMap) -> Response {
     if !token_ok(&headers, &s.cfg.internal_token) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
-    (
-        [(header::CONTENT_TYPE, "text/plain; version=0.0.4")],
-        s.metrics.render(),
-    )
-        .into_response()
+    let mut body = s.metrics.render();
+    if let Some(c) = &s.cwmp {
+        body.push_str(&c.metrics.render(c.store.len()));
+    }
+    ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], body).into_response()
 }
 
 async fn status(State(s): State<Shared>) -> Json<serde_json::Value> {
@@ -87,7 +90,11 @@ async fn status(State(s): State<Shared>) -> Json<serde_json::Value> {
         "version": env!("CARGO_PKG_VERSION"),
         "uptime_seconds": s.metrics.uptime_secs(),
         "database": if db_ok { "ok" } else { "unavailable" },
-        "cwmp": "not_implemented",
+        "cwmp": match &s.cwmp {
+            None => json!({ "enabled": false }),
+            Some(c) => json!({ "enabled": true, "bind": c.cfg.bind.to_string(), "active_sessions": c.store.len(), "auth": c.cfg.credentials.is_some() }),
+        },
+        "task_queue": "not_implemented",
     }))
 }
 

@@ -4,9 +4,12 @@ Layanan Rust terpisah untuk Salfanet NMS. Rancangan lengkap:
 `docs/acs/INTEGRATION_ARCHITECTURE.md`; status per fase:
 `docs/acs/IMPLEMENTATION_PROGRESS.md`.
 
-**Status saat ini (Phase 1): kerangka layanan saja.** Belum menerima modem —
-endpoint CWMP dibuat di Phase 2. Belum dipasang otomatis oleh installer, Docker,
-atau paket Windows (Phase 15), jadi tidak berpengaruh pada instalasi produksi.
+**Status saat ini (Phase 2): protokol CWMP.** Endpoint CWMP menerima Inform dan
+menjalankan sesi lengkap, tetapi belum ada antrean tugas (Phase 10) dan Inform
+belum disimpan ke DB (Phase 6) — setiap sesi diakhiri setelah Inform dan
+dicatat di log. Belum dipasang otomatis oleh installer, Docker, atau paket
+Windows (Phase 15), jadi tidak berpengaruh pada instalasi produksi.
+Rincian protokol: `docs/acs/CWMP_PROTOCOL_IMPLEMENTATION.md`.
 
 ## Menjalankan
 
@@ -36,6 +39,11 @@ migrasi (skema milik Alembic di NMS).
 | `ACS_SHUTDOWN_GRACE_SECS` | 20 | Waktu tunggu penutupan pool saat berhenti |
 | `ACS_LOG_FORMAT` | teks | `json` untuk log terstruktur |
 | `ACS_LOG` | `info` | Filter `tracing` (mis. `debug`) |
+| `ACS_CWMP_BIND` | — (nonaktif) | Alamat endpoint CWMP untuk modem, mis. `0.0.0.0:7547` |
+| `ACS_CWMP_USERNAME` / `ACS_CWMP_PASSWORD` | — | Basic auth CPE → ACS (isi keduanya atau tidak sama sekali) |
+| `ACS_CWMP_SESSION_TIMEOUT_SECS` | 30 | Sesi idle ditutup (5–600) |
+| `ACS_CWMP_MAX_SESSIONS` | 10000 | Inform baru ditolak 503 bila penuh |
+| `ACS_CWMP_MAX_RPCS_PER_SESSION` | 256 | Batas permintaan ACS per sesi |
 
 Konfigurasi tidak valid → keluar kode 2 dengan pesan yang jelas.
 
@@ -46,7 +54,8 @@ Konfigurasi tidak valid → keluar kode 2 dengan pesan yang jelas.
 | `GET /healthz` | — | `ok` bila proses hidup |
 | `GET /readyz` | — | 200 bila `SELECT 1` ke DB berhasil, 503 bila tidak (detail error hanya di log) |
 | `GET /metrics` | Bearer | Format teks Prometheus |
-| `GET /api/v1/status` | Bearer | Versi, uptime, status DB, `cwmp: not_implemented` |
+| `GET /api/v1/status` | Bearer | Versi, uptime, status DB, status endpoint CWMP |
+| `POST /` (port CWMP) | Basic opsional | Endpoint TR-069 untuk modem |
 
 ## Pemeriksaan (sama dengan CI)
 
