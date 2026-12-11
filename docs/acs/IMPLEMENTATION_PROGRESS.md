@@ -20,8 +20,8 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 12 — Diagnosis OLT × ACS | ✅ | #238 | Temuan korelasi di diagnosis ONU, alert layanan ACS, tool AI `acs_native` |
 | 13 — Keamanan | ✅ | #239 | `known_only`, batas Inform per IP, blokir brute force, Connection Request anti-SSRF, `SECURITY_AUDIT.md` |
 | 14 — Benchmark | ✅ | #240 | 16–10 000 CPE, SQLite & PostgreSQL, `PERFORMANCE_BENCHMARK.md` |
-| 15 — Deploy | ✅ | (PR ini) | Supervisor proses di NMS, rilis biner otomatis, Docker, Windows, panduan deploy & rollback |
-| 16–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 15 — Deploy | ✅ | #241 | Supervisor proses di NMS, rilis biner otomatis, Docker, Windows, panduan deploy & rollback |
+| 16–17 — Matriks & laporan uji | ✅ dokumen · ⏳ uji fisik | (PR ini) | `DEVICE_COMPATIBILITY_MATRIX.md`, `TEST_REPORT.md`; uji modem fisik menunggu perangkat |
 
 ## Phase 1 — rincian
 
@@ -336,4 +336,12 @@ dua sumber terpisah; korelasi hanya menghasilkan temuan, tidak menimpa nilai man
   Inform → tautkan ke ONU → *Ambil parameter* dari panel → Connection Request `sent`, tugas selesai
   0,34 dtk → nonaktifkan → proses berhenti; NMS dihentikan → tidak ada proses ACS yatim; 0 rahasia di log.
 - Belum terverifikasi di sini (dijalankan CI): build musl, image Docker, paket Windows.
+
+## Phase 16–17 — rincian
+
+- `DEVICE_COMPATIBILITY_MATRIX.md`: profil & fitur per model (semua *belum terverifikasi* di perangkat;
+  hasil simulator dipisahkan), prosedur 10 langkah untuk menaikkan status profil.
+- `TEST_REPORT.md`: Rust 85, backend 1 123, vitest 60, simulator 10 — semua lolos; 13 skenario E2E.
+- Kode mati dihapus (`onu_config.METHODS`, `acs_supervisor.instance_dir`); benchmark n=500 ditambahkan.
+- Terbuka: uji modem fisik (Huawei/ZTE/FiberHome), satuan RX/TX per firmware.
 

@@ -27,7 +27,6 @@ IN_FLIGHT_S = 60
 ACS_TTL_MIN_S = 15 * 60
 ACS_TTL_MAX_S = 6 * 3600
 TERMINAL = ('verified', 'applied', 'mismatch', 'failed', 'unknown', 'expired', 'cancelled')
-METHODS = ('omci', 'acs')
 CONTROL = re.compile(r'[\x00-\x1f\x7f]')
 
 

@@ -245,11 +245,6 @@ def _bind_host(ip):
 
 # ------------------------------------------------------------------ biner
 
-def instance_dir():
-    from app import app
-    return app.instance_path
-
-
 def acs_tree(root=REPO_ROOT):
     """Hash tree git folder `acs/` (12 karakter) — kunci rilis biner; None tanpa git."""
     try:
