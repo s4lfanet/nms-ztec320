@@ -8,14 +8,15 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 0 — Audit & rancangan | ✅ | #226 | 4 dokumen di `docs/acs/`, simulator legacy disimpan |
 | 1 — Kerangka layanan Rust | ✅ | #227 | Lihat rincian di bawah |
 | 2 — Protokol CWMP inti | ✅ | #228 | Mesin protokol & sesi; kini dipakai antrean tugas (Phase 10) dan penyimpanan (Phase 6). Rincian: `CWMP_PROTOCOL_IMPLEMENTATION.md` |
-| 5a — Simulator diperbaiki | ✅ | (PR ini) | `tools/cpe-simulator/simulate-cpe.js` + 9 tes, job CI `cpe-simulator` |
+| 5a — Simulator diperbaiki | ✅ | #235 | `tools/cpe-simulator/simulate-cpe.js` + 9 tes, job CI `cpe-simulator` |
 | 6 — DB (revisi A) | ✅ | #229 | `acs_devices`, `acs_device_events`, `acs_parameters`; Inform tersimpan |
 | 10 — Antrean tugas | ✅ | #230 | Persisten, retry/unknown, rahasia terenkripsi, API internal; dikirim saat Inform berikutnya |
 | 7 — Pemetaan ONU ↔ ACS | ✅ | #231 | Rekonsiliasi otomatis + manual, riwayat, API |
 | 8 — Panel Native ACS di View ONU | ✅ | #232 | Data perangkat, parameter, event, tugas, aksi refresh/reboot/factory reset |
 | 3 — Profil vendor | ✅ | #233 | Skema + validator, 5 profil (semua `unverified`), dipilih saat Inform, akar refresh |
 | 4 — Normalisasi | ✅ | #234 | `acs_device_state` per domain, satuan dari profil, nilai tak wajar ditandai |
-| 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 9 — Hibrida OMCI/ACS | ✅ | (PR ini) | Kunci per ONU, pemilik domain, ubah WiFi/PPPoE via ACS + verifikasi baca-ulang |
+| 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -223,3 +224,30 @@ Belum: satuan pasti per vendor (butuh modem fisik), tool AI untuk nilai ACS (Pha
 - Catatan: ZTE di simulator memakai 0,1 µW untuk RX (tiruan). Dengan profil `zte-tr098`
   (`auto_dbm`) nilai seperti 70 (0,1 µW ≈ −21,5 dBm) akan dibaca sebagai 0,7 dBm dan ditandai
   peringatan satuan — contoh nyata mengapa satuan ZTE wajib diverifikasi di modem fisik.
+
+## Phase 9 — rincian
+
+- **Kunci per ONU** (`onu_config_lock`, `backend/onu_config.py`): jalur OMCI (`section-config`,
+  `wan-service` POST/DELETE, lewat dekorator `omci_guard`) dan jalur ACS saling menolak 409
+  `onu_locked`. OMCI memegang kunci selama permintaan (maks 180 dtk); ACS sampai perubahan
+  selesai/diverifikasi (2× interval inform, 15 mnt–6 jam). Kunci kedaluwarsa boleh diambil alih.
+  Reboot/factory reset via ACS ditolak selama ONU terkunci.
+- **Pemilik domain** (`onu_config_owner`: wifi/lan/wan → omci|acs): diperbarui hanya bila
+  perubahan berhasil (OMCI: respons sukses; ACS: `verified`/`applied`). Mengubah lewat metode
+  lain → 409 `owner_conflict`; UI meminta konfirmasi lalu mengirim `override_owner`.
+- **Ubah lewat ACS** `POST /api/onu/<id>/acs/config` (`genieacs_manage` + `configure_onu`):
+  WiFi (SSID/password per WLAN) dan PPPoE (username/password, wajib ketik "UBAH PPPOE", username
+  lama disimpan sebagai snapshot). Path diturunkan server dari `acs_parameters` (klien hanya
+  memilih kunci WLAN dari daftar server). SPV lalu GPV baca-ulang; status `acs_config_change`:
+  pending → verified | applied (hanya rahasia) | mismatch | failed | unknown | expired | cancelled.
+  Tidak ada fallback ke OMCI. Rahasia tidak disimpan di perubahan maupun log.
+- **Perbaikan penting**: kunci & catatan perubahan di-commit sebelum memanggil layanan ACS —
+  transaksi tulis SQLite yang terbuka sempat membuat layanan ACS menunggu sampai timeout (temuan E2E).
+- **UI**: bagian "Ubah lewat ACS" di panel (WLAN + pita, PPPoE, pemilik, kunci, riwayat status);
+  sisi OMCI di detail ONU memakai `fetchOmciConfig` (konfirmasi pemilik).
+- **Uji**: backend 9 tes baru (kunci, pemilik, verifikasi, mismatch, rahasia saja, gagal,
+  layanan mati, pembersihan saat ONU dihapus); vitest 3 tes. E2E binary rilis + simulator:
+  ubah SSID+password di TR-098 dan TR-181 → `verified`, OMCI 409 selama tertunda, PPPoE
+  `verified` dengan snapshot, password tidak ada di DB/log.
+
+Belum: OMCI belum diverifikasi baca-ulang (bergantung CLI OLT); domain LAN lewat ACS; uji modem fisik.

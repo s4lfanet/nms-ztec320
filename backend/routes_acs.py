@@ -8,13 +8,15 @@ from flask_login import current_user, login_required
 from sqlalchemy import or_
 
 import json
+from datetime import datetime, timezone
 import time
 
 import acs_client
 import acs_state
+import onu_config
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
-from models import AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsMapHistory, AcsParameter, AcsTask, ONU, db
+from models import AcsConfigChange, AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsMapHistory, AcsParameter, AcsTask, ONU, db
 
 bp = Blueprint('acs', __name__)
 _VIEW = 'view_onus'
@@ -166,6 +168,7 @@ def onu_acs(onu_id):
     tasks = AcsTask.query.filter_by(device_key=d.device_key).order_by(AcsTask.id.desc()).limit(TASK_LIMIT).all()
     out['tasks'] = [_task_dict(t) for t in tasks]
     out['state'] = acs_state.device_state(d.id)
+    out['config'] = _config_view(onu_id, d)
     # Pembanding dari OLT — sumber berbeda, ditampilkan terpisah (tidak menimpa nilai ACS).
     out['olt'] = {'onu_rx_power': onu.onu_rx_power if onu.status == 'online' else None,
                   'status': onu.status, 'last_seen': utc_iso(onu.last_seen)}
@@ -203,6 +206,12 @@ def onu_acs_action(onu_id):
     if err:
         return jsonify({'success': False, 'message': err[0]}), err[1]
     user = _user() or 'nms'
+    if action != 'refresh':
+        onu_config.resolve_pending(onu_id)
+        lk = onu_config.current_lock(onu_id)
+        db.session.commit()
+        if lk:
+            return onu_config.locked_response(lk)
     if action == 'refresh':
         root = {'tr098': 'InternetGatewayDevice.', 'tr181': 'Device.'}.get(d.data_model or '')
         if not root:
@@ -307,3 +316,132 @@ def map_history():
     return jsonify({'success': True, 'history': [{
         'onu_id': h.onu_id, 'device_key': h.device_key, 'action': h.action, 'confidence': h.confidence,
         'by_user': h.by_user, 'note': h.note, 'at': utc_iso(h.at)} for h in rows]})
+
+
+# ---------------------------------------------------------------- Phase 9: ubah konfigurasi via ACS
+
+PPPOE_CONFIRM = 'UBAH PPPOE'
+CHANGE_LIMIT = 10
+
+
+def _config_view(onu_id, d):
+    onu_config.resolve_pending(onu_id)
+    lk = onu_config.current_lock(onu_id)
+    db.session.commit()
+    w = onu_config.wlans(d.id, d.data_model)
+    pp = onu_config.pppoe(d.id, d.data_model)
+    changes = (AcsConfigChange.query.filter_by(onu_id=onu_id).order_by(AcsConfigChange.id.desc())
+               .limit(CHANGE_LIMIT).all())
+    return {
+        'wlans': [{'key': x['key'], 'ssid': x['ssid'], 'band': x['band'],
+                   'can_set_password': bool(x['passphrase_path'])} for x in w],
+        'pppoe': {'username': pp['username']} if pp else None,
+        'owners': onu_config.owners(onu_id),
+        'lock': onu_config.lock_dict(lk),
+        'changes': [onu_config.change_dict(c) for c in changes],
+    }
+
+
+@bp.route('/api/onu/<int:onu_id>/acs/config', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def onu_acs_config(onu_id):
+    """Ubah WiFi / PPPoE lewat Native ACS: SPV lalu GPV baca-ulang (diverifikasi saat dibaca)."""
+    if not current_user.has_permission('configure_onu'):
+        return jsonify({'success': False, 'message': 'butuh izin configure_onu'}), 403
+    data = request.get_json(silent=True) or {}
+    domain = data.get('domain')
+    if domain not in ('wifi', 'wan'):
+        return jsonify({'success': False, 'message': 'domain harus wifi atau wan'}), 400
+    _, d, err = _mapped_device(onu_id)
+    if err:
+        return jsonify({'success': False, 'message': err[0]}), err[1]
+    ssid_type = 'string'
+    params, expected, previous, secrets_n = [], {}, {}, 0
+    if domain == 'wifi':
+        ssid, pw = data.get('ssid'), data.get('password')
+        ssid = ssid if isinstance(ssid, str) and ssid != '' else None
+        pw = pw if isinstance(pw, str) and pw != '' else None
+        msg = onu_config.validate_wifi(ssid, pw)
+        if msg:
+            return jsonify({'success': False, 'message': msg}), 400
+        w = next((x for x in onu_config.wlans(d.id, d.data_model) if x['key'] == data.get('key')), None)
+        if w is None:
+            return jsonify({'success': False, 'message': 'WLAN tidak dikenal — jalankan "Ambil parameter" dulu'}), 409
+        if ssid is not None and ssid != w['ssid']:
+            params.append({'name': w['key'], 'value': ssid, 'xsd_type': ssid_type})
+            expected[w['key']], previous[w['key']] = ssid, w['ssid']
+        if pw is not None:
+            if not w['passphrase_path']:
+                return jsonify({'success': False, 'message': 'path password WLAN ini belum dilaporkan modem'}), 409
+            params.append({'name': w['passphrase_path'], 'value': pw, 'xsd_type': 'string'})
+            secrets_n += 1
+    else:
+        if data.get('confirm') != PPPOE_CONFIRM:
+            return jsonify({'success': False, 'message': f'ubah PPPoE butuh konfirmasi "{PPPOE_CONFIRM}"'}), 400
+        user_v, pw = data.get('username'), data.get('password')
+        user_v = user_v if isinstance(user_v, str) and user_v != '' else None
+        pw = pw if isinstance(pw, str) and pw != '' else None
+        msg = onu_config.validate_pppoe(user_v, pw)
+        if msg:
+            return jsonify({'success': False, 'message': msg}), 400
+        pp = onu_config.pppoe(d.id, d.data_model)
+        if pp is None:
+            return jsonify({'success': False, 'message': 'koneksi PPPoE belum dilaporkan modem — jalankan "Ambil parameter" dulu'}), 409
+        if user_v is not None and user_v != pp['username']:
+            params.append({'name': pp['username_path'], 'value': user_v, 'xsd_type': 'string'})
+            expected[pp['username_path']], previous[pp['username_path']] = user_v, pp['username']
+        if pw is not None:
+            params.append({'name': pp['password_path'], 'value': pw, 'xsd_type': 'string'})
+            secrets_n += 1
+    if not params:
+        return jsonify({'success': False, 'message': 'tidak ada perubahan'}), 400
+    conflict = onu_config.owner_conflict(onu_id, domain, 'acs', bool(data.get('override_owner')))
+    if conflict:
+        return conflict
+    # Kunci dulu (acquire juga merapikan perubahan lama), baru catat perubahan baru.
+    try:
+        lk = onu_config.acquire(onu_id, 'acs', f'ubah {domain}',
+                                onu_config.acs_lock_ttl(acs_state.inform_interval(d.id)))
+    except onu_config.Locked as e:
+        db.session.rollback()
+        return onu_config.locked_response(e.lock)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    ch = AcsConfigChange(onu_id=onu_id, device_id=d.id, domain=domain, expected=json.dumps(expected),
+                         previous=json.dumps(previous), secrets=secrets_n, status='pending',
+                         created_by=_user(), created_at=now)
+    db.session.add(ch)
+    db.session.flush()
+    lk.ref = ch.id
+    # Commit SEBELUM memanggil layanan ACS: dengan SQLite, transaksi tulis yang terbuka akan
+    # menahan penulisan tugas oleh layanan ACS (saling tunggu sampai timeout).
+    db.session.commit()
+    user = _user() or 'nms'
+    try:
+        spv = acs_client.create_task(d.device_key, {'rpc': 'SetParameterValues', 'params': params,
+                                                    'parameter_key': f'nms-cfg-{ch.id}'},
+                                     created_by=user, idempotency_key=f'cfg{ch.id}-spv')
+        ch.spv_task_id = spv.get('id')
+        db.session.commit()
+        if expected:
+            ver = acs_client.create_task(d.device_key, {'rpc': 'GetParameterValues', 'names': list(expected)},
+                                         created_by=user, idempotency_key=f'cfg{ch.id}-verify')
+            ch.verify_task_id = ver.get('id')
+            db.session.commit()
+    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
+        db.session.rollback()
+        code = 503 if isinstance(e, acs_client.AcsUnavailable) else 400
+        if ch.spv_task_id is None:
+            # Belum ada yang terkirim: batalkan catatan & lepas kunci.
+            onu_config.release(onu_id, 'acs', ref=ch.id)
+            db.session.delete(ch)
+        else:
+            # SPV sudah antre tapi tugas baca-ulang gagal dibuat → hasil 'unknown' setelah SPV selesai.
+            ch.detail = 'tugas baca-ulang gagal dibuat'
+        db.session.commit()
+        return jsonify({'success': False, 'message': str(e)}), code
+    # Detail log tanpa nilai rahasia.
+    log_action(f'acs_config_{domain}', 'acs', target=f'ONU {onu_id} ({onu_name(onu_id)})',
+               detail=json.dumps({'changes': list(expected) + [f'{secrets_n} nilai rahasia'] * bool(secrets_n),
+                                  'task': ch.spv_task_id}, ensure_ascii=False))
+    return jsonify({'success': True, 'change': onu_config.change_dict(ch), 'delivery': 'next_inform'})

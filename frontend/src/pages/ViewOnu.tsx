@@ -16,6 +16,7 @@ import { useState, useEffect, useRef } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useHasPerm } from '../hooks/useHasPerm';
 import { AcsNativePanel } from '../components/acs/AcsNativePanel';
+import { fetchOmciConfig } from '../lib/onuConfig';
 import { useTranslation } from 'react-i18next';
 import { LossBudget } from '../components/ftth/LossBudget';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
@@ -290,7 +291,7 @@ export function ViewOnu() {
     const ok = await confirm({ title: t('vo.delSvcTitle', { n: svcIdx }), message: t('vo.delSvcMsg', { n: svcIdx }), confirmLabel: t('common.delete'), variant: 'danger' });
     if (!ok) return;
     try {
-      const res = await fetch(`/api/onu/${onuId}/wan-service/${svcIdx}`, {
+      const res = await fetchOmciConfig(`/api/onu/${onuId}/wan-service/${svcIdx}`, {
         method: 'DELETE', headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'include',
       });
       const d = await res.json();
@@ -1149,7 +1150,7 @@ function WanEditModal({ data, onuId, oltId, serialNumber, onClose, onSuccess }: 
   const save = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/onu/${onuId}/wan-service/${svcIdx}`, {
+      const res = await fetchOmciConfig(`/api/onu/${onuId}/wan-service/${svcIdx}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
         body: JSON.stringify({
           vlan, service_name: svc.service_name || `service${svcIdx}`,
@@ -1283,7 +1284,7 @@ function SectionEditModal({ data, onuId, oltId, onClose, onSuccess }: { data: Re
       } else if (section === 'tr069') {
         payload.data = { tr069Status: 'enable', acs_url: acsUrl, username, password, vlan: tr069VlanMode === 'tag' ? tr069Vlan : 'untag', priority };
       }
-      const res = await fetch(`/api/onu/${onuId}/section-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(payload) });
+      const res = await fetchOmciConfig(`/api/onu/${onuId}/section-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(payload) });
       const d = await res.json();
       if (d.success) {
         // Delay refetch to let OLT apply changes (especially for interface eth state)
@@ -1307,7 +1308,7 @@ function SectionEditModal({ data, onuId, oltId, onClose, onSuccess }: { data: Re
     if (ok) {
       try {
         const deleteData = section === 'wifi' ? { ssid_num: Number(ssidNum) } : {};
-        const res = await fetch(`/api/onu/${onuId}/section-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ section, action: 'delete', index: data.index, data: deleteData }) });
+        const res = await fetchOmciConfig(`/api/onu/${onuId}/section-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ section, action: 'delete', index: data.index, data: deleteData }) });
         const d = await res.json();
         if (d.success) { onSuccess(); toast.success(t('vo.deleted')); } else { toast.error(d.message || 'Failed'); }
       } catch { toast.error('Failed'); }
@@ -1487,7 +1488,7 @@ function AclEditModal({ data, onuId, onClose, onSuccess }: { data: Record<string
     try {
       // For edit: data.index is the 1-based acl_id from OLT. For new: use newIndex (also 1-based).
       const aclIndex = typeof data.index === 'number' ? data.index : (typeof data.newIndex === 'number' ? data.newIndex : 1);
-      const res = await fetch(`/api/onu/${onuId}/section-config`, {
+      const res = await fetchOmciConfig(`/api/onu/${onuId}/section-config`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
         body: JSON.stringify({
           section: 'acl', action: isNew ? 'create' : 'edit',
@@ -1505,7 +1506,7 @@ function AclEditModal({ data, onuId, onClose, onSuccess }: { data: Record<string
     const ok = await confirm({ title: t('vo.deleteAcl'), message: t('vo.deleteAclMsg'), confirmLabel: t('common.delete'), variant: 'danger' });
     if (ok) {
       try {
-        const res = await fetch(`/api/onu/${onuId}/section-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ section: 'acl', action: 'delete', index: data.index, data: {} }) });
+        const res = await fetchOmciConfig(`/api/onu/${onuId}/section-config`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ section: 'acl', action: 'delete', index: data.index, data: {} }) });
         const d = await res.json();
         if (d.success) { onSuccess(); toast.success(t('vo.aclDeleted')); } else { toast.error(d.message || 'Failed'); }
       } catch { toast.error('Failed'); }

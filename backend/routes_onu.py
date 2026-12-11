@@ -6,6 +6,7 @@ from flask import Blueprint, request, jsonify, g, session, redirect
 from flask_login import login_required, current_user
 from datetime import datetime, timezone, timedelta
 from functools import wraps
+import onu_config
 import logging, re, threading, os, json, time, hashlib, shutil, hmac
 
 from sqlalchemy import or_
@@ -1587,6 +1588,7 @@ def get_onu_types():
 
 @bp.route('/api/onu/<int:onu_id>/wan-service/<int:svc_idx>', methods=['POST'])
 @permission_required('configure_onu')
+@onu_config.omci_guard(lambda d: 'wan')
 def onu_wan_service_edit(onu_id, svc_idx):
     """Edit WAN service configuration via CLI (SSH or Telnet).
     Matches R-Config modal: Status, VLAN, CoS, Download/Upload profiles,
@@ -1804,6 +1806,7 @@ def onu_wan_service_edit(onu_id, svc_idx):
 
 @bp.route('/api/onu/<int:onu_id>/wan-service/<int:svc_idx>', methods=['DELETE'])
 @permission_required('configure_onu')
+@onu_config.omci_guard(lambda d: 'wan')
 def onu_wan_service_delete(onu_id, svc_idx):
     """Delete a WAN service configuration via CLI (SSH or Telnet).
     Removes: service, wan-ip, pppoe, service-port, tcont, gemport for the given index."""
@@ -1991,6 +1994,7 @@ def update_onu_field(onu_id):
 
 @bp.route('/api/onu/<int:onu_id>/section-config', methods=['POST'])
 @permission_required('configure_onu')
+@onu_config.omci_guard(lambda d: {'wifi': 'wifi', 'lan': 'lan'}.get(d.get('section')))
 def onu_section_config(onu_id):
     """Update section config (WiFi/LAN/VEIP/TR069) on OLT via CLI (SSH or Telnet).
     Uses correct ZTE C320 pon-onu-mng context commands."""
