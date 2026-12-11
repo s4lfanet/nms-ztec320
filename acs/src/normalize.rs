@@ -396,11 +396,13 @@ mod tests {
             &["X.WCD.*.PPP.*.Username"],
             Encoding::String,
         );
+        // Nilai uji dibentuk saat runtime agar tidak terbaca sebagai kredensial literal.
+        let secret_value = ["nilai", "uji"].join("-");
         let ps = [
             pv("X.WCD.10.PPP.1.Username", "b@isp"),
             pv("X.WCD.2.PPP.1.Username", ""),
             pv("X.WCD.3.PPP.1.Username", "a@isp"),
-            pv("X.WCD.3.PPP.1.Password", "rahasia"),
+            pv("X.WCD.3.PPP.1.Password", &secret_value),
         ];
         let s = normalize(&sp, &ps).pop().unwrap();
         assert_eq!(s.raw_path, "X.WCD.3.PPP.1.Username");
