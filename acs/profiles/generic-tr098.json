@@ -1,0 +1,69 @@
+{
+  "key": "generic-tr098",
+  "version": 1,
+  "vendor": "Generik TR-098",
+  "status": "unverified",
+  "data_model": "tr098",
+  "params": {
+    "device.uptime": {
+      "paths": [
+        "InternetGatewayDevice.DeviceInfo.UpTime"
+      ],
+      "encoding": "integer"
+    },
+    "wifi.ssid_24": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.SSID"
+      ],
+      "encoding": "string"
+    },
+    "wifi.enabled_24": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.Enable"
+      ],
+      "encoding": "boolean"
+    },
+    "wifi.clients_24": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.TotalAssociations"
+      ],
+      "encoding": "integer"
+    },
+    "wan.pppoe_username": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.*.WANPPPConnection.*.Username"
+      ],
+      "encoding": "string"
+    },
+    "wan.ip": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.*.WANPPPConnection.*.ExternalIPAddress",
+        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.*.WANIPConnection.*.ExternalIPAddress"
+      ],
+      "encoding": "string"
+    },
+    "wan.status": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.*.WANPPPConnection.*.ConnectionStatus",
+        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.*.WANIPConnection.*.ConnectionStatus"
+      ],
+      "encoding": "string"
+    },
+    "lan.hosts": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries"
+      ],
+      "encoding": "integer"
+    }
+  },
+  "refresh": [
+    "InternetGatewayDevice.DeviceInfo.",
+    "InternetGatewayDevice.ManagementServer.",
+    "InternetGatewayDevice.WANDevice.",
+    "InternetGatewayDevice.LANDevice."
+  ],
+  "notes": "Hanya path objek standar TR-098. TR-098 tidak mendefinisikan daya optik GPON (selalu ekstensi vendor), jadi profil generik tidak memetakan optik. Indeks WLAN 5 GHz berbeda per vendor sehingga hanya 2,4 GHz (instance 1) yang dipetakan.",
+  "sources": [
+    "Broadband Forum TR-098 Amendment 2 (objek DeviceInfo, LANDevice.WLANConfiguration, WANDevice.WANConnectionDevice)"
+  ]
+}

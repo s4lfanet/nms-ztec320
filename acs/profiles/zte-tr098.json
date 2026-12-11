@@ -1,0 +1,55 @@
+{
+  "key": "zte-tr098",
+  "version": 1,
+  "vendor": "ZTE",
+  "status": "unverified",
+  "data_model": "tr098",
+  "extends": "generic-tr098",
+  "match": {
+    "manufacturer": [
+      "zte"
+    ]
+  },
+  "params": {
+    "optical.rx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.RXPower"
+      ],
+      "encoding": "auto_dbm"
+    },
+    "optical.tx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.TXPower"
+      ],
+      "encoding": "auto_dbm"
+    },
+    "optical.temperature": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.Temperature"
+      ],
+      "encoding": "celsius"
+    },
+    "wifi.ssid_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.SSID"
+      ],
+      "encoding": "string"
+    },
+    "wifi.enabled_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.Enable"
+      ],
+      "encoding": "boolean"
+    },
+    "wifi.clients_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.TotalAssociations"
+      ],
+      "encoding": "integer"
+    }
+  },
+  "notes": "Sebagian firmware ZTE dilaporkan memberi RXPower dalam satuan daya (µW/0,1 µW), bukan dBm — auto_dbm bisa salah untuk firmware itu. Satuan harus dipastikan dari dump GPV modem nyata (F609/F670L) sebelum status dinaikkan.",
+  "sources": [
+    "Pola path yang umum dipakai pada integrasi GenieACS untuk ONT ZTE ZXHN (belum diuji di perangkat milik pemilik)"
+  ]
+}

@@ -18,6 +18,9 @@ CREATE TABLE acs_devices (
 	last_inform_at TIMESTAMP WITHOUT TIME ZONE, 
 	last_boot_at TIMESTAMP WITHOUT TIME ZONE, 
 	last_bootstrap_at TIMESTAMP WITHOUT TIME ZONE, 
+	profile_key VARCHAR(64), 
+	profile_version INTEGER, 
+	profile_status VARCHAR(24), 
 	PRIMARY KEY (id), 
 	CONSTRAINT uq_acs_devices_key UNIQUE (device_key)
 );

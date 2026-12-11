@@ -1,0 +1,15 @@
+{
+  "key": "fiberhome-tr098",
+  "version": 1,
+  "vendor": "FiberHome",
+  "status": "unverified",
+  "data_model": "tr098",
+  "extends": "generic-tr098",
+  "match": {
+    "manufacturer": [
+      "fiberhome"
+    ]
+  },
+  "notes": "Path daya optik dan indeks WLAN 5 GHz FiberHome belum diketahui pasti, jadi sengaja tidak dipetakan (tidak ditebak). Isi setelah ada dump GPV dari modem nyata (mis. HG6243C/HG6145F).",
+  "sources": []
+}

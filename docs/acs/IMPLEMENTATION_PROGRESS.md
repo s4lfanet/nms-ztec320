@@ -12,8 +12,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 6 — DB (revisi A) | ✅ | #229 | `acs_devices`, `acs_device_events`, `acs_parameters`; Inform tersimpan |
 | 10 — Antrean tugas | ✅ | #230 | Persisten, retry/unknown, rahasia terenkripsi, API internal; dikirim saat Inform berikutnya |
 | 7 — Pemetaan ONU ↔ ACS | ✅ | #231 | Rekonsiliasi otomatis + manual, riwayat, API |
-| 8 — Panel Native ACS di View ONU | ✅ | (PR ini) | Data perangkat, parameter, event, tugas, aksi refresh/reboot/factory reset |
-| 3, 4, 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 8 — Panel Native ACS di View ONU | ✅ | #232 | Data perangkat, parameter, event, tugas, aksi refresh/reboot/factory reset |
+| 3 — Profil vendor | ✅ | (PR ini) | Skema + validator, 5 profil (semua `unverified`), dipilih saat Inform, akar refresh |
+| 4, 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -157,3 +158,26 @@ diverifikasi — bisa berbeda dari asumsi (ditangani lewat tautan manual).
 
 Belum: Connection Request (perintah langsung), set parameter (WiFi/PPPoE) dari UI, halaman ACS
 tersendiri (Phase 11), panel hibrida OMCI/ACS (Phase 9). Uji di modem fisik belum dilakukan.
+
+## Phase 3 — rincian
+
+- **Profil** di `acs/profiles/*.json` (panduan: `acs/profiles/README.md`), ditanam ke biner dan
+  divalidasi saat start (`src/profiles.rs`): key = nama file, domain & `encoding` dari daftar tetap,
+  path harus sesuai data model, path rahasia ditolak, `auto_dbm` hanya untuk `unverified`, status
+  terverifikasi wajib `sources`, `extends` tanpa lingkaran, tepat satu profil generik per data model.
+- **Profil bawaan**: `generic-tr098`, `generic-tr181` (path standar Broadband Forum; satuan optik
+  TR-181 0,001 dBm), `huawei-tr098`, `zte-tr098`, `fiberhome-tr098`. Semua `unverified`.
+  FiberHome sengaja tanpa path optik/WLAN 5 GHz — belum diketahui, tidak ditebak.
+- **Pemilihan** tiap Inform → `acs_devices.profile_key/profile_version/profile_status` (kolom baru:
+  model, `migrate_schema` add_col, revisi Alembic `l2d3e4f5a6b7`).
+- **API internal**: `GET /api/v1/profiles`, `GET /api/v1/profiles/{key}` (parameter efektif).
+- **"Ambil parameter"** memakai akar `refresh` profil (diwarisi lewat `extends`), cadangan akar
+  data model. Panel menampilkan profil + statusnya.
+- **Uji**: Rust 26 unit + integrasi (SQLite & PostgreSQL 16), backend 1087, vitest 53.
+  E2E simulator: Huawei→huawei-tr098, ZTE→zte-tr098, FiberHome→fiberhome-tr098,
+  Nokia (TR-181)→generic-tr181; refresh berakar profil membaca jumlah parameter yang sama dengan
+  seluruh pohon (37/38). Catatan: simulator mengirim `OpticalSignalLevel` dalam dBm, bukan
+  0,001 dBm seperti spesifikasi — diperbaiki di Phase 5a; normalisasi (Phase 4) akan menandai
+  nilai di luar rentang, bukan menyesuaikan diri dengan simulator.
+
+Belum: normalisasi nilai (Phase 4), override profil lokal dari DB, verifikasi modem fisik.

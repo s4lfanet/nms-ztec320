@@ -42,6 +42,8 @@ def _device_dict(d, m=None, onu=None):
         'first_seen_at': utc_iso(d.first_seen_at),
         'last_inform_at': utc_iso(d.last_inform_at),
         'last_boot_at': utc_iso(d.last_boot_at),
+        'profile': ({'key': d.profile_key, 'version': d.profile_version, 'status': d.profile_status}
+                    if d.profile_key else None),
         'map': _map_dict(m, onu) if m else None,
     }
 
@@ -174,6 +176,14 @@ def _mapped_device(onu_id):
     return m, db.session.get(AcsDevice, m.device_id), None
 
 
+
+def _refresh_roots(d, root):
+    """Akar GPV untuk "Ambil parameter": dari profil vendor (lebih kecil dari seluruh pohon,
+    yang di modem nyata bisa ribuan parameter); profil tak dikenal/tanpa refresh → akar."""
+    prof = acs_client.profile(d.profile_key) if d.profile_key else None
+    roots = [r for r in (prof or {}).get('refresh') or [] if isinstance(r, str) and r.startswith(root)]
+    return roots[:16] or [root]
+
 @bp.route('/api/onu/<int:onu_id>/acs/action', methods=['POST'])
 @login_required
 @permission_required(_MANAGE)
@@ -192,7 +202,11 @@ def onu_acs_action(onu_id):
         root = {'tr098': 'InternetGatewayDevice.', 'tr181': 'Device.'}.get(d.data_model or '')
         if not root:
             return jsonify({'success': False, 'message': 'data model perangkat belum diketahui'}), 409
-        req = {'rpc': 'GetParameterValues', 'names': [root]}
+        try:
+            names = _refresh_roots(d, root)
+        except acs_client.AcsUnavailable as e:
+            return jsonify({'success': False, 'message': str(e)}), 503
+        req = {'rpc': 'GetParameterValues', 'names': names}
     elif action == 'reboot':
         req = {'rpc': 'Reboot', 'command_key': f'nms-{int(time.time())}'}
     else:

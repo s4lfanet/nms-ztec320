@@ -441,3 +441,58 @@ def test_acs_client_without_token_is_unavailable(monkeypatch):
     assert acs_client.configured() is False
     with pytest.raises(acs_client.AcsUnavailable):
         acs_client.create_task('k', {'rpc': 'Reboot', 'command_key': ''})
+
+
+# ---- Phase 3: profil vendor ----
+
+def _set_profile(key, status='unverified'):
+    d = AcsDevice.query.first()
+    d.profile_key, d.profile_version, d.profile_status = key, 1, status
+    db.session.commit()
+
+
+def test_onu_acs_detail_includes_profile(client):
+    with app.app_context():
+        oid, _, _ = _setup_mapped()
+        _set_profile('huawei-tr098')
+    login(client)
+    r = client.get(f'/api/onu/{oid}/acs').get_json()
+    assert r['device']['profile'] == {'key': 'huawei-tr098', 'version': 1, 'status': 'unverified'}
+
+
+def test_refresh_uses_profile_roots_and_falls_back(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(acs_client, 'create_task',
+                        lambda key, req, **kw: calls.append(req) or {'id': 1, 'status': 'queued', 'delivery': 'next_inform'})
+    profiles = {'huawei-tr098': {'refresh': ['InternetGatewayDevice.DeviceInfo.', 'InternetGatewayDevice.WANDevice.',
+                                             'Device.Asing.']}}
+    monkeypatch.setattr(acs_client, 'profile', lambda key: profiles.get(key))
+    with app.app_context():
+        oid, _, _ = _setup_mapped()
+        _set_profile('huawei-tr098')
+    login(client)
+    assert client.post(f'/api/onu/{oid}/acs/action', json={'action': 'refresh'}, headers=H).status_code == 200
+    # Akar dari profil; akar dari data model lain dibuang.
+    assert calls[-1]['names'] == ['InternetGatewayDevice.DeviceInfo.', 'InternetGatewayDevice.WANDevice.']
+    with app.app_context():
+        _set_profile('tidak-dikenal')
+    # Profil tidak dikenal → seluruh akar data model.
+    client.post(f'/api/onu/{oid}/acs/action', json={'action': 'refresh', 'n': 2}, headers=H)
+    assert calls[-1]['names'] == ['InternetGatewayDevice.']
+
+
+def test_refresh_profile_lookup_unavailable_is_503(client, monkeypatch):
+    def down(key):
+        raise acs_client.AcsUnavailable('layanan Native ACS tidak dapat dihubungi')
+    monkeypatch.setattr(acs_client, 'profile', down)
+    with app.app_context():
+        oid, _, _ = _setup_mapped()
+        _set_profile('zte-tr098')
+    login(client)
+    assert client.post(f'/api/onu/{oid}/acs/action', json={'action': 'refresh'}, headers=H).status_code == 503
+
+
+def test_acs_client_profile_rejects_unsafe_key(monkeypatch):
+    monkeypatch.setattr(acs_client, '_call', lambda *a, **k: pytest.fail('tidak boleh memanggil layanan'))
+    for key in ('', '../status', 'A-B', 'x' * 65, 'a/b'):
+        assert acs_client.profile(key) is None

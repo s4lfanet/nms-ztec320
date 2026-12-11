@@ -1,0 +1,55 @@
+{
+  "key": "huawei-tr098",
+  "version": 1,
+  "vendor": "Huawei",
+  "status": "unverified",
+  "data_model": "tr098",
+  "extends": "generic-tr098",
+  "match": {
+    "manufacturer": [
+      "huawei"
+    ]
+  },
+  "params": {
+    "optical.rx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.RXPower"
+      ],
+      "encoding": "auto_dbm"
+    },
+    "optical.tx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.TXPower"
+      ],
+      "encoding": "auto_dbm"
+    },
+    "optical.temperature": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.Temperature"
+      ],
+      "encoding": "celsius"
+    },
+    "wifi.ssid_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.SSID"
+      ],
+      "encoding": "string"
+    },
+    "wifi.enabled_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.Enable"
+      ],
+      "encoding": "boolean"
+    },
+    "wifi.clients_5": {
+      "paths": [
+        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.5.TotalAssociations"
+      ],
+      "encoding": "integer"
+    }
+  },
+  "notes": "Nama objek ekstensi Huawei memang ditulis 'X_GponInterafceConfig' (salah ketik bawaan firmware). Satuan RX/TX belum dikonfirmasi per firmware sehingga memakai auto_dbm (perilaku integrasi GenieACS yang sudah berjalan). Instance WLAN 5 GHz = 5 pada model dual-band; belum diuji di modem.",
+  "sources": [
+    "Pola path yang umum dipakai pada integrasi GenieACS untuk ONT Huawei EchoLife (belum diuji di perangkat milik pemilik)"
+  ]
+}

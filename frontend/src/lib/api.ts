@@ -76,7 +76,7 @@ export interface FlowIfaces { success: boolean; exporters: { exporter: string; n
 
 // ---- Native ACS (Phase 8) ----
 export interface AcsMapInfo { onu_id: number; onu_name: string | null; onu_serial: string | null; confidence: string; reason: string | null; pinned: boolean; stale: boolean; linked_at: string | null; linked_by: string | null; checked_at: string | null }
-export interface AcsDeviceInfo { id: number; device_key: string; manufacturer: string; oui: string; product_class: string; serial_number: string; model_name: string | null; software_version: string | null; hardware_version: string | null; data_model: string | null; last_ip: string | null; inform_count: number; first_seen_at: string | null; last_inform_at: string | null; last_boot_at: string | null; map: AcsMapInfo | null }
+export interface AcsDeviceInfo { id: number; device_key: string; manufacturer: string; oui: string; product_class: string; serial_number: string; model_name: string | null; software_version: string | null; hardware_version: string | null; data_model: string | null; last_ip: string | null; inform_count: number; first_seen_at: string | null; last_inform_at: string | null; last_boot_at: string | null; profile: { key: string; version: number | null; status: string | null } | null; map: AcsMapInfo | null }
 export interface AcsCandidate { device_id: number; device_key: string; confidence: string; reason: string }
 export interface AcsParam { path: string; value: string; type: string; secret: boolean; updated_at: string | null }
 export interface AcsEvent { code: string; command_key: string; detail: string | null; at: string | null }
