@@ -81,7 +81,8 @@ export interface AcsCandidate { device_id: number; device_key: string; confidenc
 export interface AcsParam { path: string; value: string; type: string; secret: boolean; updated_at: string | null }
 export interface AcsEvent { code: string; command_key: string; detail: string | null; at: string | null }
 export interface AcsTaskInfo { id: number; rpc: string; status: string; attempts: number; max_attempts: number; created_at: string | null; claimed_at: string | null; finished_at: string | null; fault_code: number | null; fault_string: string | null; created_by: string | null; result: Record<string, unknown> | null }
-export interface OnuAcsResponse { success: boolean; enabled: boolean; service_configured: boolean; device: AcsDeviceInfo | null; candidates: AcsCandidate[]; params: AcsParam[]; params_truncated?: boolean; events: AcsEvent[]; tasks: AcsTaskInfo[] }
+export interface AcsStateItem { domain: string; value: string | null; unit: string; valid: boolean; note: string | null; raw_value: string; raw_path: string; encoding: string; profile_key: string | null; profile_version: number | null; updated_at: string | null; age_seconds: number | null; stale: boolean }
+export interface OnuAcsResponse { success: boolean; enabled: boolean; service_configured: boolean; device: AcsDeviceInfo | null; candidates: AcsCandidate[]; params: AcsParam[]; params_truncated?: boolean; events: AcsEvent[]; tasks: AcsTaskInfo[]; state?: { items: AcsStateItem[]; inform_interval: number | null; stale_after_seconds: number }; olt?: { onu_rx_power: number | null; status: string; last_seen: string | null } }
 export type AcsAction = 'refresh' | 'reboot' | 'factory_reset';
 
 export const api = {

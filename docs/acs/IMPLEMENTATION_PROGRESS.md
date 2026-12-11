@@ -13,8 +13,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 10 — Antrean tugas | ✅ | #230 | Persisten, retry/unknown, rahasia terenkripsi, API internal; dikirim saat Inform berikutnya |
 | 7 — Pemetaan ONU ↔ ACS | ✅ | #231 | Rekonsiliasi otomatis + manual, riwayat, API |
 | 8 — Panel Native ACS di View ONU | ✅ | #232 | Data perangkat, parameter, event, tugas, aksi refresh/reboot/factory reset |
-| 3 — Profil vendor | ✅ | (PR ini) | Skema + validator, 5 profil (semua `unverified`), dipilih saat Inform, akar refresh |
-| 4, 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 3 — Profil vendor | ✅ | #233 | Skema + validator, 5 profil (semua `unverified`), dipilih saat Inform, akar refresh |
+| 4 — Normalisasi | ✅ | (PR ini) | `acs_device_state` per domain, satuan dari profil, nilai tak wajar ditandai |
+| 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -181,3 +182,26 @@ tersendiri (Phase 11), panel hibrida OMCI/ACS (Phase 9). Uji di modem fisik belu
   nilai di luar rentang, bukan menyesuaikan diri dengan simulator.
 
 Belum: normalisasi nilai (Phase 4), override profil lokal dari DB, verifikasi modem fisik.
+
+## Phase 4 — rincian
+
+- **Rust `src/normalize.rs`**: tiap parameter yang masuk (Inform dan hasil "Ambil parameter")
+  dinormalisasi memakai profil perangkat → upsert `acs_device_state` (satu baris per domain:
+  nilai, satuan, nilai & path mentah, encoding, versi profil, waktu). Domain yang tidak ada di
+  parameter baru tidak disentuh. Pola `*` = indeks instance angka; instance terkecil yang terisi
+  dipilih.
+- **Konversi**: dBm, dBm×10/×100/×1000, mW, µW, 0,1 µW (→ 10·log₁₀), °C, °C×10, °C/256, teks,
+  bilangan bulat, boolean. `auto_dbm` = tebakan rentang, ditandai "satuan ditebak".
+- **Tidak mengarang nilai**: tak bisa diubah / di luar rentang fisik → `value` NULL, `valid` false,
+  alasan + nilai mentah tetap tersimpan. RX di atas −8 dBm (jenuh penerima GPON) dan TX di bawah
+  +0,5 dBm (minimum ONU G.984.2) tetap ditampilkan tapi diberi peringatan "periksa satuan".
+- **NMS**: model `AcsDeviceState` (+ Alembic `m3e4f5a6b7c8`, `ACS_SERVICE_TABLES`, `/readyz`
+  mewajibkan tabelnya), `acs_state.py` (umur; basi bila > 2× interval inform yang dilaporkan,
+  min. 10 menit). `GET /api/onu/<id>/acs` memuat `state` + `olt` (RX dari OLT, terpisah).
+- **UI**: blok "Nilai terbaca dari modem" — nilai + umur, nilai mentah bila tak valid, catatan
+  satuan; RX OLT berdampingan dengan RX ACS, masing-masing berlabel sumbernya.
+- **Uji**: Rust 33 unit (angka uji dari definisi satuan, bukan simulator) + integrasi SQLite &
+  PostgreSQL; backend 25 tes ACS; vitest. E2E simulator: Huawei 13 domain terisi; TR-181
+  simulator (dBm, bukan 0,001 dBm) → RX/TX tertangkap peringatan satuan, bukan diterima diam-diam.
+
+Belum: satuan pasti per vendor (butuh modem fisik), tool AI untuk nilai ACS (Phase 12).

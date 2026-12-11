@@ -178,6 +178,7 @@ async fn ready_with_postgres_when_configured() {
     for t in [
         "acs_task_attempts",
         "acs_tasks",
+        "acs_device_state",
         "acs_parameters",
         "acs_device_events",
         "acs_devices",

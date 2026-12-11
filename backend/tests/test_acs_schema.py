@@ -18,6 +18,7 @@ MIGRATIONS = [os.path.join(HERE, '..', 'migrations', 'versions', f) for f in (
     'j0b1c2d3e4f5_add_acs_task_queue.py',
     'k1c2d3e4f5a6_add_acs_device_map.py',
     'l2d3e4f5a6b7_add_acs_device_profile.py',
+    'm3e4f5a6b7c8_add_acs_device_state.py',
 )]
 
 

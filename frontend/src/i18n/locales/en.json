@@ -3532,6 +3532,30 @@
       "physical_verified": "device verified",
       "firmware_verified": "firmware verified",
       "unsupported": "unsupported"
+    },
+    "readings": "Values read from the modem",
+    "invalid": "invalid",
+    "on": "on",
+    "off": "off",
+    "oltRx": "RX according to OLT",
+    "staleValue": "stale —",
+    "readAt": "read",
+    "raw": "raw",
+    "dom": {
+      "optical.rx_power": "Optical RX",
+      "optical.tx_power": "Optical TX",
+      "optical.temperature": "Module temperature",
+      "wan.status": "WAN status",
+      "wan.ip": "WAN IP",
+      "wan.pppoe_username": "PPPoE user",
+      "wifi.ssid_24": "SSID 2.4 GHz",
+      "wifi.enabled_24": "WiFi 2.4 GHz",
+      "wifi.clients_24": "Clients 2.4 GHz",
+      "wifi.ssid_5": "SSID 5 GHz",
+      "wifi.enabled_5": "WiFi 5 GHz",
+      "wifi.clients_5": "Clients 5 GHz",
+      "lan.hosts": "Connected devices",
+      "device.uptime": "Uptime (seconds)"
     }
   }
 }

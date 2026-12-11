@@ -35,6 +35,11 @@ function base(over: Partial<OnuAcsResponse> = {}): OnuAcsResponse {
       profile: { key: 'generic-tr181', version: 1, status: 'unverified' },
       map: { onu_id: 7, onu_name: 'pel-1', onu_serial: 'ZTEGC0FFEE01', confidence: 'exact', reason: 'serial', pinned: false, stale: false, linked_at: null, linked_by: null, checked_at: null },
     },
+    state: { inform_interval: 300, stale_after_seconds: 600, items: [
+      { domain: 'optical.rx_power', value: '-21.5', unit: 'dBm', valid: true, note: 'satuan ditebak (profil belum terverifikasi)', raw_value: '-215', raw_path: 'X.RXPower', encoding: 'auto_dbm', profile_key: 'generic-tr181', profile_version: 1, updated_at: null, age_seconds: 5, stale: false },
+      { domain: 'optical.tx_power', value: null, unit: '', valid: false, note: 'bukan angka', raw_value: 'N/A', raw_path: 'X.TXPower', encoding: 'auto_dbm', profile_key: 'generic-tr181', profile_version: 1, updated_at: null, age_seconds: 5, stale: false },
+    ] },
+    olt: { onu_rx_power: -22.1, status: 'online', last_seen: null },
     ...over,
   };
 }
@@ -62,6 +67,11 @@ describe('AcsNativePanel', () => {
     expect(screen.queryByText('***')).toBeNull();
     expect(screen.getAllByText('V9.9').length).toBeGreaterThan(0);
     expect(screen.getByText('generic-tr181 v1 · belum terverifikasi')).toBeTruthy();
+    // Nilai ternormalisasi: RX ACS dan RX OLT berdampingan, nilai tak valid menampilkan mentahnya.
+    expect(screen.getByText('-21.5 dBm')).toBeTruthy();
+    expect(screen.getByText('-22.1 dBm')).toBeTruthy();
+    expect(screen.getByText('tidak valid')).toBeTruthy();
+    expect(screen.getByText('mentah: N/A')).toBeTruthy();
   });
 
   it('factory reset hanya terkirim setelah kata konfirmasi diketik', async () => {

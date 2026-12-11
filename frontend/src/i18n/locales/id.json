@@ -3532,6 +3532,30 @@
       "physical_verified": "terverifikasi perangkat",
       "firmware_verified": "terverifikasi firmware",
       "unsupported": "tidak didukung"
+    },
+    "readings": "Nilai terbaca dari modem",
+    "invalid": "tidak valid",
+    "on": "aktif",
+    "off": "mati",
+    "oltRx": "RX menurut OLT",
+    "staleValue": "basi —",
+    "readAt": "dibaca",
+    "raw": "mentah",
+    "dom": {
+      "optical.rx_power": "RX optik",
+      "optical.tx_power": "TX optik",
+      "optical.temperature": "Suhu modul",
+      "wan.status": "Status WAN",
+      "wan.ip": "IP WAN",
+      "wan.pppoe_username": "User PPPoE",
+      "wifi.ssid_24": "SSID 2,4 GHz",
+      "wifi.enabled_24": "WiFi 2,4 GHz",
+      "wifi.clients_24": "Klien 2,4 GHz",
+      "wifi.ssid_5": "SSID 5 GHz",
+      "wifi.enabled_5": "WiFi 5 GHz",
+      "wifi.clients_5": "Klien 5 GHz",
+      "lan.hosts": "Perangkat terhubung",
+      "device.uptime": "Uptime (detik)"
     }
   }
 }

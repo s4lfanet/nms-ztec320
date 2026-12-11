@@ -211,6 +211,13 @@ impl DbSink {
             &i.params[..i.params.len().min(MAX_INFORM_PARAMS)],
         )
         .await?;
+        store_state(
+            &mut tx,
+            d,
+            id,
+            &i.params[..i.params.len().min(MAX_INFORM_PARAMS)],
+        )
+        .await?;
         tx.commit().await?;
         Ok(id)
     }
@@ -315,6 +322,61 @@ pub(crate) async fn upsert_params(
             .await?;
     }
     Ok(())
+}
+
+/// Normalisasi parameter yang baru masuk memakai profil perangkat (dibaca di transaksi yang
+/// sama, jadi profil yang baru dipilih Inform ini sudah berlaku) lalu upsert `acs_device_state`.
+/// Profil tidak ada/tidak dikenal → tidak ada yang ditulis.
+pub(crate) async fn store_state(
+    tx: &mut Transaction<'_, Any>,
+    d: Dialect,
+    device_id: i64,
+    params: &[ParamValue],
+) -> Result<usize, sqlx::Error> {
+    let Ok(set) = crate::profiles::builtin() else {
+        return Ok(0);
+    };
+    let row = sqlx::query(AssertSqlSafe(
+        d.sql("SELECT profile_key FROM acs_devices WHERE id = $1"),
+    ))
+    .bind(device_id)
+    .fetch_optional(&mut **tx)
+    .await?;
+    let key: Option<String> = row.and_then(|r| r.try_get::<Option<String>, _>(0).ok().flatten());
+    let Some((profile, spec)) = key
+        .as_deref()
+        .and_then(|k| Some((set.get(k)?, set.params(k)?)))
+    else {
+        return Ok(0);
+    };
+    let states = crate::normalize::normalize(spec, params);
+    let sql = d.sql(
+        "INSERT INTO acs_device_state (device_id, domain, raw_path, raw_value, value, unit, encoding, \
+           valid, note, profile_key, profile_version, updated_at) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, {now}) \
+         ON CONFLICT (device_id, domain) DO UPDATE SET raw_path = excluded.raw_path, \
+           raw_value = excluded.raw_value, value = excluded.value, unit = excluded.unit, \
+           encoding = excluded.encoding, valid = excluded.valid, note = excluded.note, \
+           profile_key = excluded.profile_key, profile_version = excluded.profile_version, \
+           updated_at = excluded.updated_at",
+    );
+    for st in &states {
+        sqlx::query(AssertSqlSafe(sql.clone()))
+            .bind(device_id)
+            .bind(st.domain.as_str())
+            .bind(clip(&st.raw_path, 256))
+            .bind(clip(&st.raw_value, 1024))
+            .bind(st.value.as_deref())
+            .bind(st.unit)
+            .bind(st.encoding)
+            .bind(st.valid)
+            .bind(st.note)
+            .bind(profile.key.as_str())
+            .bind(i64::from(profile.version))
+            .execute(&mut **tx)
+            .await?;
+    }
+    Ok(states.len())
 }
 
 /// `EventSink` yang menyimpan ke DB. Kegagalan DB tidak memutus sesi CWMP
