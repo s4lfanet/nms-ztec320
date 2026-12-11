@@ -13,7 +13,10 @@ import acs_schema
 from models import ACS_TABLES, db
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MIGRATION = os.path.join(HERE, '..', 'migrations', 'versions', 'i9a0b1c2d3e4_add_acs_native_tables.py')
+MIGRATIONS = [os.path.join(HERE, '..', 'migrations', 'versions', f) for f in (
+    'i9a0b1c2d3e4_add_acs_native_tables.py',
+    'j0b1c2d3e4f5_add_acs_task_queue.py',
+)]
 
 
 def test_rust_schema_files_match_models():
@@ -34,10 +37,18 @@ def _indexes(engine):
     return {t: sorted(i['name'] for i in insp.get_indexes(t)) for t in ACS_TABLES}
 
 
-def test_alembic_migration_matches_models_and_downgrades_cleanly():
-    spec = importlib.util.spec_from_file_location('acs_mig', MIGRATION)
-    mig = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mig)
+def _load(path):
+    spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3], path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_alembic_migrations_match_models_and_downgrade_cleanly():
+    migs = [_load(p) for p in MIGRATIONS]
+    # Rantai revisi harus berurutan.
+    for prev, nxt in zip(migs, migs[1:]):
+        assert nxt.down_revision == prev.revision
 
     via_models = sa.create_engine('sqlite://')
     db.metadata.create_all(via_models, tables=[db.metadata.tables[t] for t in ACS_TABLES])
@@ -45,13 +56,15 @@ def test_alembic_migration_matches_models_and_downgrades_cleanly():
     via_alembic = sa.create_engine('sqlite://')
     with via_alembic.begin() as conn:
         with Operations.context(MigrationContext.configure(conn)):
-            mig.upgrade()
+            for m in migs:
+                m.upgrade()
     assert _columns(via_alembic) == _columns(via_models)
     assert _indexes(via_alembic) == _indexes(via_models)
 
     with via_alembic.begin() as conn:
         with Operations.context(MigrationContext.configure(conn)):
-            mig.downgrade()
+            for m in reversed(migs):
+                m.downgrade()
     assert not set(ACS_TABLES) & set(sa.inspect(via_alembic).get_table_names())
 
 

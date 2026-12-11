@@ -30,17 +30,35 @@ impl Dialect {
     }
 
     /// Waktu sekarang (UTC, tanpa zona) sebagai ekspresi SQL.
-    fn now(self) -> &'static str {
+    pub(crate) fn now(self) -> &'static str {
         match self {
             Dialect::Sqlite => "strftime('%Y-%m-%d %H:%M:%S','now')",
             Dialect::Postgres => "(NOW() AT TIME ZONE 'UTC')",
         }
     }
 
-    fn days_ago(self, days: u32) -> String {
+    pub(crate) fn days_ago(self, days: u32) -> String {
         match self {
             Dialect::Sqlite => format!("strftime('%Y-%m-%d %H:%M:%S','now','-{days} days')"),
             Dialect::Postgres => format!("((NOW() AT TIME ZONE 'UTC') - INTERVAL '{days} days')"),
+        }
+    }
+
+    /// Waktu sekarang + `secs` detik (UTC, tanpa zona). `secs` angka, bukan input teks.
+    pub(crate) fn in_secs(self, secs: u64) -> String {
+        match self {
+            Dialect::Sqlite => format!("strftime('%Y-%m-%d %H:%M:%S','now','+{secs} seconds')"),
+            Dialect::Postgres => {
+                format!("((NOW() AT TIME ZONE 'UTC') + INTERVAL '{secs} seconds')")
+            }
+        }
+    }
+
+    /// Kolom waktu sebagai teks `YYYY-MM-DD HH:MM:SS` (driver Any tidak membaca TIMESTAMP PostgreSQL).
+    pub(crate) fn ts(self, col: &str) -> String {
+        match self {
+            Dialect::Sqlite => format!("substr(CAST({col} AS TEXT), 1, 19)"),
+            Dialect::Postgres => format!("to_char({col}, 'YYYY-MM-DD HH24:MI:SS')"),
         }
     }
 
@@ -52,7 +70,7 @@ impl Dialect {
         }
     }
 
-    fn sql(self, template: &str) -> String {
+    pub(crate) fn sql(self, template: &str) -> String {
         // Template memakai $1..$n; SQLite memakai ?1..?n.
         let mut out = template.replace("{now}", self.now());
         if self == Dialect::Sqlite {
@@ -222,7 +240,7 @@ impl DbSink {
     }
 }
 
-fn row_id(row: &sqlx::any::AnyRow) -> Result<i64, sqlx::Error> {
+pub(crate) fn row_id(row: &sqlx::any::AnyRow) -> Result<i64, sqlx::Error> {
     // PostgreSQL INTEGER → i32, SQLite → i64.
     row.try_get::<i64, _>(0)
         .or_else(|_| row.try_get::<i32, _>(0).map(i64::from))

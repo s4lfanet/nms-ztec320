@@ -3,6 +3,7 @@
 
 use std::net::SocketAddr;
 
+use crate::crypto::FieldCipher;
 use crate::cwmp::server::CwmpConfig;
 use std::time::Duration;
 
@@ -29,6 +30,8 @@ pub struct Config {
     pub log_json: bool,
     /// `None` = endpoint CWMP tidak dibuka (bawaan sampai ACS diaktifkan).
     pub cwmp: Option<CwmpConfig>,
+    /// Kunci enkripsi nilai rahasia (sama dengan NMS). `None` = tugas berisi rahasia ditolak.
+    pub field_cipher: Option<FieldCipher>,
 }
 
 impl std::fmt::Debug for Config {
@@ -45,6 +48,7 @@ impl std::fmt::Debug for Config {
             .field("shutdown_grace", &self.shutdown_grace)
             .field("log_json", &self.log_json)
             .field("cwmp", &self.cwmp)
+            .field("field_cipher", &self.field_cipher.is_some())
             .finish()
     }
 }
@@ -202,6 +206,7 @@ impl Config {
             )?),
             log_json: val("ACS_LOG_FORMAT").as_deref() == Some("json"),
             cwmp,
+            field_cipher: FieldCipher::from_lookup(&get),
         })
     }
 }

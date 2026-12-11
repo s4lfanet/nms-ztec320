@@ -21,6 +21,8 @@ thiserror = "2"
 quick-xml = "0.42"
 rand = "0.9"
 base64 = "0.22"
+fernet = { version = "0.2", default-features = false, features = ["rustcrypto"] }
+sha2 = "0.10"
 
 [dev-dependencies]
 http-body-util = "0.1"

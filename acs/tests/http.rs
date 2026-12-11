@@ -26,6 +26,7 @@ async fn state_for(db_url: &str) -> Arc<AppState> {
         metrics: Metrics::default(),
         cwmp: None,
         sink: None,
+        tasks: None,
     })
 }
 
@@ -174,7 +175,13 @@ async fn ready_with_postgres_when_configured() {
         return;
     };
     let s = state_for(&url).await;
-    for t in ["acs_parameters", "acs_device_events", "acs_devices"] {
+    for t in [
+        "acs_task_attempts",
+        "acs_tasks",
+        "acs_parameters",
+        "acs_device_events",
+        "acs_devices",
+    ] {
         sqlx::query(sqlx::AssertSqlSafe(format!("DROP TABLE IF EXISTS {t}")))
             .execute(&s.pool)
             .await
@@ -214,6 +221,7 @@ async fn metrics_include_cwmp_when_enabled() {
         metrics: Metrics::default(),
         cwmp: Some(cwmp),
         sink: None,
+        tasks: None,
     });
     let (_, body) = call(&s, get_auth("/metrics", TOKEN)).await;
     assert!(body.contains("acs_cwmp_sessions_active 0"), "{body}");

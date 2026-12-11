@@ -1,5 +1,7 @@
 //! Tipe pesan CWMP (TR-069 Amendment 6, RPC dasar).
 
+use serde::{Deserialize, Serialize};
+
 /// Versi namespace `urn:dslforum-org:cwmp-1-N` yang dipakai CPE pada sesi ini.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CwmpVersion(pub u8);
@@ -40,11 +42,12 @@ pub struct Event {
     pub command_key: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParamValue {
     pub name: String,
     pub value: String,
     /// Tipe `xsi:type` tanpa prefiks (mis. `string`, `unsignedInt`).
+    #[serde(default = "default_xsd")]
     pub xsd_type: String,
 }
 
@@ -75,20 +78,20 @@ pub struct TransferComplete {
     pub complete_time: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParamInfo {
     pub name: String,
     pub writable: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParamAttribute {
     pub name: String,
     pub notification: u8,
     pub access_list: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpvFault {
     pub name: String,
     pub code: u32,
@@ -96,7 +99,7 @@ pub struct SpvFault {
 }
 
 /// Fault CWMP (dari CPE atau dikirim ACS).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Fault {
     pub code: u32,
     pub string: String,
@@ -124,15 +127,25 @@ pub mod acs_fault {
 }
 
 /// Respons CPE atas permintaan ACS.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "rpc")]
 pub enum Response {
-    GetRpcMethods(Vec<String>),
-    GetParameterValues(Vec<ParamValue>),
+    #[serde(rename = "GetRPCMethods")]
+    GetRpcMethods {
+        methods: Vec<String>,
+    },
+    GetParameterValues {
+        params: Vec<ParamValue>,
+    },
     SetParameterValues {
         status: u32,
     },
-    GetParameterNames(Vec<ParamInfo>),
-    GetParameterAttributes(Vec<ParamAttribute>),
+    GetParameterNames {
+        params: Vec<ParamInfo>,
+    },
+    GetParameterAttributes {
+        params: Vec<ParamAttribute>,
+    },
     SetParameterAttributes,
     AddObject {
         instance: u32,
@@ -160,11 +173,11 @@ impl Response {
     /// Nama RPC permintaan yang dijawab respons ini.
     pub fn request_name(&self) -> &'static str {
         match self {
-            Response::GetRpcMethods(_) => "GetRPCMethods",
-            Response::GetParameterValues(_) => "GetParameterValues",
+            Response::GetRpcMethods { .. } => "GetRPCMethods",
+            Response::GetParameterValues { .. } => "GetParameterValues",
             Response::SetParameterValues { .. } => "SetParameterValues",
-            Response::GetParameterNames(_) => "GetParameterNames",
-            Response::GetParameterAttributes(_) => "GetParameterAttributes",
+            Response::GetParameterNames { .. } => "GetParameterNames",
+            Response::GetParameterAttributes { .. } => "GetParameterAttributes",
             Response::SetParameterAttributes => "SetParameterAttributes",
             Response::AddObject { .. } => "AddObject",
             Response::DeleteObject { .. } => "DeleteObject",
@@ -201,8 +214,10 @@ pub struct CpeEnvelope {
 }
 
 /// Permintaan ACS ke CPE.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "rpc", deny_unknown_fields)]
 pub enum AcsRequest {
+    #[serde(rename = "GetRPCMethods")]
     GetRpcMethods,
     GetParameterValues {
         names: Vec<String>,
@@ -268,14 +283,14 @@ impl AcsRequest {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SetAttribute {
     pub name: String,
     pub notification: Option<u8>,
     pub access_list: Option<Vec<String>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Download {
     pub command_key: String,
     pub file_type: String,
@@ -285,4 +300,8 @@ pub struct Download {
     pub file_size: u64,
     pub target_file_name: String,
     pub delay_seconds: u32,
+}
+
+fn default_xsd() -> String {
+    "string".into()
 }

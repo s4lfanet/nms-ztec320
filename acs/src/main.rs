@@ -4,10 +4,10 @@ use std::sync::Arc;
 use salfanet_acs::app::{self, AppState};
 use salfanet_acs::config::Config;
 use salfanet_acs::cwmp::server::{self as cwmp_server, CwmpState};
-use salfanet_acs::cwmp::session::NoWork;
 use salfanet_acs::db;
 use salfanet_acs::metrics::Metrics;
 use salfanet_acs::persist::{self, DbEventSink, DbSink, Dialect};
+use salfanet_acs::tasks::{self, TaskQueue};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -39,10 +39,29 @@ async fn main() -> ExitCode {
     };
     let grace = cfg.shutdown_grace;
 
-    // Endpoint CWMP hanya dibuka bila ACS_CWMP_BIND diset. Belum ada antrean tugas
-    // (Phase 10): setiap sesi diakhiri setelah Inform. Inform disimpan ke tabel acs_*.
+    // Endpoint CWMP hanya dibuka bila ACS_CWMP_BIND diset. Inform disimpan ke tabel
+    // acs_*; tugas dari antrean dikirim pada sesi perangkat berikutnya.
     let mut cwmp_task = None;
     let mut sink_ref = None;
+
+    // Antrean tugas persisten. Tugas `running` dari proses sebelumnya dipulihkan dulu.
+    let dialect = Dialect::from_url(&cfg.database_url);
+    if cfg.field_cipher.is_none() {
+        tracing::warn!(
+            "CREDENTIAL_ENCRYPTION_KEY/SECRET_KEY tidak diset — tugas berisi password/PSK akan ditolak"
+        );
+    }
+    let queue = Arc::new(TaskQueue::new(
+        pool.clone(),
+        dialect,
+        cfg.field_cipher.clone(),
+    ));
+    match queue.recover_running().await {
+        Ok(0) => {}
+        Ok(n) => tracing::warn!(tasks = n, "tugas yang terputus oleh restart dipulihkan"),
+        Err(e) => tracing::warn!(error = %e, "pemulihan tugas dilewati (tabel belum ada?)"),
+    }
+    tasks::spawn_maintenance(queue.clone());
     let cwmp_state = match cfg.cwmp.clone() {
         None => {
             tracing::info!("endpoint CWMP nonaktif (ACS_CWMP_BIND tidak diset)");
@@ -61,11 +80,10 @@ async fn main() -> ExitCode {
                     return ExitCode::from(1);
                 }
             };
-            let dialect = Dialect::from_url(&cfg.database_url);
             let sink = Arc::new(DbEventSink::new(DbSink::new(pool.clone(), dialect)));
             persist::spawn_pruner(sink.clone());
             sink_ref = Some(sink.clone());
-            let st = CwmpState::new(cc.clone(), Arc::new(NoWork), sink);
+            let st = CwmpState::new(cc.clone(), queue.clone(), sink);
             cwmp_server::spawn_sweeper(st.clone());
             let svc = cwmp_server::router(st.clone())
                 .into_make_service_with_connect_info::<std::net::SocketAddr>();
@@ -85,6 +103,7 @@ async fn main() -> ExitCode {
         metrics: Metrics::default(),
         cwmp: cwmp_state,
         sink: sink_ref,
+        tasks: Some(queue),
     });
     let server =
         axum::serve(listener, app::router(state)).with_graceful_shutdown(shutdown_signal());

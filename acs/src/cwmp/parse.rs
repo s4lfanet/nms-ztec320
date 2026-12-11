@@ -83,23 +83,25 @@ fn parse_rpc(rpc: &Node) -> Result<CpeMessage, ParseError> {
         "AutonomousTransferComplete" => {
             CpeMessage::AutonomousTransferComplete(parse_transfer(rpc)?)
         }
-        "GetRPCMethodsResponse" => CpeMessage::Response(Response::GetRpcMethods(
-            rpc.child("MethodList")
+        "GetRPCMethodsResponse" => CpeMessage::Response(Response::GetRpcMethods {
+            methods: rpc
+                .child("MethodList")
                 .map(|l| {
                     l.children_named("string")
                         .map(|s| s.text.trim().to_string())
                         .collect()
                 })
                 .unwrap_or_default(),
-        )),
-        "GetParameterValuesResponse" => {
-            CpeMessage::Response(Response::GetParameterValues(param_values(rpc)))
-        }
+        }),
+        "GetParameterValuesResponse" => CpeMessage::Response(Response::GetParameterValues {
+            params: param_values(rpc),
+        }),
         "SetParameterValuesResponse" => CpeMessage::Response(Response::SetParameterValues {
             status: num(rpc, "Status", None)?,
         }),
-        "GetParameterNamesResponse" => CpeMessage::Response(Response::GetParameterNames(
-            rpc.child("ParameterList")
+        "GetParameterNamesResponse" => CpeMessage::Response(Response::GetParameterNames {
+            params: rpc
+                .child("ParameterList")
                 .map(|l| {
                     l.children_named("ParameterInfoStruct")
                         .map(|p| ParamInfo {
@@ -109,27 +111,30 @@ fn parse_rpc(rpc: &Node) -> Result<CpeMessage, ParseError> {
                         .collect()
                 })
                 .unwrap_or_default(),
-        )),
-        "GetParameterAttributesResponse" => CpeMessage::Response(Response::GetParameterAttributes(
-            rpc.child("ParameterList")
-                .map(|l| {
-                    l.children_named("ParameterAttributeStruct")
-                        .map(|p| ParamAttribute {
-                            name: p.child_text("Name"),
-                            notification: p.child_text("Notification").parse().unwrap_or(0),
-                            access_list: p
-                                .child("AccessList")
-                                .map(|a| {
-                                    a.children_named("string")
-                                        .map(|s| s.text.trim().to_string())
-                                        .collect()
-                                })
-                                .unwrap_or_default(),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
-        )),
+        }),
+        "GetParameterAttributesResponse" => {
+            CpeMessage::Response(Response::GetParameterAttributes {
+                params: rpc
+                    .child("ParameterList")
+                    .map(|l| {
+                        l.children_named("ParameterAttributeStruct")
+                            .map(|p| ParamAttribute {
+                                name: p.child_text("Name"),
+                                notification: p.child_text("Notification").parse().unwrap_or(0),
+                                access_list: p
+                                    .child("AccessList")
+                                    .map(|a| {
+                                        a.children_named("string")
+                                            .map(|s| s.text.trim().to_string())
+                                            .collect()
+                                    })
+                                    .unwrap_or_default(),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            })
+        }
         "SetParameterAttributesResponse" => CpeMessage::Response(Response::SetParameterAttributes),
         "AddObjectResponse" => CpeMessage::Response(Response::AddObject {
             instance: num(rpc, "InstanceNumber", None)?,

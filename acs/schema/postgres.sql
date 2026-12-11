@@ -54,3 +54,44 @@ CREATE TABLE acs_parameters (
 	CONSTRAINT uq_acs_parameters_device_path UNIQUE (device_id, path), 
 	FOREIGN KEY(device_id) REFERENCES acs_devices (id) ON DELETE CASCADE
 );
+
+CREATE TABLE acs_tasks (
+	id SERIAL NOT NULL, 
+	device_key VARCHAR(200) NOT NULL, 
+	rpc VARCHAR(40) NOT NULL, 
+	payload TEXT NOT NULL, 
+	payload_encrypted BOOLEAN NOT NULL, 
+	status VARCHAR(24) NOT NULL, 
+	priority INTEGER NOT NULL, 
+	idempotency_key VARCHAR(100), 
+	attempts INTEGER NOT NULL, 
+	max_attempts INTEGER NOT NULL, 
+	not_before TIMESTAMP WITHOUT TIME ZONE, 
+	expires_at TIMESTAMP WITHOUT TIME ZONE, 
+	created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	claimed_at TIMESTAMP WITHOUT TIME ZONE, 
+	finished_at TIMESTAMP WITHOUT TIME ZONE, 
+	result TEXT, 
+	fault_code INTEGER, 
+	fault_string VARCHAR(256), 
+	created_by VARCHAR(100), 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_acs_tasks_idempotency UNIQUE (idempotency_key)
+);
+
+CREATE INDEX ix_acs_tasks_device_status ON acs_tasks (device_key, status, priority);
+
+CREATE INDEX ix_acs_tasks_status_expires ON acs_tasks (status, expires_at);
+
+CREATE TABLE acs_task_attempts (
+	id SERIAL NOT NULL, 
+	task_id INTEGER NOT NULL, 
+	started_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, 
+	ended_at TIMESTAMP WITHOUT TIME ZONE, 
+	outcome VARCHAR(24), 
+	detail VARCHAR(256), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(task_id) REFERENCES acs_tasks (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_acs_task_attempts_task ON acs_task_attempts (task_id);
