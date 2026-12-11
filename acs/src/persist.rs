@@ -265,7 +265,7 @@ async fn insert_event(
 }
 
 /// Upsert yang hanya menulis baris bila nilai/tipe berubah.
-async fn upsert_params(
+pub(crate) async fn upsert_params(
     tx: &mut Transaction<'_, Any>,
     d: Dialect,
     device_id: i64,

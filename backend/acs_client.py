@@ -1,0 +1,72 @@
+"""Klien API internal layanan Native ACS (`acs/`, Rust).
+
+Alamat & token dari environment (sama dengan yang dipakai layanan ACS):
+``ACS_INTERNAL_URL`` (bawaan ``http://127.0.0.1:7549``) dan ``ACS_INTERNAL_TOKEN``.
+Tanpa token, NMS tetap menampilkan data ACS dari DB, tetapi tidak dapat
+mengirim perintah. Tidak ada retry otomatis: membuat tugas dua kali dicegah
+oleh ``idempotency_key``, jadi pemanggil cukup mengulang permintaan bila perlu.
+"""
+import os
+
+import httpx
+
+DEFAULT_URL = 'http://127.0.0.1:7549'
+TIMEOUT = 5.0
+
+
+class AcsUnavailable(Exception):
+    """Layanan ACS tidak dikonfigurasi / tidak dapat dihubungi."""
+
+
+class AcsRejected(Exception):
+    """Layanan ACS menolak permintaan (4xx). `status` = kode HTTP."""
+
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def configured():
+    return bool(os.environ.get('ACS_INTERNAL_TOKEN', '').strip())
+
+
+def _base():
+    return (os.environ.get('ACS_INTERNAL_URL') or DEFAULT_URL).rstrip('/')
+
+
+def _call(method, path, json_body=None):
+    token = os.environ.get('ACS_INTERNAL_TOKEN', '').strip()
+    if not token:
+        raise AcsUnavailable('layanan Native ACS belum dikonfigurasi (ACS_INTERNAL_TOKEN)')
+    try:
+        r = httpx.request(method, _base() + path, json=json_body, timeout=TIMEOUT,
+                          headers={'Authorization': f'Bearer {token}'})
+    except httpx.HTTPError as e:
+        raise AcsUnavailable(f'layanan Native ACS tidak dapat dihubungi: {e.__class__.__name__}') from e
+    try:
+        data = r.json()
+    except ValueError:
+        data = {'error': r.text[:200]}
+    if r.status_code >= 500 or r.status_code == 401:
+        # 401 = token NMS dan layanan ACS berbeda: masalah konfigurasi, bukan input pengguna.
+        raise AcsUnavailable(data.get('error') or f'layanan Native ACS galat (HTTP {r.status_code})')
+    if r.status_code >= 400:
+        raise AcsRejected(r.status_code, data.get('error') or f'ditolak (HTTP {r.status_code})')
+    return data
+
+
+def create_task(device_key, request, created_by=None, idempotency_key=None, priority=0):
+    body = {'device_key': device_key, 'request': request, 'priority': priority}
+    if created_by:
+        body['created_by'] = created_by[:100]
+    if idempotency_key:
+        body['idempotency_key'] = idempotency_key[:100]
+    return _call('POST', '/api/v1/tasks', body)
+
+
+def cancel_task(task_id, by=None):
+    return _call('POST', f'/api/v1/tasks/{int(task_id)}/cancel', {'by': by} if by else {})
+
+
+def status():
+    return _call('GET', '/api/v1/status')

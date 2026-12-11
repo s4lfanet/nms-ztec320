@@ -19,10 +19,10 @@ use serde_json::{Value, json};
 use sqlx::{AnyPool, AssertSqlSafe, Row};
 
 use crate::crypto::FieldCipher;
-use crate::cwmp::model::{AcsRequest, Fault};
+use crate::cwmp::model::{AcsRequest, Fault, Response};
 use crate::cwmp::session::{BoxFut, Outcome, WorkSource};
 use crate::cwmp::write;
-use crate::persist::{Dialect, is_secret_path, row_id};
+use crate::persist::{Dialect, is_secret_path, row_id, upsert_params};
 
 pub const TERMINAL: &[&str] = &["completed", "failed", "unknown", "expired", "cancelled"];
 pub const DEFAULT_EXPIRES_SECS: u64 = 7 * 24 * 3600;
@@ -473,12 +473,26 @@ impl TaskQueue {
             );
             return Ok("ignored");
         };
-        let dcs = decide(
+        let mut dcs = decide(
             rpc,
             &outcome,
             get_i64(&row, "attempts"),
             get_i64(&row, "max_attempts"),
         );
+        // Hasil GetParameterValues masuk ke acs_parameters (nilai terkini yang dibaca NMS);
+        // kolom result hanya menyimpan ringkasan agar tidak membengkak.
+        if let Outcome::Response(Response::GetParameterValues { params }) = &outcome {
+            match self.store_params(id, params).await {
+                Ok(n) => {
+                    dcs.result = Some(
+                        json!({ "rpc": "GetParameterValues", "count": params.len(), "stored": n }),
+                    )
+                }
+                Err(e) => {
+                    tracing::error!(task = id, error = %e, "gagal menyimpan hasil GetParameterValues")
+                }
+            }
+        }
         let (fcode, fstr) = dcs
             .fault
             .clone()
@@ -528,6 +542,25 @@ impl TaskQueue {
         }
         .fetch_add(1, Ordering::Relaxed);
         Ok(dcs.status)
+    }
+
+    /// Menyimpan hasil GPV ke `acs_parameters` perangkat tugas ini. Mengembalikan
+    /// jumlah parameter yang diproses (0 bila perangkat belum pernah Inform).
+    async fn store_params(
+        &self,
+        task_id: i64,
+        params: &[crate::cwmp::model::ParamValue],
+    ) -> Result<usize, sqlx::Error> {
+        let row = sqlx::query(self.q("SELECT d.id FROM acs_devices d JOIN acs_tasks t ON t.device_key = d.device_key WHERE t.id = $1"))
+            .bind(task_id)
+            .fetch_optional(&self.pool)
+            .await?;
+        let Some(row) = row else { return Ok(0) };
+        let device_id = row_id(&row)?;
+        let mut tx = self.pool.begin().await?;
+        upsert_params(&mut tx, self.d, device_id, params).await?;
+        tx.commit().await?;
+        Ok(params.len())
     }
 
     /// Setelah tugas selesai, payload terenkripsi diganti versi tersamar.
@@ -724,7 +757,7 @@ pub fn spawn_maintenance(q: std::sync::Arc<TaskQueue>) -> tokio::task::JoinHandl
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cwmp::model::{ParamValue, Response};
+    use crate::cwmp::model::ParamValue;
 
     fn spv(name: &str, value: &str) -> AcsRequest {
         AcsRequest::SetParameterValues {

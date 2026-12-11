@@ -344,6 +344,45 @@ async fn suite(env: Env) {
     post(&st, None, &inform()).await; // menggantikan sesi → Unknown
     assert_eq!(status_of(&q, gpv_id).await, "queued");
 
+    // GPV sukses → nilai masuk acs_parameters, result hanya ringkasan.
+    exec(
+        &env.pool,
+        &format!("UPDATE acs_tasks SET status = 'cancelled' WHERE id = {gpv_id}"),
+    )
+    .await;
+    let gpv2 = q
+        .create(task(AcsRequest::GetParameterValues {
+            names: vec!["InternetGatewayDevice.DeviceInfo.".into()],
+        }))
+        .await
+        .unwrap()
+        .0["id"]
+        .as_i64()
+        .unwrap();
+    let (_, cookie, _) = post(&st, None, &inform()).await;
+    let (_, _, body) = post(&st, cookie.as_deref(), "").await;
+    assert!(body.contains("<cwmp:GetParameterValues>"), "{body}");
+    let gid = header_id(&body);
+    let psk_resp = format!(
+        "<ParameterValueStruct><Name>{PSK}</Name><Value>bocor</Value></ParameterValueStruct>"
+    );
+    post(&st, cookie.as_deref(), &soap(&gid, &format!("<cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.SoftwareVersion</Name><Value>V9.9</Value></ParameterValueStruct>{psk_resp}</ParameterList></cwmp:GetParameterValuesResponse>"))).await;
+    let g = q.get(gpv2).await.unwrap().unwrap();
+    assert_eq!(g["status"], "completed");
+    assert_eq!(g["result"]["count"], 2);
+    let row = raw(&env.pool, "SELECT value FROM acs_parameters WHERE path = 'InternetGatewayDevice.DeviceInfo.SoftwareVersion'").await;
+    assert_eq!(row.try_get::<String, _>(0).unwrap(), "V9.9");
+    let row = raw(
+        &env.pool,
+        &format!("SELECT value FROM acs_parameters WHERE path = '{PSK}'"),
+    )
+    .await;
+    assert_eq!(
+        row.try_get::<String, _>(0).unwrap(),
+        "",
+        "nilai rahasia dari GPV tidak boleh disimpan"
+    );
+
     // Reboot: sesi putus setelah dikirim → unknown, tidak diulang.
     let rb2 = q
         .create(task(AcsRequest::Reboot {
@@ -430,7 +469,7 @@ async fn suite(env: Env) {
     assert!(list.iter().all(|t| t["status"] == "unknown") && list.len() == 2);
     let none: Vec<Value> = q.list(Some("tidak-ada"), None, 50).await.unwrap();
     assert!(none.is_empty());
-    assert!(q.render_metrics().contains("acs_tasks_completed_total 1"));
+    assert!(q.render_metrics().contains("acs_tasks_completed_total 2"));
 }
 
 #[tokio::test]

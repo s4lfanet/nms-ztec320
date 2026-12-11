@@ -11,8 +11,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 5a — Simulator diperbaiki | ⏳ | | |
 | 6 — DB (revisi A) | ✅ | #229 | `acs_devices`, `acs_device_events`, `acs_parameters`; Inform tersimpan |
 | 10 — Antrean tugas | ✅ | #230 | Persisten, retry/unknown, rahasia terenkripsi, API internal; dikirim saat Inform berikutnya |
-| 7 — Pemetaan ONU ↔ ACS | ✅ | (PR ini) | Rekonsiliasi otomatis + manual, riwayat, API |
-| 3, 4, 8, 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 7 — Pemetaan ONU ↔ ACS | ✅ | #231 | Rekonsiliasi otomatis + manual, riwayat, API |
+| 8 — Panel Native ACS di View ONU | ✅ | (PR ini) | Data perangkat, parameter, event, tugas, aksi refresh/reboot/factory reset |
+| 3, 4, 9, 11–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -130,3 +131,29 @@ backend lulus. E2E: dua perangkat yang dibuat biner ACS dari simulator tertaut
 
 Belum: UI (Phase 8/11). Serial TR-069 vs GPON pada modem fisik tiap vendor belum
 diverifikasi — bisa berbeda dari asumsi (ditangani lewat tautan manual).
+
+## Phase 8 — rincian
+
+- **Rust**: hasil `GetParameterValues` kini disimpan ke `acs_parameters` (rahasia terenkripsi seperti
+  Inform; kolom `value` kosong) dan `acs_tasks.result` hanya berisi `{rpc, count, stored}` —
+  nilai parameter tidak pernah tersimpan di hasil tugas.
+- **Backend**: `acs_client.py` (API internal ACS, `ACS_INTERNAL_URL`/`ACS_INTERNAL_TOKEN`, batas 5 dtk;
+  `AcsUnavailable` → 503, `AcsRejected` → 400). `GET /api/onu/<id>/acs` memuat perangkat, kandidat
+  (bila belum tertaut), parameter (rahasia `***`, maks 2000), 20 event, 20 tugas tanpa payload;
+  `result` lama yang masih memuat `params` dipangkas menjadi `count`. `POST /api/onu/<id>/acs/action`
+  (`genieacs_manage`): `refresh` (GPV akar sesuai data model), `reboot`, `factory_reset`
+  (wajib `confirm: "FACTORY RESET"`); ditolak bila belum tertaut (404) atau tautan stale (409);
+  kunci idempoten per ONU+aksi+menit. `POST /api/onu/<id>/acs/tasks/<tid>/cancel` hanya untuk tugas
+  milik perangkat ONU itu.
+- **Frontend**: `components/acs/AcsNativePanel.tsx` di bawah panel GenieACS. Tidak tampil bila
+  belum ada perangkat Native ACS sama sekali (instalasi tanpa ACS tidak berubah). Label sumber
+  "Native ACS" agar tidak tercampur dengan data OLT/OMCI/GenieACS. Perintah dikirim saat Inform
+  berikutnya (Connection Request belum ada) — dinyatakan di UI. Status `unknown` diberi peringatan
+  agar perangkat dicek sebelum mengulang.
+- **Uji**: Rust (GPV → acs_parameters, PSK tidak tersimpan polos), backend 19 tes (termasuk hasil lama
+  tidak membocorkan PSK), vitest 4 tes panel. E2E binary rilis + simulator legacy (10 CPE, TR-098 &
+  TR-181): refresh → 37/38 parameter tersimpan, 2 rahasia tersamar, PSK tidak ada di DB/respons/log,
+  reboot dibatalkan sebelum terkirim, factory reset tanpa konfirmasi 400. Tampilan diperiksa di 390 px.
+
+Belum: Connection Request (perintah langsung), set parameter (WiFi/PPPoE) dari UI, halaman ACS
+tersendiri (Phase 11), panel hibrida OMCI/ACS (Phase 9). Uji di modem fisik belum dilakukan.

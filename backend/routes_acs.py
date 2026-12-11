@@ -1,15 +1,19 @@
 """Native ACS — data perangkat & pemetaan ONU ↔ ACS (Phase 7).
 
-Hanya membaca tabel `acs_*` (ditulis layanan `acs/`) dan mengelola pemetaan.
-Tidak mengirim perintah ke modem.
+Membaca tabel `acs_*` (ditulis layanan `acs/`), mengelola pemetaan, dan (Phase 8)
+meneruskan perintah ONU ke antrean tugas layanan ACS lewat `acs_client`.
 """
 from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 
+import json
+import time
+
+import acs_client
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
-from models import AcsDevice, AcsDeviceMap, AcsMapHistory, ONU, db
+from models import AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsMapHistory, AcsParameter, AcsTask, ONU, db
 
 bp = Blueprint('acs', __name__)
 _VIEW = 'view_onus'
@@ -103,6 +107,34 @@ def list_devices():
     return jsonify({'success': True, 'total': total, 'page': page, 'per_page': per_page, 'devices': items})
 
 
+ACTIONS = ('refresh', 'reboot', 'factory_reset')
+FACTORY_CONFIRM = 'FACTORY RESET'
+TASK_LIMIT = 20
+PARAM_LIMIT = 2000
+
+
+def _task_dict(t):
+    # Payload tidak dikirim (bisa terenkripsi/berisi rahasia); cukup jenis & hasil.
+    result = None
+    if t.result:
+        try:
+            result = json.loads(t.result)
+        except ValueError:
+            result = None
+    # Hasil GPV versi lama layanan ACS memuat daftar nilai (bisa berisi password WiFi);
+    # nilai parameter hanya dibaca dari acs_parameters yang menyamarkan rahasia.
+    if isinstance(result, dict) and 'params' in result:
+        result = {k: v for k, v in result.items() if k != 'params'}
+        result.setdefault('count', len(json.loads(t.result).get('params') or []))
+    elif not isinstance(result, dict):
+        result = None
+    return {
+        'id': t.id, 'rpc': t.rpc, 'status': t.status, 'attempts': t.attempts, 'max_attempts': t.max_attempts,
+        'created_at': utc_iso(t.created_at), 'claimed_at': utc_iso(t.claimed_at), 'finished_at': utc_iso(t.finished_at),
+        'fault_code': t.fault_code, 'fault_string': t.fault_string, 'created_by': t.created_by, 'result': result,
+    }
+
+
 @bp.route('/api/onu/<int:onu_id>/acs', methods=['GET'])
 @login_required
 @permission_required(_VIEW)
@@ -110,11 +142,98 @@ def onu_acs(onu_id):
     onu = db.session.get(ONU, onu_id)
     if onu is None:
         return jsonify({'success': False, 'message': 'ONU tidak ditemukan'}), 404
+    # Panel hanya relevan bila Native ACS pernah menerima perangkat.
+    enabled = db.session.query(AcsDevice.id).first() is not None
+    out = {'success': True, 'enabled': enabled, 'service_configured': acs_client.configured(),
+           'device': None, 'candidates': [], 'params': [], 'events': [], 'tasks': []}
+    if not enabled:
+        return jsonify(out)
     m = AcsDeviceMap.query.filter_by(onu_id=onu_id).first()
-    if m:
-        d = db.session.get(AcsDevice, m.device_id)
-        return jsonify({'success': True, 'device': _device_dict(d, m, onu), 'candidates': []})
-    return jsonify({'success': True, 'device': None, 'candidates': acs_mapping.candidates_for_onu(onu_id)})
+    if not m:
+        out['candidates'] = acs_mapping.candidates_for_onu(onu_id)
+        return jsonify(out)
+    d = db.session.get(AcsDevice, m.device_id)
+    out['device'] = _device_dict(d, m, onu)
+    params = AcsParameter.query.filter_by(device_id=d.id).order_by(AcsParameter.path).limit(PARAM_LIMIT).all()
+    out['params'] = [{'path': p.path, 'value': '***' if p.secret else p.value, 'type': p.xsd_type,
+                      'secret': bool(p.secret), 'updated_at': utc_iso(p.updated_at)} for p in params]
+    out['params_truncated'] = len(params) >= PARAM_LIMIT
+    ev = AcsDeviceEvent.query.filter_by(device_id=d.id).order_by(AcsDeviceEvent.id.desc()).limit(20).all()
+    out['events'] = [{'code': e.code, 'command_key': e.command_key, 'detail': e.detail, 'at': utc_iso(e.at)} for e in ev]
+    tasks = AcsTask.query.filter_by(device_key=d.device_key).order_by(AcsTask.id.desc()).limit(TASK_LIMIT).all()
+    out['tasks'] = [_task_dict(t) for t in tasks]
+    return jsonify(out)
+
+
+def _mapped_device(onu_id):
+    m = AcsDeviceMap.query.filter_by(onu_id=onu_id).first()
+    if m is None:
+        return None, None, ('ONU belum tertaut ke perangkat Native ACS', 404)
+    if m.stale:
+        return None, None, ('tautan ACS basi (bukti tidak lagi cocok) — tinjau tautan sebelum mengirim perintah', 409)
+    return m, db.session.get(AcsDevice, m.device_id), None
+
+
+@bp.route('/api/onu/<int:onu_id>/acs/action', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def onu_acs_action(onu_id):
+    data = request.get_json(silent=True) or {}
+    action = data.get('action')
+    if action not in ACTIONS:
+        return jsonify({'success': False, 'message': f'aksi harus salah satu: {", ".join(ACTIONS)}'}), 400
+    if action == 'factory_reset' and data.get('confirm') != FACTORY_CONFIRM:
+        return jsonify({'success': False, 'message': f'factory reset butuh konfirmasi "{FACTORY_CONFIRM}"'}), 400
+    _, d, err = _mapped_device(onu_id)
+    if err:
+        return jsonify({'success': False, 'message': err[0]}), err[1]
+    user = _user() or 'nms'
+    if action == 'refresh':
+        root = {'tr098': 'InternetGatewayDevice.', 'tr181': 'Device.'}.get(d.data_model or '')
+        if not root:
+            return jsonify({'success': False, 'message': 'data model perangkat belum diketahui'}), 409
+        req = {'rpc': 'GetParameterValues', 'names': [root]}
+    elif action == 'reboot':
+        req = {'rpc': 'Reboot', 'command_key': f'nms-{int(time.time())}'}
+    else:
+        req = {'rpc': 'FactoryReset'}
+    # Klik ganda dalam menit yang sama tidak membuat tugas kedua.
+    idem = f'onu{onu_id}-{action}-{int(time.time() // 60)}'
+    try:
+        task = acs_client.create_task(d.device_key, req, created_by=user, idempotency_key=idem)
+    except acs_client.AcsUnavailable as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    except acs_client.AcsRejected as e:
+        return jsonify({'success': False, 'message': str(e)}), 400
+    log_action(f'acs_{action}', 'acs', target=f'ONU {onu_id} ({onu_name(onu_id)})',
+               detail=f'{d.device_key} tugas #{task.get("id")}')
+    return jsonify({'success': True, 'task': task, 'delivery': task.get('delivery') or 'next_inform'})
+
+
+@bp.route('/api/onu/<int:onu_id>/acs/tasks/<int:task_id>/cancel', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def onu_acs_cancel(onu_id, task_id):
+    _, d, err = _mapped_device(onu_id)
+    if err:
+        return jsonify({'success': False, 'message': err[0]}), err[1]
+    t = db.session.get(AcsTask, task_id)
+    if t is None or t.device_key != d.device_key:
+        return jsonify({'success': False, 'message': 'tugas tidak ditemukan untuk ONU ini'}), 404
+    try:
+        task = acs_client.cancel_task(task_id, by=_user())
+    except acs_client.AcsUnavailable as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    except acs_client.AcsRejected as e:
+        code = 409 if e.status == 409 else 400
+        return jsonify({'success': False, 'message': str(e)}), code
+    log_action('acs_task_cancel', 'acs', target=f'ONU {onu_id}', detail=f'tugas #{task_id}')
+    return jsonify({'success': True, 'task': task})
+
+
+def onu_name(onu_id):
+    o = db.session.get(ONU, onu_id)
+    return o.name if o else '-'
 
 
 @bp.route('/api/acs/map', methods=['POST'])

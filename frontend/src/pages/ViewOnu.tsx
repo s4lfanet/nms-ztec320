@@ -15,6 +15,7 @@ import { LocationPicker } from '../components/LocationPicker';
 import { useState, useEffect, useRef } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useHasPerm } from '../hooks/useHasPerm';
+import { AcsNativePanel } from '../components/acs/AcsNativePanel';
 import { useTranslation } from 'react-i18next';
 import { LossBudget } from '../components/ftth/LossBudget';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
@@ -764,6 +765,7 @@ export function ViewOnu() {
 
       {/* TR-069 via GenieACS (Fase 3) */}
       <Tr069Panel onuId={onuId} />
+      <AcsNativePanel onuId={onuId} />
 
       {/* VLAN Services */}
       <Card title={t('viewOnu.vlanServices')} icon={<Layers size={16} />}>

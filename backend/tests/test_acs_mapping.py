@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import acs_client
 import acs_mapping
 from acs_mapping import normalize_mac, normalize_serial
 from app import app, db
@@ -312,3 +313,131 @@ def test_reconcile_scales_linearly(client):
         print(f'reconcile 5000: {took:.2f}s')
         assert stats['linked'] == 5000
         assert took < 30, took
+
+
+# ---------- Phase 8: panel ONU ----------
+
+def _setup_mapped():
+    o = onu('panel', 'HWTCBBBB0001')
+    d = device('HWTCBBBB0001', [('InternetGatewayDevice.DeviceInfo.SoftwareVersion', 'V1'),
+                                ('InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.PreSharedKey.1.KeyPassphrase', '')])
+    d.data_model = 'tr098'
+    p = AcsParameter.query.filter(AcsParameter.path.like('%KeyPassphrase')).first()
+    p.secret = True
+    db.session.commit()
+    acs_mapping.reconcile_all()
+    return o.id, d.id, d.device_key
+
+
+def test_onu_acs_detail_hidden_when_native_acs_unused(client):
+    with app.app_context():
+        oid = onu('kosong', 'ZTEG00000099').id
+        db.session.commit()
+    login(client)
+    r = client.get(f'/api/onu/{oid}/acs').get_json()
+    assert r['enabled'] is False and r['device'] is None
+
+
+def test_onu_acs_detail_masks_secrets_and_lists_tasks(client):
+    from models import AcsTask
+    with app.app_context():
+        oid, _, key = _setup_mapped()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.add(AcsTask(device_key=key, rpc='SetParameterValues', payload='gAAAA-terenkripsi', payload_encrypted=True,
+                               status='queued', priority=0, attempts=0, max_attempts=3, created_at=now))
+        # Hasil GPV dari versi layanan lama memuat nilai mentah (termasuk PSK) — tidak boleh diteruskan.
+        psk = secrets.token_hex(6)
+        db.session.add(AcsTask(device_key=key, rpc='GetParameterValues', payload='{}', payload_encrypted=False,
+                               status='completed', priority=0, attempts=1, max_attempts=3, created_at=now,
+                               result=json.dumps({'rpc': 'GetParameterValues', 'params': [
+                                   {'name': 'Device.WiFi.AccessPoint.1.Security.KeyPassphrase', 'value': psk}]})))
+        db.session.commit()
+    login(client)
+    raw = client.get(f'/api/onu/{oid}/acs')
+    assert psk not in raw.get_data(as_text=True)
+    r = raw.get_json()
+    gpv = next(t for t in r['tasks'] if t['rpc'] == 'GetParameterValues')
+    assert gpv['result'] == {'rpc': 'GetParameterValues', 'count': 1}
+    assert r['enabled'] and r['device']['device_key'] == key
+    secret = [p for p in r['params'] if p['secret']]
+    assert secret and all(p['value'] == '***' for p in secret)
+    assert any(t['rpc'] == 'SetParameterValues' for t in r['tasks'])
+    assert all('payload' not in t for t in r['tasks'])
+
+
+def test_onu_acs_action_sends_task_with_guards(client, monkeypatch):
+    calls = []
+
+    def fake_create(device_key, request, created_by=None, idempotency_key=None, priority=0):
+        calls.append((device_key, request, created_by, idempotency_key))
+        return {'id': 7, 'status': 'queued', 'delivery': 'next_inform'}
+    monkeypatch.setattr(acs_client, 'create_task', fake_create)
+    with app.app_context():
+        oid, _, key = _setup_mapped()
+        other = onu('tanpa-tautan', 'ZTEG12121212').id
+        db.session.commit()
+    login(client)
+    r = client.post(f'/api/onu/{oid}/acs/action', json={'action': 'refresh'}, headers=H)
+    assert r.status_code == 200 and r.get_json()['delivery'] == 'next_inform'
+    assert calls[-1][0] == key and calls[-1][1] == {'rpc': 'GetParameterValues', 'names': ['InternetGatewayDevice.']}
+    assert calls[-1][2] == 'admin' and calls[-1][3].startswith(f'onu{oid}-refresh-')
+    r = client.post(f'/api/onu/{oid}/acs/action', json={'action': 'reboot'}, headers=H)
+    assert r.status_code == 200 and calls[-1][1]['rpc'] == 'Reboot'
+    # Factory reset wajib konfirmasi ketik.
+    assert client.post(f'/api/onu/{oid}/acs/action', json={'action': 'factory_reset'}, headers=H).status_code == 400
+    r = client.post(f'/api/onu/{oid}/acs/action', json={'action': 'factory_reset', 'confirm': 'FACTORY RESET'}, headers=H)
+    assert r.status_code == 200 and calls[-1][1] == {'rpc': 'FactoryReset'}
+    assert client.post(f'/api/onu/{oid}/acs/action', json={'action': 'format'}, headers=H).status_code == 400
+    assert client.post(f'/api/onu/{other}/acs/action', json={'action': 'reboot'}, headers=H).status_code == 404
+    n = len(calls)
+    # Tautan basi → perintah ditolak.
+    with app.app_context():
+        AcsDeviceMap.query.filter_by(onu_id=oid).first().stale = True
+        db.session.commit()
+    assert client.post(f'/api/onu/{oid}/acs/action', json={'action': 'reboot'}, headers=H).status_code == 409
+    assert len(calls) == n
+
+
+def test_onu_acs_action_service_errors(client, monkeypatch):
+    def down(*a, **k):
+        raise acs_client.AcsUnavailable('layanan Native ACS tidak dapat dihubungi')
+    monkeypatch.setattr(acs_client, 'create_task', down)
+    with app.app_context():
+        oid, _, _ = _setup_mapped()
+    login(client)
+    r = client.post(f'/api/onu/{oid}/acs/action', json={'action': 'reboot'}, headers=H)
+    assert r.status_code == 503 and 'dihubungi' in r.get_json()['message']
+
+
+def test_onu_acs_action_requires_manage_permission(client):
+    with app.app_context():
+        oid, _, _ = _setup_mapped()
+    login(client, 'tamu', GUEST_PW)
+    assert client.post(f'/api/onu/{oid}/acs/action', json={'action': 'reboot'}, headers=H).status_code == 403
+    assert client.get(f'/api/onu/{oid}/acs').status_code == 403
+
+
+def test_cancel_only_tasks_of_this_onu(client, monkeypatch):
+    from models import AcsTask
+    monkeypatch.setattr(acs_client, 'cancel_task', lambda tid, by=None: {'id': tid, 'status': 'cancelled'})
+    with app.app_context():
+        oid, _, key = _setup_mapped()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        mine = AcsTask(device_key=key, rpc='Reboot', payload='{}', payload_encrypted=False, status='queued', priority=0,
+                       attempts=0, max_attempts=3, created_at=now)
+        other = AcsTask(device_key='LAIN-X-1', rpc='Reboot', payload='{}', payload_encrypted=False, status='queued',
+                        priority=0, attempts=0, max_attempts=3, created_at=now)
+        db.session.add_all([mine, other])
+        db.session.commit()
+        mine_id, other_id = mine.id, other.id
+    login(client)
+    assert client.post(f'/api/onu/{oid}/acs/tasks/{other_id}/cancel', headers=H).status_code == 404
+    r = client.post(f'/api/onu/{oid}/acs/tasks/{mine_id}/cancel', headers=H)
+    assert r.status_code == 200 and r.get_json()['task']['status'] == 'cancelled'
+
+
+def test_acs_client_without_token_is_unavailable(monkeypatch):
+    monkeypatch.delenv('ACS_INTERNAL_TOKEN', raising=False)
+    assert acs_client.configured() is False
+    with pytest.raises(acs_client.AcsUnavailable):
+        acs_client.create_task('k', {'rpc': 'Reboot', 'command_key': ''})
