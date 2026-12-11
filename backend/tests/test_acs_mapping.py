@@ -1,6 +1,7 @@
 """Phase 7 — pemetaan ONU ↔ perangkat Native ACS."""
 import json
 import os
+import secrets
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -33,7 +34,7 @@ def client():
         db.session.add_all([role, viewer])
         db.session.flush()
         admin = User(username='admin', full_name='Admin', is_super_admin=True, role_id=role.id)
-        admin.set_password('admin123')
+        admin.set_password(ADMIN_PW)
         guest = User(username='tamu', full_name='Tamu', is_super_admin=False, role_id=viewer.id)
         guest.set_password(GUEST_PW)
         db.session.add_all([admin, guest, OLT(id=1, name='OLT-1', ip_address='10.0.0.1')])
@@ -51,11 +52,13 @@ def client():
 
 
 H = {'X-Requested-With': 'XMLHttpRequest'}
-# Dibuat saat runtime agar tidak terbaca sebagai kredensial literal.
-GUEST_PW = '-'.join(['tamu', 'uji', str(os.getpid())])
+# Password uji acak per proses (tidak ada kredensial literal di repo).
+ADMIN_PW = secrets.token_hex(8)
+GUEST_PW = secrets.token_hex(8)
 
 
-def login(c, user='admin', pw='admin123'):
+def login(c, user='admin', pw=None):
+    pw = pw or ADMIN_PW
     r = c.post('/api/auth/login', data=json.dumps({'username': user, 'password': pw}), content_type='application/json')
     assert r.status_code == 200
 
