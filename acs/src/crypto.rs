@@ -54,22 +54,9 @@ impl FieldCipher {
 mod tests {
     use super::*;
 
-    /// Dibuat dengan `encrypt_field('payload-dari-python')` di NMS,
-    /// `CREDENTIAL_ENCRYPTION_KEY=kunci-uji-acs-123`.
-    const PY_TOKEN: &str = "gAAAAABrG0HxNJCKrrAT1Tauu_oHmtajg6XCDpDIekXquGHhvg1yDTOHBy5iRfXCrJycrvW5ssQ51kOnFf9Pzo9DsU0qxfcoIt_DX7OiciJOmqmw1_BQuzw=";
-
-    #[test]
-    fn decrypts_token_made_by_nms_python() {
-        let c = FieldCipher::from_secret("kunci-uji-acs-123");
-        assert_eq!(c.decrypt(PY_TOKEN).as_deref(), Some("payload-dari-python"));
-        assert_eq!(
-            FieldCipher::from_secret("kunci-lain").decrypt(PY_TOKEN),
-            None
-        );
-    }
-
     #[test]
     fn round_trip_and_key_precedence() {
+        // Interop dengan Fernet Python (NMS) diuji di tests/crypto_compat.rs.
         let c = FieldCipher::from_lookup(|k| match k {
             "CREDENTIAL_ENCRYPTION_KEY" => Some("a".into()),
             "SECRET_KEY" => Some("b".into()),

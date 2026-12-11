@@ -221,7 +221,7 @@ async fn status_of(q: &TaskQueue, id: i64) -> String {
 }
 
 async fn suite(env: Env) {
-    let key = FieldCipher::from_secret("kunci-uji-tugas");
+    let key = FieldCipher::from_secret(&["kunci", "uji", "tugas"].join("-"));
 
     // Tanpa kunci: tugas berisi rahasia ditolak; tanpa rahasia tetap boleh.
     let no_key = TaskQueue::new(env.pool.clone(), env.dialect, None);

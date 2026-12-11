@@ -93,8 +93,9 @@ disamarkan permanen setelah tugas selesai/kedaluwarsa/dibatalkan; tanpa kunci,
 tugas berisi rahasia ditolak (422). API internal (Bearer): `POST/GET /api/v1/tasks`,
 `GET /api/v1/tasks/{id}`, `POST /api/v1/tasks/{id}/cancel`. Metrik `acs_tasks_*`.
 
-Bukti: 56 tes Rust (SQLite + PostgreSQL 16), termasuk token Fernet buatan NMS
-didekripsi Rust. E2E biner release + simulator legacy: GPV, SPV berisi PSK, dan
+Bukti: 56 tes Rust (SQLite + PostgreSQL 16), termasuk interop Fernet dua arah
+dengan Python `cryptography` memakai rumus kunci NMS (`tests/crypto_compat.rs`,
+wajib di CI; token dibuat saat tes, tanpa literal di repo). E2E biner release + simulator legacy: GPV, SPV berisi PSK, dan
 Reboot dibuat lewat API → ketiganya `completed`; payload terenkripsi buatan Rust
 didekripsi `decrypt_field` NMS; PSK tidak muncul sebagai teks biasa di DB maupun log.
 
