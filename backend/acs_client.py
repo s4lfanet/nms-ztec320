@@ -75,6 +75,14 @@ def status():
 _KEY_OK = set('abcdefghijklmnopqrstuvwxyz0123456789-')
 
 
+def base_url():
+    return _base()
+
+
+def profiles():
+    return _call('GET', '/api/v1/profiles')
+
+
 def profile(key):
     """Profil vendor (Phase 3) dari layanan ACS; None bila key tidak dikenal."""
     if not key or len(key) > 64 or not set(key) <= _KEY_OK:
