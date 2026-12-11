@@ -967,6 +967,33 @@ def tool_traffic_flow_client(args):
                         for x in d['services'][:15]]}
 
 
+def tool_acs_native(args):
+    """Data modem dari Native ACS (baca DB, tanpa menghubungi modem): tautan ke ONU, inform terakhir,
+    profil, nilai ternormalisasi (RX/TX/WiFi/WAN), temuan korelasi OLT × ACS. Tanpa onu_id/query:
+    ringkasan armada (perangkat, diam > 24 jam, belum tertaut, tugas gagal 24 jam)."""
+    import acs_correlate
+    from datetime import timedelta
+    from models import AcsDevice, AcsDeviceMap, AcsTask
+    if not args.get('onu_id') and not args.get('query'):
+        now = acs_correlate._now()
+        total = AcsDevice.query.count()
+        silent = AcsDevice.query.filter((AcsDevice.last_inform_at.is_(None)) |
+                                        (AcsDevice.last_inform_at < now - timedelta(hours=24))).count()
+        mapped = AcsDeviceMap.query.count()
+        failed = AcsTask.query.filter(AcsTask.status.in_(('failed', 'unknown')),
+                                      AcsTask.created_at >= now - timedelta(hours=24)).count()
+        return {'perangkat': total, 'diam_lebih_24_jam': silent, 'belum_tertaut_onu': total - mapped,
+                'tugas_gagal_atau_tidak_pasti_24_jam': failed}
+    o = _resolve_onu(args)
+    if not o:
+        return {'error': 'ONU tidak ditemukan (beri onu_id atau query)'}
+    s = acs_correlate.summary(o)
+    if s is None:
+        return {'onu': _onu_brief(o), 'native_acs': 'ONU belum tertaut ke perangkat Native ACS'}
+    return {'onu': _onu_brief(o), 'native_acs': s, 'rx_menurut_olt': o.onu_rx_power if o.status == 'online' else None,
+            'temuan': [f['text'] for f in acs_correlate.findings(o)]}
+
+
 TOOLS = [
     ('nms_summary', 'Ringkasan semua OLT: status OLT, suhu, jumlah ONU online/offline/LOS/dying-gasp.',
      {'type': 'object', 'properties': {}}, tool_summary),
@@ -1020,6 +1047,9 @@ TOOLS = [
               'versi modem, perangkat terhubung, fault, terakhir lapor. Tanpa ONU → ringkasan modem yang '
               'tidak lapor ke ACS dan daftar fault GenieACS.',
      {'type': 'object', 'properties': {'onu_id': {'type': 'integer'}, 'query': {'type': 'string'}}}, tool_tr069),
+    ('acs_native', 'Data modem dari Native ACS bawaan NMS (TR-069): profil, inform terakhir, RX/TX modem, SSID, '
+                   'status WAN, dan selisih dengan data OLT. Tanpa onu_id/query: ringkasan armada Native ACS.',
+     {'type': 'object', 'properties': {'onu_id': {'type': 'integer'}, 'query': {'type': 'string'}}}, tool_acs_native),
     ('snmp_devices', 'Ringkasan Monitoring SNMP (router/switch/server non-OLT): status tiap perangkat, CPU/RAM/suhu, '
                      'masalah aktif (perangkat/port turun, utilisasi, error, redaman SFP), port dipantau, trafik teratas.',
      {'type': 'object', 'properties': {}}, tool_snmp_devices),
@@ -1102,7 +1132,7 @@ SYSTEM_PROMPT = (
     "tanpa judul '#'. "
     "Pilih tool yang tepat: lokasi/ODP pelanggan → onu_location; titik FTTH → ftth_node; port kosong → "
     "ftth_free_ports; port/uplink OLT → olt_detail; trafik → traffic; sering putus/riwayat → onu_history; "
-    "PPPoE/internet pelanggan → mikrotik; modem/SSID/WiFi → tr069; router/switch/server yang dipantau SNMP "
+    "PPPoE/internet pelanggan → mikrotik; modem/SSID/WiFi → tr069 (GenieACS) dan acs_native (Native ACS bawaan NMS; cek keduanya bila salah satu kosong); router/switch/server yang dipantau SNMP "
     "→ snmp_devices, satu perangkat → snmp_device, satu port/uplink-nya → snmp_port; cari MAC atau IP di "
     "jaringan (di port mana) → find_mac; pelanggan mengakses apa/Google/YouTube/Meta/TikTok/layanan teratas → traffic_flow, satu pelanggan → traffic_flow_client; serangan/brute force/login mencurigakan ke router MikroTik → mikrotik_security; VLAN di switch/port → snmp_vlans; sinyal klien wireless/AP → snmp_wireless; tagihan/kelebihan/komitmen bandwidth pelanggan → snmp_billing; sesi BGP/OSPF ada di sensor jenis 'routing' pada snmp_device (nilai 1 = sehat). Untuk keluhan pelanggan, mulai dari "
     "diagnose, tambah onu_location bila perlu kunjungan, lalu beri kesimpulan singkat. "

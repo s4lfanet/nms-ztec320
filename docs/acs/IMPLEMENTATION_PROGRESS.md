@@ -16,8 +16,9 @@ Diperbarui setiap PR. Status: ✅ selesai & teruji · 🟡 sebagian · ⏳ belum
 | 3 — Profil vendor | ✅ | #233 | Skema + validator, 5 profil (semua `unverified`), dipilih saat Inform, akar refresh |
 | 4 — Normalisasi | ✅ | #234 | `acs_device_state` per domain, satuan dari profil, nilai tak wajar ditandai |
 | 9 — Hibrida OMCI/ACS | ✅ | #236 | Kunci per ONU, pemilik domain, ubah WiFi/PPPoE via ACS + verifikasi baca-ulang |
-| 11 — Menu Native ACS | ✅ | (PR ini) | Ringkasan, perangkat, tugas, profil, pengaturan, firmware |
-| 12–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
+| 11 — Menu Native ACS | ✅ | #237 | Ringkasan, perangkat, tugas, profil, pengaturan, firmware |
+| 12 — Diagnosis OLT × ACS | ✅ | (PR ini) | Temuan korelasi di diagnosis ONU, alert layanan ACS, tool AI `acs_native` |
+| 13–17 | ⏳ | | Urutan di `IMPLEMENTATION_ROADMAP.md` |
 
 ## Phase 1 — rincian
 
@@ -269,3 +270,25 @@ Belum: OMCI belum diverifikasi baca-ulang (bergantung CLI OLT); domain LAN lewat
 - Tidak ada angka tiruan: layanan tak terjangkau dinyatakan apa adanya.
 - **Uji**: backend 6 tes, vitest 2 tes (58 total), halaman masuk `scripts/ui_check` (CI
   ui-responsive). Dicek di 390 px dengan data E2E: tanpa overflow, tanpa error konsol.
+
+## Phase 12 — rincian
+
+`backend/acs_correlate.py` (baca DB saja, tidak menghubungi OLT/modem). Data OLT dan data modem tetap
+dua sumber terpisah; korelasi hanya menghasilkan temuan, tidak menimpa nilai mana pun.
+
+| Kode temuan | Kondisi | Level |
+|---|---|---|
+| `acs_rx_mismatch` | ONU online, RX modem valid & segar, selisih dengan RX OLT > `acs_rx_tolerance_db` (3) | warning; info bila satuan modem ditebak |
+| `acs_wan_down` | ONU online, `wan.status` segar bukan Connected/Up | warning |
+| `acs_native_stale` | ONU online tetapi modem tidak Inform lebih dari batas basi `acs_state` | info |
+| `acs_alive_olt_offline` | OLT mencatat tidak online, modem Inform < 10 menit lalu | info |
+| `acs_config_problem` | Perubahan via ACS 24 jam terakhir `failed`/`mismatch`/`unknown` | info |
+| `acs_map_stale` | Tautan ONU ↔ modem basi (temuan lain tidak dihitung) | info |
+
+- Disisipkan ke `diagnosis.diagnose_onu` (kegagalan baca ACS tidak menggagalkan diagnosis) + saran tindakan.
+- Alert `acs_service` (target `acs`/1): hanya bila ACS dikonfigurasi dan punya perangkat; kritis setelah
+  `acs_service_down_minutes` (5) tidak terjangkau / DB-skema tidak ok, dedupe, pemulihan otomatis.
+- Tool AI `acs_native` (per ONU: profil, inform, nilai ternormalisasi, temuan; tanpa ONU: ringkasan armada).
+- Uji: `tests/test_acs_correlate.py` (7). Seluruh backend: 1111 lolos.
+- Belum: verifikasi selisih RX OLT vs modem pada modem fisik (bergantung profil vendor terverifikasi).
+
