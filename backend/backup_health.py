@@ -38,6 +38,31 @@ def safe_backup_path(filename, directory=None):
     return p if os.path.isfile(p) else None
 
 
+def delete_backup(filename, directory=None):
+    """Hapus satu berkas backup lokal (beserta sisa -journal/-wal/-shm). → ukuran yang dibebaskan, atau None."""
+    path = safe_backup_path(filename, directory)
+    if not path:
+        return None
+    size = os.path.getsize(path)
+    for suffix in ('',) + tuple(db_backup.SIDE_SUFFIXES):
+        try:
+            os.remove(path + suffix)
+        except FileNotFoundError:
+            pass
+    return size
+
+
+def cleanup_backups(keep, directory=None):
+    """Hapus semua backup lokal KECUALI `keep` terbaru (1–100). → (jumlah dihapus, byte dibebaskan)."""
+    keep = max(1, min(int(keep), 100))
+    freed, n = 0, 0
+    for item in db_backups(directory)[keep:]:
+        size = delete_backup(item['name'], directory)
+        if size is not None:
+            n, freed = n + 1, freed + size
+    return n, freed
+
+
 AUTO_KEY = 'db_backup_auto'
 
 
@@ -92,6 +117,7 @@ def status(directory=None):
         disk = None
     return {'auto_enabled': auto_enabled(),
             'db': {'count': len(items), 'latest': items[0] if items else None,
+                   'total_bytes': sum(i['size'] for i in items),
                    'files': [{k: v for k, v in i.items() if k != 'mtime'} for i in items[:30]]},
             'remote': {'configured': bool(db_backup.remote_target()),
                        'target': _mask(db_backup.remote_target()),

@@ -3338,7 +3338,21 @@
     "connJobs": "Pekerjaan latar",
     "connOlts": "OLT",
     "connReachable": "terjangkau",
-    "connSkipped": "tanpa telnet/SSH"
+    "connSkipped": "tanpa telnet/SSH",
+    "delete": "Hapus",
+    "deleteTitle": "Hapus backup ini?",
+    "deleteMsg": "{{name}} ({{size}}) akan dihapus dari server. Tindakan ini tidak bisa dibatalkan.",
+    "deleteLastMsg": "{{name}} ({{size}}) adalah SATU-SATUNYA backup di server. Setelah dihapus tidak ada salinan lokal untuk dipulihkan.",
+    "deleted": "Backup dihapus, {{size}} dibebaskan",
+    "totalSize": "total",
+    "moreFiles": "{{n}} backup lebih lama tidak ditampilkan; pakai Hapus yang lama untuk membersihkannya.",
+    "cleanupKeep": "Simpan",
+    "cleanupNewest": "backup terbaru, hapus sisanya",
+    "cleanupBtn": "Hapus yang lama",
+    "cleanupTitle": "Hapus backup lama?",
+    "cleanupMsg": "Semua backup di server akan dihapus kecuali {{keep}} yang terbaru. Tindakan ini tidak bisa dibatalkan.",
+    "cleanupDone": "{{n}} backup dihapus, {{size}} dibebaskan",
+    "deleteLocalNote": "Hanya menghapus salinan di server ini. Salinan di server backup luar (scp) tidak disentuh."
   },
   "flow": {
     "tab": "Trafik Aplikasi",

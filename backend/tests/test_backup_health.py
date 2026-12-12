@@ -100,3 +100,40 @@ def test_auto_backup_toggle_default_on_and_off(ctx):  # noqa: F811
     assert c.put('/api/system/backup-auto', json={'enabled': 'ya'}, headers=H).status_code == 400
     r = c.put('/api/system/backup-auto', json={'enabled': True}, headers=H)
     assert r.get_json()['auto_enabled'] is True
+
+
+def test_delete_and_cleanup_backups(ctx, tmp_path, monkeypatch):
+    monkeypatch.setattr(db_backup, 'DEFAULT_BACKUP_DIR', str(tmp_path))
+    names = [f'nms_db_backup_20261126_0{h}0000.db' for h in range(5)]
+    for i, n in enumerate(names):
+        p = tmp_path / n
+        p.write_bytes(b'x' * (100 + i))
+        os.utime(p, (1_000_000 + i * 3600, 1_000_000 + i * 3600))
+    (tmp_path / 'nms_db_backup_20261126_040000.db-wal').write_bytes(b'w')
+    (tmp_path / 'catatan.txt').write_text('bukan backup')
+    c = _admin()
+    st = c.get('/api/system/health', headers=H).get_json()['backup']['db']
+    assert st['count'] == 5 and st['total_bytes'] == sum(100 + i for i in range(5))
+    r = c.delete(f'/api/system/backups/{names[0]}', headers=H)
+    assert r.status_code == 200 and r.get_json()['freed_bytes'] == 100 and not (tmp_path / names[0]).exists()
+    assert c.delete(f'/api/system/backups/{names[0]}', headers=H).status_code == 404
+    assert c.delete('/api/system/backups/nms_db_backup_..%5Capp.py', headers=H).status_code == 404
+    assert c.delete('/api/system/backups/catatan.txt', headers=H).status_code == 404
+    assert (tmp_path / 'catatan.txt').exists()
+    for bad in (0, 101, 'dua', True, None):
+        assert c.post('/api/system/backups/cleanup', json={'keep': bad}, headers=H).status_code == 400
+    r = c.post('/api/system/backups/cleanup', json={'keep': 2}, headers=H).get_json()
+    assert r['deleted'] == 2 and r['freed_bytes'] == 101 + 102
+    left = sorted(f for f in os.listdir(tmp_path) if f.startswith('nms_db_backup_') and not f.endswith('-wal'))
+    assert left == names[3:]          # dua TERBARU yang tersisa
+    assert (tmp_path / 'catatan.txt').exists()
+
+
+def test_delete_backup_requires_super_admin(ctx, tmp_path, monkeypatch):
+    monkeypatch.setattr(db_backup, 'DEFAULT_BACKUP_DIR', str(tmp_path))
+    n = 'nms_db_backup_20261126_010000.db'
+    (tmp_path / n).write_bytes(b'x')
+    from app import app as _app
+    anon = _app.test_client()
+    assert anon.delete(f'/api/system/backups/{n}', headers=H).status_code in (401, 403)
+    assert (tmp_path / n).exists()

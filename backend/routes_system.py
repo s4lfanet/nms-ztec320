@@ -616,6 +616,31 @@ def download_db_backup(filename):
     return send_file(path, as_attachment=True, download_name=filename)
 
 
+@bp.route('/api/system/backups/<filename>', methods=['DELETE'])
+@super_admin_required
+def delete_db_backup(filename):
+    """Hapus satu backup lokal agar disk tidak penuh. Salinan luar server (scp) tidak disentuh."""
+    import backup_health
+    freed = backup_health.delete_backup(filename)
+    if freed is None:
+        return jsonify({'success': False, 'message': 'Backup tidak ditemukan'}), 404
+    log_action('delete_db_backup', 'system', detail=filename)
+    return jsonify({'success': True, 'freed_bytes': freed})
+
+
+@bp.route('/api/system/backups/cleanup', methods=['POST'])
+@super_admin_required
+def cleanup_db_backups():
+    """Hapus semua backup lokal kecuali `keep` yang terbaru."""
+    import backup_health
+    keep = (request.get_json(silent=True) or {}).get('keep')
+    if isinstance(keep, bool) or not isinstance(keep, int) or not 1 <= keep <= 100:
+        return jsonify({'success': False, 'message': 'keep harus bilangan bulat 1–100'}), 400
+    n, freed = backup_health.cleanup_backups(keep)
+    log_action('cleanup_db_backups', 'system', detail=f'keep={keep} deleted={n} freed={freed}')
+    return jsonify({'success': True, 'deleted': n, 'freed_bytes': freed})
+
+
 def _live_sqlite_path():
     """Path file DB SQLite yang sedang dipakai, atau None (bukan SQLite / in-memory)."""
     try:
