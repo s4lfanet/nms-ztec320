@@ -171,6 +171,11 @@ def start_servers(flask_port: int = 5000, ws_port: int = 8765,
     threading.Thread(target=run_acs_supervisor, args=(flask_app,), daemon=True, name="acs-supervisor").start()
     logger.info("Native ACS supervisor started")
 
+    # Down Detector + DNS Monitor realtime (idle bila dimatikan di Pengaturan)
+    from downdetector import run_down_detector
+    threading.Thread(target=run_down_detector, args=(flask_app,), daemon=True, name="down-detector").start()
+    logger.info("Down detector started")
+
     # AI agent: balas pertanyaan dari bot Telegram (idle sampai diaktifkan
     # di Pengaturan AI Agent + kanal Telegram dinyalakan)
     from ai_agent import start_telegram_poller

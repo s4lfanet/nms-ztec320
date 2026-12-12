@@ -100,7 +100,8 @@
     "onuTemplates": "Template ONU",
     "devices": "Monitoring SNMP",
     "aiVoice": "Asisten Suara AI",
-    "acsNative": "Native ACS (TR-069)"
+    "acsNative": "Native ACS (TR-069)",
+    "downDetector": "Down Detector"
   },
   "topbar": {
     "syncAgo": "Sinkron {{ago}}",
@@ -3743,5 +3744,112 @@
     "svcShowLog": "Lihat log",
     "svcHideLog": "Sembunyikan log",
     "svcNoLog": "Belum ada log"
+  },
+  "ddm": {
+    "title": "Down Detector & DNS",
+    "desc": "Pantau situs populer dan DNS secara realtime dari server NMS dan dari MikroTik",
+    "tab": {
+      "detector": "Down Detector",
+      "dns": "DNS Monitor",
+      "settings": "Pengaturan"
+    },
+    "loadFailed": "Gagal memuat data",
+    "disabled": "Pemantauan sedang dimatikan. Aktifkan di tab Pengaturan.",
+    "sum": {
+      "total": "Dipantau",
+      "ok": "Normal",
+      "slow": "Lambat",
+      "down": "Down",
+      "isp": "Masalah ISP"
+    },
+    "all": "Semua",
+    "empty": "Belum ada target yang aktif",
+    "openHistory": "Buka riwayat {{name}}",
+    "noData": "belum ada data",
+    "noRouter": "Belum ada MikroTik aktif, jadi hanya pengecekan dari server NMS yang berjalan. Tambahkan router di Pengaturan MikroTik untuk melihat kondisi dari jaringan pelanggan.",
+    "source": {
+      "nms": "Server NMS"
+    },
+    "status": {
+      "up": "normal",
+      "slow": "lambat",
+      "degraded": "gagal",
+      "down": "down",
+      "unknown": "tidak diketahui"
+    },
+    "verdict": {
+      "ok": "Normal",
+      "slow": "Lambat",
+      "degraded": "Gangguan singkat",
+      "down": "Down",
+      "isp_issue": "Masalah di jaringan ISP",
+      "nms_issue": "Hanya gagal dari NMS",
+      "unknown": "Menunggu data",
+      "off": "Nonaktif"
+    },
+    "hint": {
+      "down": "Gagal dari semua sumber. Kemungkinan layanannya sendiri yang bermasalah.",
+      "isp_issue": "Normal dari server NMS tetapi gagal dari MikroTik. Periksa upstream/peering, DNS router, atau pemblokiran.",
+      "nms_issue": "Gagal hanya dari server NMS. Periksa koneksi internet server NMS.",
+      "degraded": "Ada kegagalan, belum melewati ambang gagal beruntun."
+    },
+    "methodNote": "Server NMS mengecek HTTPS (TLS terverifikasi). MikroTik melakukan ping ke nama domain, sehingga DNS router ikut terukur. Dinyatakan down setelah beberapa kegagalan beruntun.",
+    "hours": "{{n}} jam",
+    "avg": "rata-rata",
+    "fails": "gagal",
+    "dns": {
+      "empty": "Belum ada resolver atau domain yang aktif",
+      "note": "Query A langsung ke tiap resolver. Jawaban 0.0.0.0, IP privat, atau loopback ditandai karena biasanya tanda pemblokiran atau pembajakan DNS.",
+      "avg": "rata-rata",
+      "failed": "gagal",
+      "suspect": "mencurigakan",
+      "flagged": "dibelokkan ke {{a}}"
+    },
+    "kind": {
+      "public": "publik",
+      "isp": "DNS ISP",
+      "custom": "kustom",
+      "router": "MikroTik"
+    },
+    "cat": {
+      "social": "Media sosial",
+      "video": "Video & musik",
+      "messaging": "Pesan",
+      "search": "Pencarian",
+      "game": "Game",
+      "cloud": "Cloud",
+      "shop": "Belanja",
+      "custom": "Kustom"
+    },
+    "set": {
+      "enabled": "Aktifkan pemantauan",
+      "interval": "Interval pengecekan (detik)",
+      "threshold": "Gagal beruntun sebelum down",
+      "thresholdHelp": "Mencegah alarm palsu dari satu kegagalan",
+      "slow": "Batas lambat web (ms)",
+      "dnsSlow": "Batas lambat DNS (ms)",
+      "retention": "Simpan riwayat (jam)",
+      "save": "Simpan",
+      "saved": "Pengaturan disimpan",
+      "runNow": "Cek sekarang",
+      "running": "Memeriksa...",
+      "ran": "Pengecekan selesai"
+    },
+    "targets": "Situs dan layanan",
+    "resolvers": "Resolver DNS",
+    "domains": "Domain DNS",
+    "name": "Nama",
+    "host": "Host",
+    "domain": "Domain",
+    "category": "Jenis",
+    "add": "Tambah",
+    "added": "Ditambahkan",
+    "remove": "Hapus",
+    "builtin": "bawaan",
+    "http": "HTTPS",
+    "icmp": "Ping MikroTik",
+    "confirmDelete": "Hapus {{name}}?",
+    "icmpNote": "Nonaktifkan ping MikroTik untuk situs yang memblokir ICMP agar tidak dianggap down.",
+    "routerDnsNote": "DNS tiap MikroTik aktif ikut dipantau otomatis. Router harus mengizinkan permintaan DNS dari server NMS (allow-remote-requests)."
   }
 }

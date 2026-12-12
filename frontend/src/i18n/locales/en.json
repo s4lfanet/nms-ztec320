@@ -100,7 +100,8 @@
     "onuTemplates": "ONU templates",
     "devices": "SNMP Monitoring",
     "aiVoice": "AI Voice Assistant",
-    "acsNative": "Native ACS (TR-069)"
+    "acsNative": "Native ACS (TR-069)",
+    "downDetector": "Down Detector"
   },
   "topbar": {
     "syncAgo": "Synced {{ago}}",
@@ -3743,5 +3744,112 @@
     "svcShowLog": "Show log",
     "svcHideLog": "Hide log",
     "svcNoLog": "No log yet"
+  },
+  "ddm": {
+    "title": "Down Detector & DNS",
+    "desc": "Monitor popular sites and DNS in real time from the NMS server and from MikroTik",
+    "tab": {
+      "detector": "Down Detector",
+      "dns": "DNS Monitor",
+      "settings": "Settings"
+    },
+    "loadFailed": "Failed to load data",
+    "disabled": "Monitoring is turned off. Enable it in the Settings tab.",
+    "sum": {
+      "total": "Monitored",
+      "ok": "Normal",
+      "slow": "Slow",
+      "down": "Down",
+      "isp": "ISP issue"
+    },
+    "all": "All",
+    "empty": "No active targets yet",
+    "openHistory": "Open history for {{name}}",
+    "noData": "no data yet",
+    "noRouter": "No active MikroTik yet, so only checks from the NMS server run. Add a router in MikroTik settings to see the view from the customer network.",
+    "source": {
+      "nms": "NMS server"
+    },
+    "status": {
+      "up": "normal",
+      "slow": "slow",
+      "degraded": "failing",
+      "down": "down",
+      "unknown": "unknown"
+    },
+    "verdict": {
+      "ok": "Normal",
+      "slow": "Slow",
+      "degraded": "Brief failure",
+      "down": "Down",
+      "isp_issue": "Problem in the ISP network",
+      "nms_issue": "Failing from NMS only",
+      "unknown": "Waiting for data",
+      "off": "Disabled"
+    },
+    "hint": {
+      "down": "Failing from every source. The service itself is probably having problems.",
+      "isp_issue": "Normal from the NMS server but failing from MikroTik. Check upstream/peering, router DNS, or blocking.",
+      "nms_issue": "Failing from the NMS server only. Check the NMS server's internet connection.",
+      "degraded": "Failures seen, not yet past the consecutive-failure threshold."
+    },
+    "methodNote": "The NMS server checks HTTPS (TLS verified). MikroTik pings the domain name, so the router's DNS is measured too. A target is down after several consecutive failures.",
+    "hours": "{{n}} h",
+    "avg": "average",
+    "fails": "failed",
+    "dns": {
+      "empty": "No active resolvers or domains yet",
+      "note": "Direct A queries to each resolver. Answers of 0.0.0.0, private or loopback IPs are flagged because they usually mean blocking or DNS hijacking.",
+      "avg": "average",
+      "failed": "failed",
+      "suspect": "suspicious",
+      "flagged": "redirected to {{a}}"
+    },
+    "kind": {
+      "public": "public",
+      "isp": "ISP DNS",
+      "custom": "custom",
+      "router": "MikroTik"
+    },
+    "cat": {
+      "social": "Social media",
+      "video": "Video & music",
+      "messaging": "Messaging",
+      "search": "Search",
+      "game": "Games",
+      "cloud": "Cloud",
+      "shop": "Shopping",
+      "custom": "Custom"
+    },
+    "set": {
+      "enabled": "Enable monitoring",
+      "interval": "Check interval (seconds)",
+      "threshold": "Consecutive failures before down",
+      "thresholdHelp": "Prevents false alarms from a single failure",
+      "slow": "Web slow threshold (ms)",
+      "dnsSlow": "DNS slow threshold (ms)",
+      "retention": "Keep history (hours)",
+      "save": "Save",
+      "saved": "Settings saved",
+      "runNow": "Check now",
+      "running": "Checking...",
+      "ran": "Check finished"
+    },
+    "targets": "Sites and services",
+    "resolvers": "DNS resolvers",
+    "domains": "DNS domains",
+    "name": "Name",
+    "host": "Host",
+    "domain": "Domain",
+    "category": "Type",
+    "add": "Add",
+    "added": "Added",
+    "remove": "Delete",
+    "builtin": "built-in",
+    "http": "HTTPS",
+    "icmp": "MikroTik ping",
+    "confirmDelete": "Delete {{name}}?",
+    "icmpNote": "Turn off MikroTik ping for sites that block ICMP so they are not reported as down.",
+    "routerDnsNote": "The DNS of each active MikroTik is monitored automatically. The router must accept DNS requests from the NMS server (allow-remote-requests)."
   }
 }

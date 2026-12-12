@@ -841,6 +841,11 @@ def _check_onus_for_tenant(force_send=False):
         check_acs_service(now, notifications_to_create, alerts_to_send)
     except Exception as e:
         logger.warning(f"[ALERT] native ACS check failed: {e}")
+    try:
+        from downdetector import check_down_detector
+        check_down_detector(now, notifications_to_create, alerts_to_send)
+    except Exception as e:
+        logger.warning(f"[ALERT] down detector check failed: {e}")
 
     # ─── Check unregistered ONUs via Telnet (show pon onu uncfg — ZTE CLI only) ───
     for olt in olts:
