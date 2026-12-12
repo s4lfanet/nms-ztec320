@@ -2192,3 +2192,84 @@ class FlowExporter(db.Model):
     version = db.Column(db.Integer, default=0)
     packets = db.Column(db.BigInteger, default=0)
     flows = db.Column(db.BigInteger, default=0)
+
+
+# ---------------------------------------------------------------------------
+# Down Detector + DNS Monitor (tabel baru; dibuat otomatis oleh db.create_all)
+# ---------------------------------------------------------------------------
+class DdTarget(db.Model):
+    """Situs/layanan yang dipantau (Facebook, X, YouTube, dst.)."""
+    __tablename__ = 'dd_targets'
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(40), unique=True, nullable=False)   # slug stabil (bawaan) / custom-<n>
+    name = db.Column(db.String(80), nullable=False)
+    host = db.Column(db.String(253), nullable=False)
+    category = db.Column(db.String(20), default='custom')   # social|video|messaging|search|game|cloud|custom
+    check_http = db.Column(db.Boolean, default=True)   # HTTPS dari server NMS
+    check_icmp = db.Column(db.Boolean, default=True)   # ping nama domain dari tiap MikroTik
+    enabled = db.Column(db.Boolean, default=True)
+    builtin = db.Column(db.Boolean, default=False)
+    sort = db.Column(db.Integer, default=100)
+
+
+class DdCheck(db.Model):
+    """Hasil satu pengecekan. source = 'nms' | 'mt:<id perangkat MikroTik>'."""
+    __tablename__ = 'dd_checks'
+    id = db.Column(db.Integer, primary_key=True)
+    target_id = db.Column(db.Integer, nullable=False)
+    source = db.Column(db.String(20), nullable=False)
+    ts = db.Column(db.DateTime, nullable=False)
+    ok = db.Column(db.Boolean, default=False)
+    latency_ms = db.Column(db.Float, nullable=True)
+    detail = db.Column(db.String(200), default='')
+    __table_args__ = (db.Index('ix_dd_checks_tsrc', 'target_id', 'source', 'ts'), db.Index('ix_dd_checks_ts', 'ts'))
+
+
+class DdState(db.Model):
+    """Status terkini per (target, sumber) dengan debounce gagal-beruntun."""
+    __tablename__ = 'dd_state'
+    id = db.Column(db.Integer, primary_key=True)
+    target_id = db.Column(db.Integer, nullable=False)
+    source = db.Column(db.String(20), nullable=False)
+    status = db.Column(db.String(10), default='unknown')   # up|slow|degraded|down|unknown
+    fails = db.Column(db.Integer, default=0)
+    since = db.Column(db.DateTime, nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=True)
+    latency_ms = db.Column(db.Float, nullable=True)
+    detail = db.Column(db.String(200), default='')
+    __table_args__ = (db.UniqueConstraint('target_id', 'source', name='uq_dd_state'),)
+
+
+class DnsResolver(db.Model):
+    """Resolver DNS yang dipantau. DNS tiap MikroTik aktif ditambahkan otomatis (tidak disimpan di sini)."""
+    __tablename__ = 'dns_resolvers'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), nullable=False)
+    ip = db.Column(db.String(45), unique=True, nullable=False)
+    kind = db.Column(db.String(10), default='custom')   # public | isp | custom
+    enabled = db.Column(db.Boolean, default=True)
+    builtin = db.Column(db.Boolean, default=False)
+
+
+class DnsDomain(db.Model):
+    __tablename__ = 'dns_domains'
+    id = db.Column(db.Integer, primary_key=True)
+    domain = db.Column(db.String(253), unique=True, nullable=False)
+    enabled = db.Column(db.Boolean, default=True)
+    builtin = db.Column(db.Boolean, default=False)
+
+
+class DnsCheck(db.Model):
+    """Satu query DNS. resolver = 'ip' resolver (router: IP perangkat)."""
+    __tablename__ = 'dns_checks'
+    id = db.Column(db.Integer, primary_key=True)
+    resolver = db.Column(db.String(45), nullable=False)
+    domain = db.Column(db.String(253), nullable=False)
+    ts = db.Column(db.DateTime, nullable=False)
+    ok = db.Column(db.Boolean, default=False)
+    latency_ms = db.Column(db.Float, nullable=True)
+    rcode = db.Column(db.String(12), default='')
+    answers = db.Column(db.String(200), default='')
+    flag = db.Column(db.String(12), default='')   # '' | suspect
+    detail = db.Column(db.String(200), default='')
+    __table_args__ = (db.Index('ix_dns_checks_rdt', 'resolver', 'domain', 'ts'), db.Index('ix_dns_checks_ts', 'ts'))

@@ -994,6 +994,30 @@ def tool_acs_native(args):
             'temuan': [f['text'] for f in acs_correlate.findings(o)]}
 
 
+def tool_down_detector(args):
+    """Status situs/layanan (Facebook, X, YouTube, ...) dan DNS dari Down Detector (baca DB hasil poller;
+    tidak melakukan pengecekan sendiri). `query` menyaring nama/host situs."""
+    import downdetector as dd
+    from models import DdState, DdTarget, DnsCheck
+    q = (args.get('query') or '').strip().lower()
+    rows = []
+    for t in DdTarget.query.filter_by(enabled=True).order_by(DdTarget.sort, DdTarget.id).all():
+        if q and q not in t.name.lower() and q not in t.host.lower():
+            continue
+        st = {s.source: s for s in DdState.query.filter_by(target_id=t.id).all()}
+        v = dd.verdict({k: x.status for k, x in st.items()})
+        rows.append({'situs': t.name, 'host': t.host, 'vonis': v,
+                     'sumber': {k: {'status': x.status, 'ms': x.latency_ms, 'detail': x.detail} for k, x in st.items()}})
+    bermasalah = [r for r in rows if r['vonis'] in ('down', 'isp_issue', 'nms_issue', 'degraded')]
+    since = dd._now() - __import__('datetime').timedelta(minutes=10)
+    dns_bad = {}
+    for c in DnsCheck.query.filter(DnsCheck.ts >= since, DnsCheck.ok.is_(False)).all():
+        dns_bad.setdefault(c.resolver, set()).add(c.domain if not c.flag else f'{c.domain} (jawaban {c.answers} mencurigakan)')
+    return {'total': len(rows), 'bermasalah': bermasalah, 'semua': rows if q else [r['situs'] + ': ' + r['vonis'] for r in rows],
+            'dns_gagal_10_menit': {k: sorted(v)[:10] for k, v in dns_bad.items()},
+            'catatan': 'isp_issue = normal dari server NMS tetapi gagal dari MikroTik (masalah jaringan ISP/upstream/DNS router).'}
+
+
 TOOLS = [
     ('nms_summary', 'Ringkasan semua OLT: status OLT, suhu, jumlah ONU online/offline/LOS/dying-gasp.',
      {'type': 'object', 'properties': {}}, tool_summary),
@@ -1050,6 +1074,9 @@ TOOLS = [
     ('acs_native', 'Data modem dari Native ACS bawaan NMS (TR-069): profil, inform terakhir, RX/TX modem, SSID, '
                    'status WAN, dan selisih dengan data OLT. Tanpa onu_id/query: ringkasan armada Native ACS.',
      {'type': 'object', 'properties': {'onu_id': {'type': 'integer'}, 'query': {'type': 'string'}}}, tool_acs_native),
+    ('down_detector', 'Status realtime situs/layanan populer (Facebook, X, YouTube, WhatsApp, TikTok, dst.) dari server NMS dan '
+                      'dari MikroTik, plus kegagalan DNS. Pakai untuk "Facebook down?", "internet lambat ke YouTube?", "DNS bermasalah?".',
+     {'type': 'object', 'properties': {'query': {'type': 'string'}}}, tool_down_detector),
     ('snmp_devices', 'Ringkasan Monitoring SNMP (router/switch/server non-OLT): status tiap perangkat, CPU/RAM/suhu, '
                      'masalah aktif (perangkat/port turun, utilisasi, error, redaman SFP), port dipantau, trafik teratas.',
      {'type': 'object', 'properties': {}}, tool_snmp_devices),
@@ -1132,6 +1159,7 @@ SYSTEM_PROMPT = (
     "tanpa judul '#'. "
     "Pilih tool yang tepat: lokasi/ODP pelanggan → onu_location; titik FTTH → ftth_node; port kosong → "
     "ftth_free_ports; port/uplink OLT → olt_detail; trafik → traffic; sering putus/riwayat → onu_history; "
+    "situs/layanan populer (Facebook, X, YouTube, dst.) down atau DNS bermasalah → down_detector; "
     "PPPoE/internet pelanggan → mikrotik; modem/SSID/WiFi → tr069 (GenieACS) dan acs_native (Native ACS bawaan NMS; cek keduanya bila salah satu kosong); router/switch/server yang dipantau SNMP "
     "→ snmp_devices, satu perangkat → snmp_device, satu port/uplink-nya → snmp_port; cari MAC atau IP di "
     "jaringan (di port mana) → find_mac; pelanggan mengakses apa/Google/YouTube/Meta/TikTok/layanan teratas → traffic_flow, satu pelanggan → traffic_flow_client; serangan/brute force/login mencurigakan ke router MikroTik → mikrotik_security; VLAN di switch/port → snmp_vlans; sinyal klien wireless/AP → snmp_wireless; tagihan/kelebihan/komitmen bandwidth pelanggan → snmp_billing; sesi BGP/OSPF ada di sensor jenis 'routing' pada snmp_device (nilai 1 = sehat). Untuk keluhan pelanggan, mulai dari "

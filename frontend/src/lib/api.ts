@@ -220,6 +220,20 @@ export const api = {
   onuAcsAction: (id: number, action: AcsAction, confirm?: string) => request<{ success: boolean; message?: string; task: { id: number; status: string }; delivery: string; connection_request?: AcsCrResult }>(`/api/onu/${id}/acs/action`, { method: 'POST', body: JSON.stringify(confirm ? { action, confirm } : { action }) }),
   onuAcsConfig: (id: number, body: Record<string, unknown>) => request<{ success: boolean; change: AcsConfigChangeInfo; delivery: string; connection_request?: AcsCrResult }>(`/api/onu/${id}/acs/config`, { method: 'POST', body: JSON.stringify(body) }),
   acsOverview: () => request<AcsOverview & { success: boolean }>('/api/acs/overview'),
+  ddOverview: () => request<DdOverview>('/api/downdetector/overview'),
+  ddHistory: (id: number, hours: number) => request<DdHistory>(`/api/downdetector/targets/${id}/history?hours=${hours}`),
+  ddAddTarget: (d: { name: string; host: string; category?: string; check_http?: boolean; check_icmp?: boolean }) => request<{ success: boolean; id: number }>('/api/downdetector/targets', { method: 'POST', body: JSON.stringify(d) }),
+  ddUpdateTarget: (id: number, d: Partial<{ name: string; enabled: boolean; check_http: boolean; check_icmp: boolean }>) => request<{ success: boolean }>(`/api/downdetector/targets/${id}`, { method: 'PUT', body: JSON.stringify(d) }),
+  ddDeleteTarget: (id: number) => request<{ success: boolean }>(`/api/downdetector/targets/${id}`, { method: 'DELETE' }),
+  ddSaveSettings: (d: Partial<DdSettings>) => request<{ success: boolean; settings: DdSettings }>('/api/downdetector/settings', { method: 'PUT', body: JSON.stringify(d) }),
+  ddRunNow: () => request<{ success: boolean; skipped?: boolean; message?: string }>('/api/downdetector/run', { method: 'POST' }),
+  dnsOverview: () => request<DnsOverview>('/api/dnsmon/overview'),
+  dnsAddResolver: (d: { name: string; ip: string; kind: string }) => request<{ success: boolean }>('/api/dnsmon/resolvers', { method: 'POST', body: JSON.stringify(d) }),
+  dnsUpdateResolver: (id: number, enabled: boolean) => request<{ success: boolean }>(`/api/dnsmon/resolvers/${id}`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  dnsDeleteResolver: (id: number) => request<{ success: boolean }>(`/api/dnsmon/resolvers/${id}`, { method: 'DELETE' }),
+  dnsAddDomain: (domain: string) => request<{ success: boolean }>('/api/dnsmon/domains', { method: 'POST', body: JSON.stringify({ domain }) }),
+  dnsUpdateDomain: (id: number, enabled: boolean) => request<{ success: boolean }>(`/api/dnsmon/domains/${id}`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  dnsDeleteDomain: (id: number) => request<{ success: boolean }>(`/api/dnsmon/domains/${id}`, { method: 'DELETE' }),
   acsDevices: (p: { filter?: string; q?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; devices: AcsListDevice[] }>(`/api/acs/devices?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`),
   acsTasks: (p: { status?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; tasks: AcsTaskRow[] }>(`/api/acs/tasks?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`),
   acsProfiles: () => request<{ success: boolean; reachable: boolean; message?: string; profiles: AcsProfileInfo[] }>('/api/acs/profiles'),
@@ -1680,4 +1694,30 @@ export interface SnmpSuggestion { ip: string; name: string; platform: string; so
 export interface SnmpDiscoveryData {
   success: boolean; neighbors: SnmpSuggestion[];
   scan: { running: boolean; cidr: string; total: number; done: number; found: SnmpSuggestion[]; error: string };
+}
+
+export type DdStatus = 'up' | 'slow' | 'degraded' | 'down' | 'unknown';
+export type DdVerdict = 'ok' | 'slow' | 'degraded' | 'down' | 'isp_issue' | 'nms_issue' | 'unknown' | 'off';
+export interface DdSourceState { status: DdStatus; latency_ms: number | null; detail: string; since: string | null; spark: (number | null)[] }
+export interface DdTarget {
+  id: number; key: string; name: string; host: string; category: string; enabled: boolean; builtin: boolean;
+  check_http: boolean; check_icmp: boolean; verdict: DdVerdict; sources: Record<string, DdSourceState>;
+}
+export interface DdSettings { enabled: boolean; interval: number; fail_threshold: number; slow_ms: number; dns_slow_ms: number; retention_hours: number }
+export interface DdOverview {
+  success: boolean; settings: DdSettings; sources: { source: string; name: string }[]; targets: DdTarget[];
+  summary: { total: number; down: number; isp_issue: number; slow: number; ok: number }; server_time: string;
+}
+export interface DdHistory {
+  success: boolean; target: { id: number; name: string; host: string }; sources: { source: string; name: string }[];
+  series: Record<string, { ts: string; ok: boolean; ms: number | null; detail: string }[]>;
+}
+export interface DnsCell { ok: boolean; ms: number | null; rcode: string; answers: string; flag: string; detail: string; ts: string; slow: boolean; spark: (number | null)[] }
+export interface DnsOverview {
+  success: boolean; settings: DdSettings;
+  resolvers: { id: number | null; name: string; ip: string; kind: string; enabled: boolean; builtin: boolean }[];
+  domains: { id: number; domain: string; enabled: boolean; builtin: boolean }[];
+  cells: Record<string, DnsCell>;
+  resolver_stats: Record<string, { checked: number; failed: number; suspect: number; avg_ms: number | null }>;
+  server_time: string;
 }
