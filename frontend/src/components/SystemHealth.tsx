@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, DatabaseBackup, Download, RotateCcw, Server, TriangleAlert, Upload, Wifi } from 'lucide-react';
+import { Activity, DatabaseBackup, Download, RotateCcw, Server, Trash2, TriangleAlert, Upload, Wifi } from 'lucide-react';
 import { Badge, Button, Card, Modal } from './ui';
 import { toast } from './Toast';
+import { confirm } from './ConfirmDialog';
 import { api, type SelfCheckResult, type ServerHealth, type ServerMetric } from '../lib/api';
 
 function age(sec: number | null | undefined, t: (k: string) => string) {
@@ -193,6 +194,7 @@ export function SystemHealth() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [target, setTarget] = useState<Target | null>(null);
+  const [keep, setKeep] = useState(7);
   const fileRef = useRef<HTMLInputElement>(null);
   const { data } = useQuery({ queryKey: ['system-health'], queryFn: api.systemHealth, refetchInterval: 60_000 });
   const backup = useMutation({
@@ -211,6 +213,24 @@ export function SystemHealth() {
     },
     onError: (e) => toast.error((e as Error).message),
   });
+  const del = useMutation({
+    mutationFn: (name: string) => api.systemDeleteBackup(name),
+    onSuccess: (r) => { toast.success(t('syshealth.deleted', { size: mb(r.freed_bytes) })); qc.invalidateQueries({ queryKey: ['system-health'] }); },
+    onError: (e) => toast.error((e as Error).message),
+  });
+  const cleanup = useMutation({
+    mutationFn: (n: number) => api.systemCleanupBackups(n),
+    onSuccess: (r) => { toast.success(t('syshealth.cleanupDone', { n: r.deleted, size: mb(r.freed_bytes) })); qc.invalidateQueries({ queryKey: ['system-health'] }); },
+    onError: (e) => toast.error((e as Error).message),
+  });
+  const askDelete = async (name: string, size: number, isLast: boolean) => {
+    const ok = await confirm({ title: t('syshealth.deleteTitle'), message: t(isLast ? 'syshealth.deleteLastMsg' : 'syshealth.deleteMsg', { name, size: mb(size) }), variant: 'danger', confirmLabel: t('syshealth.delete') });
+    if (ok) del.mutate(name);
+  };
+  const askCleanup = async () => {
+    const ok = await confirm({ title: t('syshealth.cleanupTitle'), message: t('syshealth.cleanupMsg', { keep }), variant: 'danger', confirmLabel: t('syshealth.cleanupBtn') });
+    if (ok) cleanup.mutate(keep);
+  };
   if (!data?.success) return null;
   const { jobs, backup: b } = data;
   const remote = b.remote;
@@ -237,7 +257,7 @@ export function SystemHealth() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="text-sm">
             {b.db.latest
-              ? <>{t('syshealth.latest')}: <strong>{age(b.db.latest.age_seconds, t)}</strong> {t('syshealth.ago')} ({mb(b.db.latest.size)}) · {b.db.count} {t('syshealth.files')}</>
+              ? <>{t('syshealth.latest')}: <strong>{age(b.db.latest.age_seconds, t)}</strong> {t('syshealth.ago')} ({mb(b.db.latest.size)}) · {b.db.count} {t('syshealth.files')}{b.db.total_bytes ? ` · ${t('syshealth.totalSize')} ${mb(b.db.total_bytes)}` : ''}</>
               : <span className="text-danger">{t('syshealth.noBackup')}</span>}
             {b.disk && <span className="text-xs text-tx3 ml-2">{t('syshealth.diskFree')} {b.disk.free_pct}%</span>}
           </div>
@@ -272,17 +292,33 @@ export function SystemHealth() {
         {remote.status === 'failed' && remote.error && <p className="text-xs text-danger mb-3 break-all">{remote.error}</p>}
 
         {b.db.files.length > 0 && (
-          <div className="divide-y divide-brd mb-3">
-            {b.db.files.slice(0, 5).map(f => (
-              <div key={f.name} className="flex items-center justify-between gap-3 py-1.5 text-xs">
-                <span className="min-w-0 truncate font-mono">{f.name}</span>
-                <span className="flex items-center gap-3 shrink-0 text-tx3">
-                  {mb(f.size)}
-                  <a className="text-accent inline-flex items-center gap-1" href={`/api/system/backups/${encodeURIComponent(f.name)}`} download><Download size={12} />{t('syshealth.download')}</a>
-                  {f.name.endsWith('.db') && <button type="button" className="text-danger inline-flex items-center gap-1" onClick={() => setTarget({ kind: 'server', name: f.name })}><RotateCcw size={12} />{t('syshealth.restore')}</button>}
-                </span>
+          <div className="mb-3">
+            <div className="divide-y divide-brd max-h-72 overflow-y-auto">
+              {b.db.files.map((f, i) => (
+                <div key={f.name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-xs">
+                  <span className="min-w-0 truncate font-mono">{f.name}</span>
+                  <span className="flex items-center gap-3 shrink-0 text-tx3">
+                    {mb(f.size)}
+                    <a className="text-accent inline-flex items-center gap-1" href={`/api/system/backups/${encodeURIComponent(f.name)}`} download><Download size={12} />{t('syshealth.download')}</a>
+                    {f.name.endsWith('.db') && <button type="button" className="text-danger inline-flex items-center gap-1" onClick={() => setTarget({ kind: 'server', name: f.name })}><RotateCcw size={12} />{t('syshealth.restore')}</button>}
+                    <button type="button" className="text-danger inline-flex items-center gap-1 disabled:opacity-50" disabled={del.isPending}
+                      aria-label={`${t('syshealth.delete')} ${f.name}`} onClick={() => askDelete(f.name, f.size, b.db.count === 1 && i === 0)}><Trash2 size={12} />{t('syshealth.delete')}</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+            {b.db.count > b.db.files.length && <p className="text-xs text-tx3 mt-1">{t('syshealth.moreFiles', { n: b.db.count - b.db.files.length })}</p>}
+            {b.db.count > 1 && (
+              <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                <span className="text-tx2">{t('syshealth.cleanupKeep')}</span>
+                <select aria-label={t('syshealth.cleanupKeep')} value={keep} onChange={e => setKeep(Number(e.target.value))} className="input-field !h-8 !py-0 w-20">
+                  {[1, 3, 7, 14, 24, 48].map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <span className="text-tx2">{t('syshealth.cleanupNewest')}</span>
+                <Button variant="danger" icon={<Trash2 size={12} />} onClick={askCleanup} loading={cleanup.isPending}>{t('syshealth.cleanupBtn')}</Button>
               </div>
-            ))}
+            )}
+            <p className="text-xs text-tx3 mt-1">{t('syshealth.deleteLocalNote')}</p>
           </div>
         )}
 

@@ -3338,7 +3338,21 @@
     "connJobs": "Background jobs",
     "connOlts": "OLTs",
     "connReachable": "reachable",
-    "connSkipped": "no telnet/SSH"
+    "connSkipped": "no telnet/SSH",
+    "delete": "Delete",
+    "deleteTitle": "Delete this backup?",
+    "deleteMsg": "{{name}} ({{size}}) will be removed from the server. This cannot be undone.",
+    "deleteLastMsg": "{{name}} ({{size}}) is the ONLY backup on the server. Once deleted there is no local copy to restore from.",
+    "deleted": "Backup deleted, {{size}} freed",
+    "totalSize": "total",
+    "moreFiles": "{{n}} older backups are not shown; use Delete older to clean them up.",
+    "cleanupKeep": "Keep",
+    "cleanupNewest": "newest backups, delete the rest",
+    "cleanupBtn": "Delete older",
+    "cleanupTitle": "Delete old backups?",
+    "cleanupMsg": "All backups on the server will be deleted except the {{keep}} newest. This cannot be undone.",
+    "cleanupDone": "{{n}} backups deleted, {{size}} freed",
+    "deleteLocalNote": "Only removes copies on this server. Copies on the offsite backup server (scp) are not touched."
   },
   "flow": {
     "tab": "App traffic",

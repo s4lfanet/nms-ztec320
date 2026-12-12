@@ -424,6 +424,8 @@ export const api = {
   trapStatus: () => request<TrapStatus>('/api/traps/status'),
   trapSettings: (body: Record<string, string | number>) => request<{ success: boolean }>('/api/traps/settings', { method: 'PUT', body: JSON.stringify(body) }),
   systemBackupAuto: (enabled: boolean) => request<{ success: boolean; auto_enabled: boolean }>('/api/system/backup-auto', { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  systemDeleteBackup: (name: string) => request<{ success: boolean; freed_bytes: number }>(`/api/system/backups/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+  systemCleanupBackups: (keep: number) => request<{ success: boolean; deleted: number; freed_bytes: number }>('/api/system/backups/cleanup', { method: 'POST', body: JSON.stringify({ keep }) }),
   systemBackupDb: () => request<{ success: boolean; filename: string; size_bytes: number; remote_uploaded: boolean; remote_error: string }>('/api/system/backup-db', { method: 'POST' }),
   systemRestoreFromBackup: (filename: string) =>
     request<RestoreResult>('/api/system/restore-from-backup', { method: 'POST', body: JSON.stringify({ filename, confirm: 'RESTORE' }) }),
@@ -1666,7 +1668,7 @@ export interface SystemHealth {
   jobs: { name: string; title: string; age_seconds: number | null; limit_seconds: number; ok: boolean }[];
   backup: {
     auto_enabled: boolean;
-    db: { count: number; latest: { name: string; size: number; age_seconds: number } | null; files: { name: string; size: number; age_seconds: number }[] };
+    db: { count: number; total_bytes?: number; latest: { name: string; size: number; age_seconds: number } | null; files: { name: string; size: number; age_seconds: number }[] };
     remote: { configured: boolean; target: string; last_ok: string | null; status: string | null; error: string | null };
     olt: { olt_id: number; name: string; interval_hours: number; last_backup_at: string | null; age_hours: number | null; stale: boolean }[];
     disk: { free_pct: number; free_bytes: number } | null;
