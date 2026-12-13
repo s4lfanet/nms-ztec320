@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Router, Plus, Search, Cpu, MemoryStick, Thermometer, PlugZap, Settings2, ShieldAlert } from 'lucide-react';
+import { Router, Trash2, Plus, Search, Cpu, MemoryStick, Thermometer, PlugZap, Settings2, ShieldAlert } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, EmptyState, LoadingOverlay, Modal, StatusStrip, Tabs } from '../components/ui';
@@ -13,6 +13,7 @@ import { SnmpReport } from '../components/snmp/SnmpReport';
 import { TopologyMap } from '../components/snmp/TopologyMap';
 import { MikrotikSecurity } from '../components/snmp/MikrotikSecurity';
 import { toast } from '../components/Toast';
+import { confirm } from '../components/ConfirmDialog';
 import { api, type SnmpDevice, type SnmpDeviceForm } from '../lib/api';
 import { MaintenancePanel, ParentSelect } from '../components/snmp/SnmpDepend';
 import { cn, timeAgo } from '../lib/utils';
@@ -116,9 +117,19 @@ export function Devices() {
 
 function DeviceRow({ d }: { d: SnmpDevice }) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
+  const canEdit = useHasPerm()('settings_ip_olts');
+  const remove = async () => {
+    if (!(await confirm({ title: t('dev.deleteTitle', { name: d.name }), message: t('dev.deleteMsg'), variant: 'danger' }))) return;
+    try {
+      await api.snmpDeviceDelete(d.id);
+      toast.success(t('dev.deleted'));
+      await qc.invalidateQueries({ queryKey: ['snmp-devices'] });
+    } catch (e) { toast.error((e as Error).message); }
+  };
   const label = [d.vendor !== 'Generic' ? d.vendor : '', d.hardware].filter(Boolean).join(' ') || d.sys_descr.slice(0, 60);
   return (
-    <li>
+    <li className="relative">
       <Link to={`/dashboard/devices/${d.id}`}
         className={cn('surface-card p-3 md:p-4 flex flex-col md:flex-row md:items-center gap-2 md:gap-4 hover:border-accent/40 transition-colors', !d.enabled && 'opacity-60')}>
         <div className="flex items-center gap-3 min-w-0 md:w-[34%]">
@@ -155,6 +166,12 @@ function DeviceRow({ d }: { d: SnmpDevice }) {
           )}
         </div>
       </Link>
+      {canEdit && (
+        <button type="button" onClick={remove} title={t('dev.delete')} aria-label={t('dev.delete')}
+          className="absolute top-2 right-2 p-1.5 rounded-md text-tx3 hover:text-danger hover:bg-danger/10 transition-colors">
+          <Trash2 size={15} />
+        </button>
+      )}
     </li>
   );
 }

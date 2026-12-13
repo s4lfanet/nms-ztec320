@@ -112,3 +112,21 @@ def test_delete_device_removes_tables(ctx):
     admin = _client(_user('view_dashboard', super_admin=True))
     assert admin.delete(f'/api/snmp/devices/{d.id}', headers=H).get_json()['success']
     assert SnmpArp.query.filter_by(device_id=d.id).count() == 0 and SnmpFdb.query.filter_by(device_id=d.id).count() == 0
+
+
+def test_delete_device_clears_olt_link_and_parent(ctx):
+    from models import OLT, SnmpOltLink
+    d, p = _device()
+    child = SnmpDevice(name='child', host='10.9.9.9', parent_id=d.id)
+    olt = OLT(name='olt-del', ip_address='10.8.8.8')
+    db.session.add_all([child, olt])
+    db.session.flush()
+    db.session.add(SnmpOltLink(olt_id=olt.id, device_id=d.id, port_id=p.id))
+    db.session.commit()
+    child_id, did = child.id, d.id
+    admin = _client(_user('view_dashboard', super_admin=True))
+    assert admin.delete(f'/api/snmp/devices/{did}', headers=H).get_json()['success']
+    assert SnmpOltLink.query.filter_by(device_id=did).count() == 0
+    assert db.session.get(SnmpDevice, did) is None
+    assert db.session.get(SnmpDevice, child_id).parent_id is None
+    assert admin.delete(f'/api/snmp/devices/{did}', headers=H).status_code == 404

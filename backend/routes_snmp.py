@@ -7,7 +7,7 @@ from flask_login import login_required, current_user
 import json
 from datetime import timedelta
 
-from models import db, SnmpSensorRule, SnmpMaintenance, SnmpDevice, SnmpPort, SnmpSensor, SnmpEvent, SnmpSample, SnmpSampleHourly, SnmpNeighbor, SnmpArp, SnmpFdb, SnmpVlan, SnmpWifiRadio, SnmpWifiClient
+from models import db, SnmpSensorRule, SnmpMaintenance, SnmpDevice, SnmpPort, SnmpSensor, SnmpEvent, SnmpSample, SnmpSampleHourly, SnmpNeighbor, SnmpArp, SnmpFdb, SnmpVlan, SnmpWifiRadio, SnmpWifiClient, SnmpOltLink
 from helpers import utc_iso, log_action, permission_required
 import snmp_monitor
 
@@ -269,18 +269,24 @@ def snmp_device_delete(device_id):
     d = db.session.get(SnmpDevice, device_id)
     if not d:
         return jsonify({'success': False, 'message': 'Perangkat tidak ditemukan'}), 404
-    for model in (SnmpPort, SnmpSensor, SnmpEvent, SnmpSample, SnmpSampleHourly, SnmpNeighbor, SnmpArp, SnmpFdb, SnmpVlan, SnmpWifiRadio, SnmpWifiClient):
-        model.query.filter_by(device_id=d.id).delete()
-    SnmpNeighbor.query.filter_by(remote_device_id=d.id).update({'remote_device_id': None, 'remote_port_id': None})
-    SnmpDevice.query.filter_by(parent_id=d.id).update({'parent_id': None})
-    SnmpMaintenance.query.filter_by(device_id=d.id).delete()
-    SnmpSensorRule.query.filter_by(device_id=d.id).delete()
-    from models import Notification
-    for n in Notification.query.filter_by(target_type='snmp', target_id=d.id, resolved=False).all():
-        n.resolved, n.is_read = True, True
     name = f'{d.name} ({d.host})'
-    db.session.delete(d)
-    db.session.commit()
+    did = d.id
+    try:
+        # Hapus anak-anak eksplisit (jangan bergantung pada ON DELETE CASCADE: DB lama dibuat tanpa cascade).
+        for model in (SnmpPort, SnmpSensor, SnmpEvent, SnmpSample, SnmpSampleHourly, SnmpNeighbor, SnmpArp, SnmpFdb,
+                      SnmpVlan, SnmpWifiRadio, SnmpWifiClient, SnmpMaintenance, SnmpSensorRule, SnmpOltLink):
+            model.query.filter_by(device_id=did).delete(synchronize_session=False)
+        SnmpNeighbor.query.filter_by(remote_device_id=did).update({'remote_device_id': None, 'remote_port_id': None}, synchronize_session=False)
+        SnmpDevice.query.filter_by(parent_id=did).update({'parent_id': None}, synchronize_session=False)
+        from models import Notification
+        for n in Notification.query.filter_by(target_type='snmp', target_id=did, resolved=False).all():
+            n.resolved, n.is_read = True, True
+        db.session.execute(db.delete(SnmpDevice).where(SnmpDevice.id == did))
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f'[snmp] hapus device {did} gagal: {e}')
+        return jsonify({'success': False, 'message': 'Gagal menghapus perangkat: data masih dipakai proses lain, coba lagi sebentar lagi'}), 500
     log_action('snmp_device_delete', 'monitoring', target=name)
     return jsonify({'success': True})
 
