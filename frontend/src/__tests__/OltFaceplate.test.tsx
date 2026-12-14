@@ -51,6 +51,15 @@ describe('OltFaceplate', () => {
     render(<OltFaceplate model="C320" cards={[]} fans={[]} online={false} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
+  it('SMXA slot 3 memuat input DC dan port uplink; slot 4 kosong digambar kosong', () => {
+    const { container } = render(<OltFaceplate model="C320" cards={[gtgh, smxa]} fans={[]} online />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('SLOT 4 — KOSONG');
+    expect(text).not.toContain('SLOT 3 — KOSONG');
+    expect(container.querySelector('title')).toBeTruthy();
+    expect(Array.from(container.querySelectorAll('title')).some(t => /Input daya DC.*SMXA slot 3/.test(t.textContent ?? ''))).toBe(true);
+    expect(screen.getByLabelText(/SMXA 3 port GE1:/)).toBeTruthy();
+  });
   it('C300 menggambar port kartu di slot tengah', () => {
     const card: FpCard = { ...gtgh, slot: 4 };
     render(<OltFaceplate model="C300" cards={[card]} fans={[]} online />);
