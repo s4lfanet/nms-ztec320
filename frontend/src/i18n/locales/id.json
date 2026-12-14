@@ -2349,6 +2349,8 @@
     "confirmLocation": "Konfirmasi lokasi"
   },
   "cmp_rack": {
+    "viewReal": "Realistis",
+    "viewClassic": "Klasik",
     "avgRxPower": "Rata-rata RX power",
     "transDistance": "Jarak transmisi",
     "temperature": "Suhu",
