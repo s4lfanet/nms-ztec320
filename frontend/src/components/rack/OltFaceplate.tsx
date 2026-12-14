@@ -135,7 +135,8 @@ function C320({ cards, fans, online, onPortClick }: Omit<Props, 'model'>) {
   const rows = slotNos.length;
   const bottomY = TOP + rows * (ROW + GAP);
   const H = bottomY + ROW + 30;
-  const smxa = uplinks.find(c => c.present) ?? uplinks[0];
+  const smxaSlots = Array.from(new Set([3, 4, ...uplinks.map(c => c.slot)])).sort((a, b) => a - b).slice(0, 2);
+  const PRAM_W = 196, SMXA_W = 480;
   const anyFault = cards.some(c => c.present && !c.healthy);
 
   return (
@@ -191,40 +192,55 @@ function C320({ cards, fans, online, onPortClick }: Omit<Props, 'model'>) {
         );
       })}
 
-      {/* baris bawah: PRAM (daya) + SMXA (kontrol/uplink) */}
+      {/* baris bawah: PRAM (daya AC) + kartu SMXA slot 3/4 (kontrol + uplink + input DC menyatu di kartu) */}
       <g>
-        <rect x={X0} y={bottomY} width={400} height={ROW} rx={2} fill={`url(#${gid}-s)`} stroke={SILVER_DARK} strokeWidth={1.2} />
-        <Screw cx={X0 + 14} cy={bottomY + 14} /><Screw cx={X0 + 386} cy={bottomY + ROW - 14} />
+        <rect x={X0} y={bottomY} width={PRAM_W} height={ROW} rx={2} fill={`url(#${gid}-s)`} stroke={SILVER_DARK} strokeWidth={1.2} />
+        <Screw cx={X0 + 14} cy={bottomY + 14} /><Screw cx={X0 + PRAM_W - 14} cy={bottomY + ROW - 14} />
         <text x={X0 + 26} y={bottomY + ROW / 2} fontSize={13} fontWeight={800} fill="#1f2937" transform={`rotate(-90 ${X0 + 26} ${bottomY + ROW / 2})`} textAnchor="middle">PRAM</text>
-        <rect x={X0 + 48} y={bottomY + 24} width={70} height={46} rx={3} fill="#10151d" stroke="#5a6678" />
-        <rect x={X0 + 60} y={bottomY + 36} width={46} height={22} rx={2} fill="#232b38" />
-        <rect x={X0 + 130} y={bottomY + 30} width={34} height={34} rx={3} fill="#10151d" stroke="#5a6678" />
-        <rect x={X0 + 138} y={bottomY + 38} width={18} height={18} rx={2} fill={online ? '#2f7d4f' : '#3a4454'} />
-        <Led cx={X0 + 190} cy={bottomY + 32} on={online} label="RUN" />
-        <Led cx={X0 + 190} cy={bottomY + 50} on={!online} color="#ef4444" label="ALM" />
-        <rect x={X0 + 250} y={bottomY + 30} width={110} height={30} rx={3} fill="#10151d" stroke="#5a6678" />
-        {[0, 1, 2].map(i => <circle key={i} cx={X0 + 276 + i * 28} cy={bottomY + 45} r={6} fill="#c9a43a" />)}
+        <rect x={X0 + 44} y={bottomY + 24} width={62} height={44} rx={3} fill="#10151d" stroke="#5a6678" />
+        <rect x={X0 + 54} y={bottomY + 35} width={42} height={22} rx={2} fill="#232b38" />
+        <rect x={X0 + 114} y={bottomY + 30} width={30} height={32} rx={3} fill="#10151d" stroke="#5a6678" />
+        <rect x={X0 + 120} y={bottomY + 36} width={18} height={20} rx={2} fill={online ? '#2f7d4f' : '#3a4454'} />
+        <Led cx={X0 + 158} cy={bottomY + 34} on={online} label="RUN" labelDx={7} />
+        <Led cx={X0 + 158} cy={bottomY + 52} on={!online} color="#ef4444" label="ALM" labelDx={7} />
       </g>
-      <g>
-        <rect x={X0 + 410} y={bottomY} width={W - 410} height={ROW} rx={2} fill={`url(#${gid}-s)`} stroke={SILVER_DARK} strokeWidth={1.2} />
-        <Screw cx={X0 + 424} cy={bottomY + 14} /><Screw cx={X0 + W - 14} cy={bottomY + ROW - 14} />
-        {smxa && smxa.present ? (
-          <>
-            <text x={X0 + 440} y={bottomY + ROW / 2} fontSize={13} fontWeight={800} fill="#1f2937" transform={`rotate(-90 ${X0 + 440} ${bottomY + ROW / 2})`} textAnchor="middle">{smxa.type}</text>
-            <Led cx={X0 + 462} cy={bottomY + ROW / 2 - 8} on={smxa.healthy} label="RUN" />
-            <Led cx={X0 + 462} cy={bottomY + ROW / 2 + 10} on={!smxa.healthy} color="#ef4444" label="ALM" />
-            {[...smxa.ports].sort(portOrder).slice(0, 8).map((p, j) => (
-              <Port key={p.key} p={p} card={smxa} onClick={onPortClick}
-                x={X0 + 530 + j * 48} y={bottomY + 34} w={40} h={34} />
-            ))}
-            {smxa.temp != null && smxa.temp >= 50 && (
-              <text x={X0 + W - 30} y={bottomY + ROW - 10} textAnchor="end" fontSize={9} fontWeight={700} fill={smxa.temp >= 55 ? '#dc2626' : '#d97706'}>{smxa.temp}°C</text>
+      {smxaSlots.map((no, i) => {
+        const c = uplinks.find(u => u.slot === no);
+        const x = X0 + PRAM_W + 8 + (i === 0 ? 0 : SMXA_W + 8);
+        const w = i === 0 ? SMXA_W : W - PRAM_W - SMXA_W - 16;
+        if (!c || !c.present) {
+          return <Blank key={no} x={x} y={bottomY} w={w} h={ROW} text={`SLOT ${no} — KOSONG`} />;
+        }
+        const ports = [...c.ports].sort(portOrder).slice(0, 8);
+        const dcX = x + 82;
+        return (
+          <g key={no}>
+            <rect x={x} y={bottomY} width={w} height={ROW} rx={2} fill={`url(#${gid}-s)`} stroke={SILVER_DARK} strokeWidth={1.2} />
+            <Screw cx={x + 14} cy={bottomY + 14} /><Screw cx={x + w - 14} cy={bottomY + ROW - 14} />
+            <text x={x + 24} y={bottomY + ROW / 2} fontSize={12} fontWeight={800} fill="#1f2937" transform={`rotate(-90 ${x + 24} ${bottomY + ROW / 2})`} textAnchor="middle">{`${c.type} ${no}`}</text>
+            <Led cx={x + 44} cy={bottomY + 30} on={c.healthy} label="RUN" labelDx={7} />
+            <Led cx={x + 44} cy={bottomY + 48} on={!c.healthy} color="#ef4444" label="ALM" labelDx={7} />
+            {/* input daya DC -48V menyatu di kartu */}
+            <g>
+              <title>{`Input daya DC -48V — ${c.type} slot ${no}`}</title>
+              <rect x={dcX} y={bottomY + 34} width={62} height={30} rx={3} fill="#10151d" stroke="#5a6678" />
+              {[0, 1, 2].map(k => <circle key={k} cx={dcX + 13 + k * 18} cy={bottomY + 49} r={5.5} fill="#c9a43a" />)}
+              <text x={dcX + 31} y={bottomY + 78} textAnchor="middle" fontSize={7.5} fontWeight={700} fill="#2a3140">-48V RTN</text>
+            </g>
+            {/* semua port uplink satu garis (y sama); GE dulu lalu 10G, dengan celah kecil antar-kelompok */}
+            {ports.map((p, j) => {
+              const gap = ports.slice(0, j).some(q => q.kind !== p.kind) ? 10 : 0;
+              return (
+                <Port key={p.key} p={p} card={c} onClick={onPortClick}
+                  x={dcX + 74 + j * 40 + gap} y={bottomY + 34} w={35} h={32} fontSize={7.5} />
+              );
+            })}
+            {c.temp != null && c.temp >= 50 && (
+              <text x={x + w - 28} y={bottomY + ROW - 10} textAnchor="end" fontSize={9} fontWeight={700} fill={c.temp >= 55 ? '#dc2626' : '#d97706'}>{c.temp}°C</text>
             )}
-          </>
-        ) : (
-          <text x={X0 + 410 + (W - 410) / 2} y={bottomY + ROW / 2 + 3} textAnchor="middle" fontSize={9} fill="#7d8794" fontWeight={600}>SMXA — KOSONG</text>
-        )}
-      </g>
+          </g>
+        );
+      })}
     </svg>
   );
 }

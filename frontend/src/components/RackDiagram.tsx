@@ -134,13 +134,22 @@ function chassisToCards(slots: ChassisSlot[]): FpCard[] {
     const isUp = slot.type === 'uplink';
     const role: FpCard['role'] = isUp ? 'uplink' : slot.type === 'service' ? 'pon' : ct.startsWith('PR') ? 'power' : 'other';
     const present = slot.present && slot.type !== 'empty';
-    const ports: FpPort[] = (slot.ports || []).filter(p => p.port !== 0).map(p => {
+    const rawPorts = (slot.ports || []).filter(p => p.port !== 0);
+    // Label uplink: jenis + nomor; bila ada yang kembar (mis. gei_1/3/1 dan gei_1/4/1) sertakan nomor slot pada nama antarmuka.
+    const ifaceInfo = (p: ChassisPort) => {
+      const m = /^(x?gei)_\d+\/(\d+)\/(\d+)$/.exec(p.iface || '');
+      const xge = m ? m[1] === 'xgei' : ((p.iface || '').startsWith('xgei') || p.physicalType === 'xge');
+      return { xge, ifSlot: m ? Number(m[2]) : slot.index, num: m ? Number(m[3]) : p.port };
+    };
+    const base = (p: ChassisPort) => { const i = ifaceInfo(p); return `${i.xge ? '10G' : 'GE'}${i.num}`; };
+    const dupes = new Set(rawPorts.map(base).filter((l, idx, arr) => arr.indexOf(l) !== idx));
+    const ports: FpPort[] = rawPorts.map(p => {
       if (isUp) {
-        const iface = p.iface ?? `port_${p.port}`;
-        const xge = (p.iface || '').startsWith('xgei') || p.physicalType === 'xge';
+        const i = ifaceInfo(p);
         const state = linkState(p.isEnabled === false, p.isLinked ? true : p.isEnabled ? false : null);
-        return { key: String(p.port).padStart(3, '0'), label: xge ? `10G${p.port}` : `GE${p.port}`, kind: xge ? 'xge' : 'ge', state,
-          tip: uplinkTooltip(slot, p) + (iface ? '' : ''), ref: p } as FpPort;
+        const label = dupes.has(base(p)) ? `${i.xge ? '10G' : 'GE'}${i.ifSlot}.${i.num}` : base(p);
+        const key = `${i.xge ? '1' : '0'}-${String(i.ifSlot).padStart(2, '0')}-${String(i.num).padStart(3, '0')}`;
+        return { key, label, kind: i.xge ? 'xge' : 'ge', state, tip: uplinkTooltip(slot, p), ref: p } as FpPort;
       }
       const adminDown = (p.adminStatus || 'up').toLowerCase() === 'down';
       return { key: String(p.port).padStart(3, '0'), label: String(p.port), kind: 'pon',
