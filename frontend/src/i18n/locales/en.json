@@ -2349,6 +2349,8 @@
     "confirmLocation": "Confirm location"
   },
   "cmp_rack": {
+    "viewReal": "Realistic",
+    "viewClassic": "Classic",
     "avgRxPower": "Avg RX power",
     "transDistance": "Trans. distance",
     "temperature": "Temperature",

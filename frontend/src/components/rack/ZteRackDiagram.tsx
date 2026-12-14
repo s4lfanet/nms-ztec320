@@ -21,6 +21,8 @@ import { cn } from '../../lib/utils';
 import { useRackData } from '../../hooks/useRackData';
 import { useRackMetrics } from '../../hooks/useRackMetrics';
 import type { RackDiagramProps, SlotCard, CardPort } from '../../types/rack';
+import { OltFaceplate, FaceplateLegend, type FpCard, type FpPort, type FpFan } from './OltFaceplate';
+import { ponState, linkState } from './faceplateState';
 
 const FAN_SPEED_LABELS: Record<number, string> = { 0: 'Stopped', 1: 'Low', 2: 'Normal', 3: 'High' };
 
@@ -30,6 +32,31 @@ function formatCardType(ct: string): string {
 }
 
 type SelectedPort = { slot: SlotCard; port: CardPort } | null;
+
+function toFpCards(slots: SlotCard[]): FpCard[] {
+  return slots.map(sl => {
+    const ct = (sl.cardType ?? '').toUpperCase();
+    const hasUplink = sl.ports.some(p => p.isUplink) || ct.includes('HUVQ') || ct.includes('SMXA');
+    const role: FpCard['role'] = ct.startsWith('PRW') || ct.startsWith('PRA') ? 'power' : hasUplink ? 'uplink' : sl.ports.length > 0 ? 'pon' : 'other';
+    const ports: FpPort[] = sl.ports.filter(p => p.portIndex >= 0).map(p => {
+      const tip = `${formatCardType(sl.cardType)} ${sl.slotIndex}/${p.portIndex}` + (p.description ? ` — ${p.description}` : '')
+        + (!p.isUplink ? `\nONU: ${p.online}/${p.total}${p.los > 0 ? ` · LOS ${p.los}` : ''}${p.dyinggasp > 0 ? ` · DG ${p.dyinggasp}` : ''}` : '');
+      if (p.isUplink || role === 'uplink') {
+        return { key: String(p.portIndex).padStart(3, '0'), label: String(p.portIndex), kind: 'xge',
+          state: linkState(p.adminUp === false, p.operUp), tip, ref: p } as FpPort;
+      }
+      return { key: String(p.portIndex).padStart(3, '0'), label: String(p.portIndex), kind: 'pon',
+        state: ponState(p.adminUp === false, p.total, p.online), los: p.los, dg: p.dyinggasp, tip, ref: p } as FpPort;
+    });
+    return { slot: sl.slotIndex, type: sl.cardType ?? '', present: sl.isPresent, role,
+      healthy: sl.isPresent && sl.cardStatus === 'inservice', temp: sl.temperature, ports, ref: sl };
+  });
+}
+
+function readView(): 'real' | 'classic' {
+  try { return localStorage.getItem('rack-view') === 'classic' ? 'classic' : 'real'; } catch { return 'real'; }
+}
+
 
 function PortToggleButton({ oltId, port, onClose, onRefresh }: {
   oltId: string; port: CardPort; onClose: () => void; onRefresh: () => void;
@@ -88,6 +115,8 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
   const [, setHoveredFan] = useState<number | null>(null);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; content: React.ReactNode } | null>(null);
   const [selectedPort, setSelectedPort] = useState<SelectedPort>(null);
+  const [view, setViewState] = useState<'real' | 'classic'>(readView);
+  const setView = (v: 'real' | 'classic') => { setViewState(v); try { localStorage.setItem('rack-view', v); } catch { /* abaikan */ } };
 
   const showTip = useCallback((e: React.MouseEvent, content: React.ReactNode) => {
     setTooltip({ x: e.clientX, y: e.clientY, content });
@@ -580,6 +609,17 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
         <h3 className="text-xs sm:text-sm font-semibold text-tx1 truncate">
           Rack Diagram — ZTE {data.model ?? ''}
         </h3>
+        <div className="flex items-center gap-2 flex-shrink-0">
+        {!isMini && (
+          <div className="inline-flex rounded border overflow-hidden text-[11px] sm:text-xs" role="group" style={{ borderColor: 'var(--border-hover)' }}>
+            {(['real', 'classic'] as const).map(v => (
+              <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                className={cn('px-2 py-1 transition-colors', view === v ? 'bg-accent/15 text-accent font-semibold' : 'text-tx2 hover:bg-glass-hover')}>
+                {v === 'real' ? t('cmp_rack.viewReal') : t('cmp_rack.viewClassic')}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           onClick={refresh}
           disabled={refreshing}
@@ -587,9 +627,20 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
         >
           {refreshing ? '...' : 'Refresh'}
         </button>
+        </div>
       </div>
 
       {/* Rack container */}
+      {view === 'real' && !isMini ? (
+        <div className="bg-surface p-2 sm:p-3 rounded border-brd w-full">
+          <OltFaceplate model="C300" cards={toFpCards(slots)} online
+            fans={data.fans.map((f): FpFan => ({ index: f.index, ok: f.status === 'active' ? true : f.status === 'inactive' ? false : null,
+              tip: `FAN ${f.index}: ${f.status}${f.rpm != null ? ` · ${f.rpm} RPM` : ''}` }))}
+            onPortClick={(c, p) => { const sl = c.ref as SlotCard; const pt = p.ref as CardPort;
+              if (onPortClick) onPortClick(sl.slotIndex, pt.portIndex); else setSelectedPort({ slot: sl, port: pt }); }} />
+          <FaceplateLegend />
+        </div>
+      ) : (
       <div className="bg-surface p-2 sm:p-3 rounded border-brd w-full overflow-x-auto">
         <div className={isMini ? 'min-w-[320px]' : 'min-w-[480px]'}>
           {/* FAN row */}
@@ -606,6 +657,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
           {isMini ? renderC300Mini() : renderC300()}
         </div>
       </div>
+      )}
 
       {/* Detail per port PON (sama seperti C320) */}
       {ponStats.length > 0 && (

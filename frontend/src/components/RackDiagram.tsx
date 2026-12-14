@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../lib/utils';
 import { RefreshCw, Zap, X, Wifi, WifiOff, Pause, Play, Activity, Cpu, HardDrive, Network } from 'lucide-react';
+import { OltFaceplate, FaceplateLegend, type FpCard, type FpPort, type FpFan } from './rack/OltFaceplate';
+import { ponState, linkState } from './rack/faceplateState';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -122,6 +124,45 @@ function uplinkTooltip(slot: ChassisSlot, port: ChassisPort): string {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 // ─── PON Port Detail Panel ───────────────────────────────────────────────────
+
+
+// ─── Adaptor data chassis → faceplate realistis ───────────────────────────────
+
+function chassisToCards(slots: ChassisSlot[]): FpCard[] {
+  return slots.map(slot => {
+    const ct = (slot.cardType || '').toUpperCase();
+    const isUp = slot.type === 'uplink';
+    const role: FpCard['role'] = isUp ? 'uplink' : slot.type === 'service' ? 'pon' : ct.startsWith('PR') ? 'power' : 'other';
+    const present = slot.present && slot.type !== 'empty';
+    const ports: FpPort[] = (slot.ports || []).filter(p => p.port !== 0).map(p => {
+      if (isUp) {
+        const iface = p.iface ?? `port_${p.port}`;
+        const xge = (p.iface || '').startsWith('xgei') || p.physicalType === 'xge';
+        const state = linkState(p.isEnabled === false, p.isLinked ? true : p.isEnabled ? false : null);
+        return { key: String(p.port).padStart(3, '0'), label: xge ? `10G${p.port}` : `GE${p.port}`, kind: xge ? 'xge' : 'ge', state,
+          tip: uplinkTooltip(slot, p) + (iface ? '' : ''), ref: p } as FpPort;
+      }
+      const adminDown = (p.adminStatus || 'up').toLowerCase() === 'down';
+      return { key: String(p.port).padStart(3, '0'), label: String(p.port), kind: 'pon',
+        state: ponState(adminDown, p.onuCount ?? 0, p.onlineCount ?? 0),
+        los: p.losCount ?? 0, dg: p.dyingGaspCount ?? 0, tip: ponPortTooltip(slot, p), ref: p } as FpPort;
+    });
+    return { slot: slot.index, type: slot.cardType || '', present, role,
+      healthy: present && (slot.cardStatus || '').toUpperCase() === 'INSERVICE', temp: slot.temperature ?? null, ports, ref: slot };
+  });
+}
+
+function fansToFp(fans: FanInfo[]): FpFan[] {
+  return fans.map(f => {
+    const st = (f.status || '').toLowerCase();
+    const ok = st ? ['online', 'normal', 'running', 'active'].includes(st) : null;
+    return { index: f.number, ok, tip: `FAN ${f.number}: ${f.status || '-'}${f.rpm != null ? ` · ${f.rpm} RPM` : ''}` };
+  });
+}
+
+function readView(): 'real' | 'classic' {
+  try { return localStorage.getItem('rack-view') === 'classic' ? 'classic' : 'real'; } catch { return 'real'; }
+}
 
 function PonPortPanel({ oltId, port, slot, onClose, onRefresh }: {
   oltId: number; port: ChassisPort; slot: ChassisSlot;
@@ -730,8 +771,12 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
     return [...serviceSlots, ...uplinkSlots, ...mcudSlots];
   }, [serviceSlots, uplinkSlots, mcudSlots]);
 
-  const fans = data?.fans ?? [];
+  const fans = useMemo(() => data?.fans ?? [], [data]);
   const fanSummary = data?.fanSummary ?? (isOnline ? '2/2' : '0/2');
+  const [view, setViewState] = useState<'real' | 'classic'>(readView);
+  const setView = (v: 'real' | 'classic') => { setViewState(v); try { localStorage.setItem('rack-view', v); } catch { /* abaikan */ } };
+  const fpCards = useMemo(() => chassisToCards(diagramSlots), [diagramSlots]);
+  const fpFans = useMemo(() => fansToFp(fans), [fans]);
   const [selected, setSelected] = useState<SelectedPort>(null);
   const handleSelectPort = (port: ChassisPort, slot: ChassisSlot) => {
     const type = slot.type === 'uplink' ? 'uplink' : 'pon';
@@ -779,6 +824,14 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
           </div>
           <div className="flex items-center gap-2 sm:gap-3 mt-1.5 sm:mt-0">
             {oltIp && <span className="text-[11px] sm:text-xs text-tx3 font-mono">{oltIp}</span>}
+            <div className="inline-flex rounded-lg border overflow-hidden text-[11px] sm:text-xs" role="group" style={{ borderColor: 'var(--border-hover)' }}>
+              {(['real', 'classic'] as const).map(v => (
+                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                  className={cn('px-2 py-1 transition-colors', view === v ? 'bg-accent/15 text-accent font-semibold' : 'text-tx2 hover:bg-glass-hover')}>
+                  {v === 'real' ? t('cmp_rack.viewReal') : t('cmp_rack.viewClassic')}
+                </button>
+              ))}
+            </div>
             <button onClick={fetchChassis} disabled={loading}
               className="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-xs rounded-lg border text-tx2 hover:bg-glass-hover disabled:opacity-50"
               style={{ borderColor: 'var(--border-hover)' }}>
@@ -800,6 +853,13 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
             Belum ada data kartu — lakukan Sync OLT terlebih dahulu
           </div>
         ) : (
+          view === 'real' ? (
+            <div className="p-2 sm:p-3 md:p-4">
+              <OltFaceplate model="C320" cards={fpCards} fans={fpFans} online={!!isOnline}
+                onPortClick={(c, p) => handleSelectPort(p.ref as ChassisPort, c.ref as ChassisSlot)} />
+              <FaceplateLegend />
+            </div>
+          ) : (
           <div className="p-2 sm:p-3 md:p-4 flex gap-2 sm:gap-3 overflow-x-auto">
             {/* FAN column — hidden on mobile to save horizontal space */}
             <div className="hidden sm:block">
@@ -827,6 +887,7 @@ export function RackDiagram({ oltId, oltName, oltIp, isOnline, lastSync }: RackD
               )}
             </div>
           </div>
+          )
         )}
 
         {/* Legend */}
