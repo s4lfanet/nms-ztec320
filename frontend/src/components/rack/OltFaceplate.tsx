@@ -227,8 +227,8 @@ function C320({ cards, fans, online, onPortClick }: Omit<Props, 'model'>) {
               {[0, 1, 2].map(k => <circle key={k} cx={dcX + 13 + k * 18} cy={bottomY + 45} r={5.5} fill="#c9a43a" />)}
               <text x={dcX + 31} y={bottomY + 74} textAnchor="middle" fontSize={7.5} fontWeight={700} fill="#2a3140">-48V RTN</text>
             </g>
-            {/* dua baris seperti kartu SMXA asli: GE di atas, 10G di bawah (port slot 3 dan 4 digabung dalam satu kartu) */}
-            {(['ge', 'xge'] as const).map((k, row) => ports.filter(p => (k === 'xge') === (p.kind === 'xge')).map((p, j) => (
+            {/* dua baris seperti kartu SMXA asli: 10G (XGE) di atas, GE di bawah (port slot 3 dan 4 digabung dalam satu kartu) */}
+            {(['xge', 'ge'] as const).map((k, row) => ports.filter(p => (k === 'xge') === (p.kind === 'xge')).map((p, j) => (
               <Port key={p.key} p={p} card={c} onClick={onPortClick}
                 x={dcX + 74 + j * 40} y={bottomY + (row === 0 ? 24 : 60)} w={35} h={24} fontSize={7.5} />
             )))}
