@@ -227,10 +227,14 @@ function C320({ cards, fans, online, onPortClick }: Omit<Props, 'model'>) {
               {[0, 1, 2].map(k => <circle key={k} cx={dcX + 13 + k * 18} cy={bottomY + 49} r={5.5} fill="#c9a43a" />)}
               <text x={dcX + 31} y={bottomY + 78} textAnchor="middle" fontSize={7.5} fontWeight={700} fill="#2a3140">-48V RTN</text>
             </g>
-            {ports.map((p, j) => (
-              <Port key={p.key} p={p} card={c} onClick={onPortClick}
-                x={dcX + 74 + j * 40} y={bottomY + 34} w={35} h={32} fontSize={7.5} />
-            ))}
+            {/* semua port uplink satu garis (y sama); GE dulu lalu 10G, dengan celah kecil antar-kelompok */}
+            {ports.map((p, j) => {
+              const gap = ports.slice(0, j).some(q => q.kind !== p.kind) ? 10 : 0;
+              return (
+                <Port key={p.key} p={p} card={c} onClick={onPortClick}
+                  x={dcX + 74 + j * 40 + gap} y={bottomY + 34} w={35} h={32} fontSize={7.5} />
+              );
+            })}
             {c.temp != null && c.temp >= 50 && (
               <text x={x + w - 28} y={bottomY + ROW - 10} textAnchor="end" fontSize={9} fontWeight={700} fill={c.temp >= 55 ? '#dc2626' : '#d97706'}>{c.temp}°C</text>
             )}

@@ -60,6 +60,17 @@ describe('OltFaceplate', () => {
     expect(Array.from(container.querySelectorAll('title')).some(t => /Input daya DC.*SMXA slot 3/.test(t.textContent ?? ''))).toBe(true);
     expect(screen.getByLabelText(/SMXA 3 port GE1:/)).toBeTruthy();
   });
+  it('port uplink GE dan 10G sejajar di satu garis (y sama), GE lebih dulu', () => {
+    const mk = (n: number, label: string, kind: 'ge' | 'xge'): FpPort => ({ key: `${kind === 'xge' ? 1 : 0}-03-${String(n).padStart(3, '0')}`, label, kind, state: 'online', tip: label, ref: label });
+    const card: FpCard = { ...smxa, ports: [mk(1, '10G1', 'xge'), mk(1, 'GE1', 'ge'), mk(2, 'GE2', 'ge'), mk(2, '10G2', 'xge')] };
+    const { container } = render(<OltFaceplate model="C320" cards={[card]} fans={[]} online />);
+    const rects = Array.from(container.querySelectorAll('[role="button"]')).map(g => g.querySelector('rect')!);
+    const ys = new Set(rects.map(r => r.getAttribute('y')));
+    const xs = rects.map(r => Number(r.getAttribute('x')));
+    expect(ys.size).toBe(1);
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs); // urutan kiri→kanan = urutan data (GE, GE, 10G, 10G)
+    expect(screen.getAllByRole('button').map(b => (b.getAttribute('aria-label') ?? '').match(/port (\S+):/)![1])).toEqual(['GE1', 'GE2', '10G1', '10G2']);
+  });
   it('C300 menggambar port kartu di slot tengah', () => {
     const card: FpCard = { ...gtgh, slot: 4 };
     render(<OltFaceplate model="C300" cards={[card]} fans={[]} online />);
