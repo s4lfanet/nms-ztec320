@@ -60,16 +60,18 @@ describe('OltFaceplate', () => {
     expect(Array.from(container.querySelectorAll('title')).some(t => /Input daya DC.*SMXA slot 3/.test(t.textContent ?? ''))).toBe(true);
     expect(screen.getByLabelText(/SMXA 3 port GE1:/)).toBeTruthy();
   });
-  it('port uplink GE dan 10G sejajar di satu garis (y sama), GE lebih dulu', () => {
+  it('port uplink dua baris: GE di atas sejajar, 10G di bawah sejajar, slot 3 dan 4 satu kartu', () => {
     const mk = (n: number, label: string, kind: 'ge' | 'xge'): FpPort => ({ key: `${kind === 'xge' ? 1 : 0}-03-${String(n).padStart(3, '0')}`, label, kind, state: 'online', tip: label, ref: label });
-    const card: FpCard = { ...smxa, ports: [mk(1, '10G1', 'xge'), mk(1, 'GE1', 'ge'), mk(2, 'GE2', 'ge'), mk(2, '10G2', 'xge')] };
-    const { container } = render(<OltFaceplate model="C320" cards={[card]} fans={[]} online />);
-    const rects = Array.from(container.querySelectorAll('[role="button"]')).map(g => g.querySelector('rect')!);
-    const ys = new Set(rects.map(r => r.getAttribute('y')));
-    const xs = rects.map(r => Number(r.getAttribute('x')));
-    expect(ys.size).toBe(1);
-    expect([...xs].sort((a, b) => a - b)).toEqual(xs); // urutan kiri→kanan = urutan data (GE, GE, 10G, 10G)
-    expect(screen.getAllByRole('button').map(b => (b.getAttribute('aria-label') ?? '').match(/port (\S+):/)![1])).toEqual(['GE1', 'GE2', '10G1', '10G2']);
+    const card: FpCard = { ...smxa, ports: [mk(1, 'GE3.1', 'ge'), mk(3, 'GE3.3', 'ge'), mk(1, 'GE4.1', 'ge'), mk(2, '10G3.2', 'xge'), mk(2, '10G4.2', 'xge')] };
+    const { container } = render(<OltFaceplate model="C320" cards={[card, { ...smxa, slot: 4, present: false, ports: [] }]} fans={[]} online />);
+    const by = (kind: string) => Array.from(container.querySelectorAll('[role="button"]'))
+      .filter(g => (g.getAttribute('aria-label') ?? '').includes(kind)).map(g => g.querySelector('rect')!);
+    const ge = by(' port GE'), xg = by(' port 10G');
+    expect(ge).toHaveLength(3); expect(xg).toHaveLength(2);
+    expect(new Set(ge.map(r => r.getAttribute('y'))).size).toBe(1);
+    expect(new Set(xg.map(r => r.getAttribute('y'))).size).toBe(1);
+    expect(Number(xg[0].getAttribute('y'))).toBeGreaterThan(Number(ge[0].getAttribute('y')));
+    expect(container.textContent).toContain('SLOT 4 — KOSONG');
   });
   it('C300 menggambar port kartu di slot tengah', () => {
     const card: FpCard = { ...gtgh, slot: 4 };
