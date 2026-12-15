@@ -56,9 +56,9 @@ const STATE_TEXT: Record<FpState, string> = {
 };
 
 /** Satu port (soket SFP/RJ45) + LED + lencana LOS/DG. Bisa diklik dan difokus keyboard. */
-export function Port({ x, y, w, h, p, card, onClick, labelAbove = true, fontSize = 9 }: {
+export function Port({ x, y, w, h, p, card, onClick, labelAbove = true, fontSize = 9, labelFill = '#2a3140' }: {
   x: number; y: number; w: number; h: number; p: FpPort; card: FpCard;
-  onClick?: (card: FpCard, port: FpPort) => void; labelAbove?: boolean; fontSize?: number;
+  onClick?: (card: FpCard, port: FpPort) => void; labelAbove?: boolean; fontSize?: number; labelFill?: string;
 }) {
   const lit = p.state !== 'idle' && p.state !== 'disabled';
   const ledR = Math.max(2.2, Math.min(w, h) * 0.13);
@@ -69,7 +69,7 @@ export function Port({ x, y, w, h, p, card, onClick, labelAbove = true, fontSize
       onClick={act}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } }}>
       <title>{`${p.tip}\n${STATE_TEXT[p.state]}`}</title>
-      {labelAbove && <text x={x + w / 2} y={y - 4} textAnchor="middle" fontSize={fontSize} fill="#2a3140" fontWeight={600}>{p.label}</text>}
+      {labelAbove && <text x={x + w / 2} y={y - 4} textAnchor="middle" fontSize={fontSize} fill={labelFill} fontWeight={600}>{p.label}</text>}
       <rect x={x} y={y} width={w} height={h} rx={2} fill="#10151d" stroke={lit ? '#7b8798' : '#566071'} strokeWidth={1.2} />
       <rect x={x + 3} y={y + 4} width={w - 6} height={h - 8} rx={1.5} fill={p.kind === 'pon' ? '#1c2430' : '#161c26'} stroke="#3a4454" strokeWidth={0.8} />
       {p.kind !== 'pon' && <rect x={x + 5} y={y + h - 8} width={w - 10} height={3} fill="#c9a43a" opacity={lit ? 0.9 : 0.45} />}

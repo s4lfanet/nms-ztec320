@@ -94,7 +94,7 @@ function Box({ vendor, model, cards, fans, online, onPortClick }: GenericProps) 
       <text x={LEFT} y={20} fontSize={9} fontWeight={700} fill={th.ink} opacity={0.8}>PON</text>
       {pon.map(({ c, p }, i) => (
         <Port key={`${c.slot}-${p.key}`} p={p} card={c} onClick={onPortClick} labelAbove
-          x={LEFT + (i % perRow) * PITCH} y={34 + Math.floor(i / perRow) * ROW} w={PW} h={PH} fontSize={9} />
+          x={LEFT + (i % perRow) * PITCH} y={34 + Math.floor(i / perRow) * ROW} w={PW} h={PH} fontSize={9} labelFill={th.ink} />
       ))}
       {/* Uplink */}
       {upCols > 0 && (
@@ -103,7 +103,7 @@ function Box({ vendor, model, cards, fans, online, onPortClick }: GenericProps) 
           <text x={upX} y={20} fontSize={9} fontWeight={700} fill={th.ink} opacity={0.8}>UPLINK</text>
           {upRows.map((row, r) => row.map(({ c, p }, j) => (
             <Port key={`${c.slot}-${p.key}`} p={p} card={c} onClick={onPortClick}
-              x={upX + j * PITCH} y={34 + r * ROW} w={PW} h={PH} fontSize={7.5} />
+              x={upX + j * PITCH} y={34 + r * ROW} w={PW} h={PH} fontSize={7.5} labelFill={th.ink} />
           )))}
         </g>
       )}
@@ -113,6 +113,59 @@ function Box({ vendor, model, cards, fans, online, onPortClick }: GenericProps) 
         <rect x={W - EAR - PWR + 10} y={H / 2 - 12} width={PWR - 28} height={24} rx={2} fill="#10151d" stroke="#566071" />
         <text x={W - EAR - PWR / 2 - 4} y={H - 22} textAnchor="middle" fontSize={8} fontWeight={700} fill="#3a4454">AC / DC</text>
       </g>
+    </svg>
+  );
+}
+
+
+/* ───────────────────────── HiOSO kotak lebar 1U (HA73xx) ───────────────────────── */
+
+function Decor({ x, y, w, h, label }: { x: number; y: number; w: number; h: number; label: string }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={2} fill="#14171c" stroke="#6b7480" strokeWidth={1.1} />
+      <rect x={x + 4} y={y + 4} width={w - 8} height={h - 10} rx={1.5} fill="#22272f" />
+      <text x={x + w / 2} y={y + h + 11} textAnchor="middle" fontSize={7} fontWeight={600} fill="#aab2bd">{label}</text>
+    </g>
+  );
+}
+
+function BoxWide({ model, cards, fans, online, onPortClick }: GenericProps) {
+  const th = brandOf('hioso');
+  const all = cards.filter(c => c.present).flatMap(c => c.ports.map(p => ({ c, p })));
+  const pon = all.filter(x => x.p.kind === 'pon').sort((a, b) => byKey(a.p, b.p));
+  const up = [...all.filter(x => x.p.kind === 'ge'), ...all.filter(x => x.p.kind === 'xge')].map(x => x).sort((a, b) => byKey(a.p, b.p));
+  const PITCH = 50, PW = 44, PH = 26, Y = 46;
+  const x0 = 120;
+  const upX = x0 + pon.length * PITCH + 28;
+  const decX = upX + up.length * PITCH + 24;
+  const W = decX + 56 + 14 + 100 + 14 + 22 + 190;
+  const H = 108;
+  const anyFault = cards.some(c => c.present && !c.healthy);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ minWidth: Math.min(W, 760), maxWidth: W }} role="group" aria-label={`Panel depan HiOSO ${model ?? ''}`}>
+      <rect x={0} y={0} width={W} height={H} rx={5} fill="#2b2e33" stroke="#0b0f16" strokeWidth={1.5} />
+      <rect x={0} y={0} width={W} height={15} rx={5} fill="#3b4047" />
+      <text x={24} y={44} fontSize={9} fontWeight={800} fontStyle="italic" fill="#d5d9df">GEPON OLT</text>
+      <Led cx={30} cy={62} on={online} label="PWR" labelFill="#d5d9df" />
+      <Led cx={30} cy={78} on={online} label="RUN" labelFill="#d5d9df" />
+      <Led cx={72} cy={62} on={anyFault} color="#ef4444" label="ALM" labelFill="#d5d9df" />
+      {fans.length > 0 && <Led cx={72} cy={78} on={fans.every(f => f.ok !== false)} label="FAN" labelFill="#d5d9df" />}
+      <text x={x0} y={30} fontSize={8.5} fontWeight={700} fill="#aab2bd">PON</text>
+      {pon.map(({ c, p }, i) => (
+        <Port key={`${c.slot}-${p.key}`} p={p} card={c} onClick={onPortClick} x={x0 + i * PITCH} y={Y} w={PW} h={PH} fontSize={8.5} labelFill="#d5d9df" />
+      ))}
+      {up.length > 0 && <text x={upX} y={30} fontSize={8.5} fontWeight={700} fill="#aab2bd">UPLINK</text>}
+      {up.map(({ c, p }, i) => (
+        <Port key={`${c.slot}-${p.key}`} p={p} card={c} onClick={onPortClick} x={upX + i * PITCH} y={Y} w={PW} h={PH} fontSize={7.5} labelFill="#d5d9df" />
+      ))}
+      <Decor x={decX} y={Y} w={56} h={PH} label="MGMT" />
+      <Decor x={decX + 70} y={Y} w={44} h={PH} label="CONSOLE" />
+      <Decor x={decX + 118} y={Y} w={34} h={PH} label="USB" />
+      <circle cx={decX + 176} cy={Y + 14} r={3.5} fill="#0b0f16" stroke="#6b7480" />
+      <text x={decX + 176} y={Y + PH + 11} textAnchor="middle" fontSize={7} fontWeight={600} fill="#aab2bd">RESET</text>
+      <text x={W - 24} y={50} textAnchor="end" fontSize={9} fontWeight={600} fill="#d5d9df">{model ?? ''}</text>
+      <text x={W - 24} y={78} textAnchor="end" fontSize={22} fontWeight={800} fill="#f3f5f8">{th.name}</text>
     </svg>
   );
 }
@@ -222,11 +275,17 @@ function CageV({ vendor, model, cards, fans, online, onPortClick }: GenericProps
   );
 }
 
+function wideHioso(p: GenericProps) {
+  if (brandOf(p.vendor).name !== 'HiOSO') return false;
+  const pon = p.cards.filter(c => c.present).flatMap(c => c.ports).filter(x => x.kind === 'pon').length;
+  return pon > 0 && pon <= 8;
+}
+
 export function GenericFaceplate(props: GenericProps) {
   const layout = props.layout ?? pickLayout(props.vendor, props.model, props.cards.length);
   return (
     <div className="w-full overflow-x-auto" data-layout={layout}>
-      {layout === 'cage-h' ? <CageH {...props} /> : layout === 'cage-v' ? <CageV {...props} /> : <Box {...props} />}
+      {layout === 'box' && wideHioso(props) ? <BoxWide {...props} /> : layout === 'cage-h' ? <CageH {...props} /> : layout === 'cage-v' ? <CageV {...props} /> : <Box {...props} />}
     </div>
   );
 }
