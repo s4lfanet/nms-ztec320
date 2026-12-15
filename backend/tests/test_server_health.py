@@ -106,6 +106,7 @@ def test_api_health_dan_atur_ambang(ctx):
     assert r.status_code == 200
     d = r.get_json()
     assert d['success'] and 'jobs' in d and 'backup' in d
+    assert 'available' in d['process']      # kartu pemakaian proses NMS (psutil ada → tersedia)
     assert set(d['server']['metrics']) == {'cpu', 'mem', 'disk', 'load'}
     assert d['server']['thresholds']['srv_cpu_warn'] == 80
     r = c.put('/api/system/server-thresholds', json={'srv_mem_warn': 70, 'srv_mem_crit': 92},

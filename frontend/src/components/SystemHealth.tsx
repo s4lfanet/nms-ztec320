@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, DatabaseBackup, Download, RotateCcw, Server, Trash2, TriangleAlert, Upload, Wifi } from 'lucide-react';
+import { Activity, Cpu, DatabaseBackup, Download, RotateCcw, Server, Trash2, TriangleAlert, Upload, Wifi } from 'lucide-react';
 import { Badge, Button, Card, Modal } from './ui';
 import { toast } from './Toast';
 import { confirm } from './ConfirmDialog';
-import { api, type SelfCheckResult, type ServerHealth, type ServerMetric } from '../lib/api';
+import { api, type SelfCheckResult, type ProcessStats, type ServerHealth, type ServerMetric } from '../lib/api';
 
 function age(sec: number | null | undefined, t: (k: string) => string) {
   if (sec == null) return '—';
@@ -189,6 +189,49 @@ function ConnectionTestCard() {
   );
 }
 
+/** Pemakaian CPU/memori proses NMS per job latar (dasar keputusan migrasi bertahap ke Rust). */
+function ProcessCard({ proc }: { proc: ProcessStats }) {
+  const { t } = useTranslation();
+  if (!proc.available) {
+    return <Card title={t('syshealth.proc')} icon={<Cpu size={16} />}><p className="text-sm text-tx3">{proc.error || t('syshealth.noPsutil')}</p></Card>;
+  }
+  const rows = (proc.threads ?? []).filter(r => (r.cpu_pct ?? 0) > 0 || r.cpu_seconds >= 1).slice(0, 12);
+  const top = Math.max(1, ...rows.map(r => r.cpu_pct ?? 0));
+  return (
+    <Card title={t('syshealth.proc')} icon={<Cpu size={16} />}
+      action={<span className="text-xs text-tx3 tabular-nums">{t('syshealth.procWindow', { s: Math.round(proc.window_seconds ?? 0) })}</span>}>
+      <p className="text-xs text-tx3 mb-3">{t('syshealth.procHint')}</p>
+      <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <span>{t('syshealth.procCpu')} <strong className="tabular-nums">{proc.cpu_pct_total ?? 0}%</strong> <span className="text-xs text-tx3">/ {(proc.cpus ?? 1) * 100}%</span></span>
+        <span>RAM <strong className="tabular-nums">{mb(proc.rss ?? 0)}</strong></span>
+        <span>{t('syshealth.procUptime')} <strong>{age(proc.uptime_seconds, t)}</strong></span>
+      </div>
+      <div className="divide-y divide-line">
+        {rows.length === 0 && <p className="py-2 text-sm text-tx3">{t('syshealth.procIdle')}</p>}
+        {rows.map(r => (
+          <div key={r.name} className="grid grid-cols-[minmax(0,1fr)_64px] items-center gap-3 py-1.5 text-sm">
+            <div className="min-w-0">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="truncate font-mono text-xs">{r.name}{r.threads > 1 ? ` ×${r.threads}` : ''}</span>
+                <span className="flex-shrink-0 text-[11px] text-tx3 tabular-nums">{t('syshealth.procTotal', { s: Math.round(r.cpu_seconds) })}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-glass">
+                <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, ((r.cpu_pct ?? 0) / top) * 100)}%` }} />
+              </div>
+            </div>
+            <strong className="text-right tabular-nums">{r.cpu_pct ?? '—'}%</strong>
+          </div>
+        ))}
+      </div>
+      {(proc.children ?? []).length > 0 && (
+        <div className="mt-3 border-t border-line pt-2 text-xs text-tx2">
+          {proc.children!.map(c => <div key={c.pid} className="flex justify-between gap-2"><span className="font-mono">{c.name}</span><span className="tabular-nums">{c.cpu_pct}% · {mb(c.rss)}</span></div>)}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /** Status job latar belakang + backup (DB, salinan luar server, konfigurasi OLT). Hanya super admin. */
 export function SystemHealth() {
   const { t } = useTranslation();
@@ -237,6 +280,7 @@ export function SystemHealth() {
   return (
     <>
       {data.server && <ServerCard server={data.server} />}
+      {data.process && <ProcessCard proc={data.process} />}
       <ConnectionTestCard />
       <Card title={t('syshealth.jobs')} icon={<Activity size={16} />}>
         <p className="text-xs text-tx3 mb-3">{t('syshealth.jobsHint')}</p>

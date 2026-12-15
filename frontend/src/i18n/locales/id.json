@@ -3354,7 +3354,14 @@
     "cleanupTitle": "Hapus backup lama?",
     "cleanupMsg": "Semua backup di server akan dihapus kecuali {{keep}} yang terbaru. Tindakan ini tidak bisa dibatalkan.",
     "cleanupDone": "{{n}} backup dihapus, {{size}} dibebaskan",
-    "deleteLocalNote": "Hanya menghapus salinan di server ini. Salinan di server backup luar (scp) tidak disentuh."
+    "deleteLocalNote": "Hanya menghapus salinan di server ini. Salinan di server backup luar (scp) tidak disentuh.",
+    "proc": "Pemakaian proses NMS",
+    "procWindow": "jendela {{s}} dtk",
+    "procHint": "CPU tiap job latar di dalam proses NMS (100% = satu inti penuh). Dipakai untuk menentukan bagian mana yang layak dipindah ke Rust.",
+    "procCpu": "CPU proses",
+    "procUptime": "Aktif",
+    "procIdle": "Semua job latar sedang idle.",
+    "procTotal": "{{s}} dtk CPU total"
   },
   "flow": {
     "tab": "Trafik Aplikasi",

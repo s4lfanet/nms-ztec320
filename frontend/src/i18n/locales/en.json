@@ -3354,7 +3354,14 @@
     "cleanupTitle": "Delete old backups?",
     "cleanupMsg": "All backups on the server will be deleted except the {{keep}} newest. This cannot be undone.",
     "cleanupDone": "{{n}} backups deleted, {{size}} freed",
-    "deleteLocalNote": "Only removes copies on this server. Copies on the offsite backup server (scp) are not touched."
+    "deleteLocalNote": "Only removes copies on this server. Copies on the offsite backup server (scp) are not touched.",
+    "proc": "NMS process usage",
+    "procWindow": "{{s}}s window",
+    "procHint": "CPU per background job inside the NMS process (100% = one full core). Used to decide which parts are worth moving to Rust.",
+    "procCpu": "Process CPU",
+    "procUptime": "Up",
+    "procIdle": "All background jobs are idle.",
+    "procTotal": "{{s}}s CPU total"
   },
   "flow": {
     "tab": "App traffic",
