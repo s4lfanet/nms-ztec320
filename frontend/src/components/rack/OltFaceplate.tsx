@@ -43,7 +43,7 @@ interface Props {
   onPortClick?: (card: FpCard, port: FpPort) => void;
 }
 
-const LED: Record<FpState, string> = {
+export const LED: Record<FpState, string> = {
   online: '#22c55e', partial: '#a3e635', down: '#f59e0b', idle: '#2b3340', disabled: '#2b3340', unknown: '#64748b',
 };
 const NAVY_DARK = '#1b2542';
@@ -56,7 +56,7 @@ const STATE_TEXT: Record<FpState, string> = {
 };
 
 /** Satu port (soket SFP/RJ45) + LED + lencana LOS/DG. Bisa diklik dan difokus keyboard. */
-function Port({ x, y, w, h, p, card, onClick, labelAbove = true, fontSize = 9 }: {
+export function Port({ x, y, w, h, p, card, onClick, labelAbove = true, fontSize = 9 }: {
   x: number; y: number; w: number; h: number; p: FpPort; card: FpCard;
   onClick?: (card: FpCard, port: FpPort) => void; labelAbove?: boolean; fontSize?: number;
 }) {
@@ -88,7 +88,7 @@ function Port({ x, y, w, h, p, card, onClick, labelAbove = true, fontSize = 9 }:
   );
 }
 
-function Screw({ cx, cy, r = 6 }: { cx: number; cy: number; r?: number }) {
+export function Screw({ cx, cy, r = 6 }: { cx: number; cy: number; r?: number }) {
   return (
     <g>
       <circle cx={cx} cy={cy} r={r} fill="#c4cad2" stroke="#7d8794" strokeWidth={1} />
@@ -98,7 +98,7 @@ function Screw({ cx, cy, r = 6 }: { cx: number; cy: number; r?: number }) {
   );
 }
 
-function Led({ cx, cy, on, color = '#22c55e', label, labelDx = 8, labelFill = '#2a3140' }: { cx: number; cy: number; on: boolean; color?: string; label?: string; labelDx?: number; labelFill?: string }) {
+export function Led({ cx, cy, on, color = '#22c55e', label, labelDx = 8, labelFill = '#2a3140' }: { cx: number; cy: number; on: boolean; color?: string; label?: string; labelDx?: number; labelFill?: string }) {
   return (
     <g>
       <circle cx={cx} cy={cy} r={3.2} fill={on ? color : '#566071'} stroke="#0b0f16" strokeWidth={0.6}
@@ -109,7 +109,7 @@ function Led({ cx, cy, on, color = '#22c55e', label, labelDx = 8, labelFill = '#
 }
 
 /** Pelat kartu kosong (filler) dengan dua sekrup. */
-function Blank({ x, y, w, h, text }: { x: number; y: number; w: number; h: number; text?: string }) {
+export function Blank({ x, y, w, h, text }: { x: number; y: number; w: number; h: number; text?: string }) {
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} rx={2} fill={SILVER} stroke={SILVER_DARK} strokeWidth={1.2} />
