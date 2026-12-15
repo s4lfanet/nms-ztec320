@@ -19,7 +19,6 @@ import { Breadcrumb } from '../components/layout/Breadcrumb';
 import { FanControlCard } from '../components/olt/FanControlCard';
 import { OltDeviceArt } from '../components/OltDeviceArt';
 import { OltSummary } from '../components/olt/OltSummary';
-import { PonBoard } from '../components/olt/PonBoard';
 import { Button, EmptyState, Input, Modal, Select, Tabs, Notice } from '../components/ui';
 
 const TABS = [
@@ -137,8 +136,6 @@ export function OltConfiguration() {
 
       {/* Port Map — standalone section above tabs */}
       <RackDiagramRouter oltId={String(id)} oltVendor={olt.vendor} oltModel={olt.model} oltName={olt.name} oltIp={olt.ip_address} isOnline={olt.is_online} lastSync={olt.last_sync} />
-
-      <PonBoard oltId={id} onSelect={() => setActiveTab('pon-cards')} />
 
       {/* Konfigurasi: navigasi samping (desktop) / tab (HP) + judul bagian */}
       <div className="grid gap-4 lg:grid-cols-[232px_minmax(0,1fr)]">
