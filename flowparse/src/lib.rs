@@ -2,6 +2,8 @@
 //! (aturan, urutan pemeriksaan, dan bidang yang diambil sama; lihat `docs/RUST_MIGRATION.md`).
 //! Hanya mengurai bytes → flow; tanpa jaringan, tanpa I/O, tidak pernah panic pada input aneh.
 
+pub mod agg;
+
 use serde::Serialize;
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, Ipv6Addr};

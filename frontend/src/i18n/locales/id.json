@@ -3421,7 +3421,16 @@
     "noteDirection": "Unduh/unggah ditentukan dari jaringan lokal di pengaturan. Bila IP pelanggan di luar daftar itu, arah bisa salah.",
     "noteService": "Nama layanan dikenali dari DNS cache router, reverse DNS, dan aturan domain. Yang tidak dikenali masuk \"Lainnya\"; layanan di CDN bersama bisa kurang tepat.",
     "noteRetention": "Penyimpanan: data 5 menit 3 hari, data per jam 60 hari, data per pelanggan 7 hari (bisa diatur).",
-    "noteUse": "Cocok untuk melihat tren dan perbandingan antar layanan. Jangan dipakai untuk tagihan atau kuota yang presisi."
+    "noteUse": "Cocok untuk melihat tren dan perbandingan antar layanan. Jangan dipakai untuk tagihan atau kuota yang presisi.",
+    "rustTitle": "Mesin Rust (eksperimental)",
+    "rustHint": "Penerimaan dan pengurai NetFlow dijalankan oleh proses Rust yang lebih ringan. Bila gagal atau biner belum tersedia, NMS otomatis memakai jalur Python. Biner diunduh otomatis dari rilis GitHub (SHA-256 diverifikasi).",
+    "rust_starting": "Mesin Rust: memulai",
+    "rust_running": "Mesin Rust: berjalan",
+    "rust_downloading": "Mesin Rust: mengunduh biner, sementara memakai Python",
+    "rust_unavailable": "Mesin Rust: biner belum tersedia, memakai Python",
+    "rust_unsupported": "Mesin Rust: platform tidak didukung, memakai Python",
+    "rust_error": "Mesin Rust: error, mencoba lagi",
+    "rust_fallback": "Mesin Rust: gagal berulang, sementara memakai Python"
   },
   "bill": {
     "title": "Billing port (burstable 95%)",

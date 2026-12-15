@@ -169,6 +169,18 @@ function SetupCard({ canEdit, deviceId, deviceName }: { canEdit: boolean; device
               <span>{t('flow.localNets')}</span>
               <input className="input-field" value={s.flow_local_nets} onChange={e => setForm(f => ({ ...f, flow_local_nets: e.target.value }))} />
             </label>
+            <div className="sm:col-span-2 rounded-lg border border-line p-3 space-y-1">
+              <label className="flex items-center gap-2 text-xs text-tx1">
+                <input type="checkbox" checked={!!s.flow_rust_enabled} onChange={e => setForm(f => ({ ...f, flow_rust_enabled: e.target.checked ? 1 : 0 }))} />
+                <span className="font-medium">{t('flow.rustTitle')}</span>
+              </label>
+              <p className="text-xs text-tx3">{t('flow.rustHint')}</p>
+              {data.rust && s.flow_rust_enabled === data.settings.flow_rust_enabled && data.rust.state !== 'off' && (
+                <p className={cn('text-xs', data.rust.state === 'running' ? 'text-success' : data.rust.state === 'fallback' || data.rust.state === 'error' ? 'text-warning' : 'text-tx2')}>
+                  {t(`flow.rust_${data.rust.state}`, { defaultValue: data.rust.state })}{data.rust.message ? ` — ${data.rust.message}` : ''}
+                </p>
+              )}
+            </div>
             <div className="sm:col-span-2">
               <Button variant="secondary" disabled={Object.keys(form).length === 0} loading={save.isPending} onClick={() => save.mutate(form)}>{t('common.save')}</Button>
             </div>

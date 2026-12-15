@@ -63,9 +63,9 @@ export interface IncidentReport {
 }
 
 
-export interface FlowSettings { flow_enabled: number; flow_port: number; flow_local_nets: string; flow_bucket_days: number; flow_hour_days: number; flow_client_days: number; flow_dns_minutes: number }
+export interface FlowSettings { flow_enabled: number; flow_port: number; flow_local_nets: string; flow_bucket_days: number; flow_hour_days: number; flow_client_days: number; flow_dns_minutes: number; flow_rust_enabled: number }
 export interface FlowExporterRow { ip: string; name: string; version: number; packets: number; flows: number; last_seen: string | null; age_seconds: number | null }
-export interface FlowStatus { exporter_ip: string; flow_ip: string; success: boolean; settings: FlowSettings; exporters: FlowExporterRow[]; server_ip: string; ip_names: number; has_data: boolean }
+export interface FlowStatus { exporter_ip: string; flow_ip: string; success: boolean; settings: FlowSettings; exporters: FlowExporterRow[]; server_ip: string; ip_names: number; has_data: boolean; rust?: { state: string; message: string; pid: number | null; last_batch_age: number | null } }
 export interface FlowServiceRow { service: string; down: number; up: number; total: number; share: number }
 export type FlowPoint = { ts: string } & Record<string, [number, number] | string>;
 export interface FlowOverview { success: boolean; range: string; step: number; down: number; up: number; services: FlowServiceRow[]; series_names: string[]; series: FlowPoint[]; clients: number; unresolved_share: number }

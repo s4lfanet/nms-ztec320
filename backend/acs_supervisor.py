@@ -301,14 +301,17 @@ def platform_supported():
     return sys.platform.startswith('linux') and platform.machine().lower() in ('x86_64', 'amd64')
 
 
-def download(bin_dir, tree, repo=DEFAULT_REPO, opener=urllib.request.urlopen):
-    """Unduh biner rilis `acs-<tree>` + verifikasi SHA-256. Return path; raise RuntimeError."""
+def download(bin_dir, tree, repo=DEFAULT_REPO, opener=urllib.request.urlopen, *, asset=RELEASE_ASSET, tag='acs',
+             file_prefix='salfanet-acs-'):
+    """Unduh biner rilis `<tag>-<tree>` + verifikasi SHA-256. Return path; raise RuntimeError.
+
+    Parameter `asset/tag/file_prefix` dipakai ulang oleh `flow_rust.py` (biner flowd); bawaannya = ACS."""
     if not platform_supported():
         raise RuntimeError(f'tidak ada biner rilis untuk {sys.platform}/{platform.machine()}; '
                            f'bangun dengan `cargo build --release` di folder acs/')
     if not re.fullmatch(r'[0-9a-f]{12}', tree or '') or not re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
         raise RuntimeError('tag/repo tidak valid')
-    base = f'https://github.com/{repo}/releases/download/acs-{tree}/{RELEASE_ASSET}'
+    base = f'https://github.com/{repo}/releases/download/{tag}-{tree}/{asset}'
 
     def fetch(url, limit):
         try:
@@ -316,7 +319,7 @@ def download(bin_dir, tree, repo=DEFAULT_REPO, opener=urllib.request.urlopen):
                 data = r.read(limit + 1)
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                raise RuntimeError(f'rilis acs-{tree} belum tersedia (CI mungkin masih membangun)') from e
+                raise RuntimeError(f'rilis {tag}-{tree} belum tersedia (CI mungkin masih membangun)') from e
             raise RuntimeError(f'unduhan gagal: HTTP {e.code}') from e
         except (OSError, urllib.error.URLError) as e:
             raise RuntimeError(f'unduhan gagal: {e.__class__.__name__}') from e
@@ -332,14 +335,14 @@ def download(bin_dir, tree, repo=DEFAULT_REPO, opener=urllib.request.urlopen):
     if got != want:
         raise RuntimeError('SHA-256 biner tidak cocok — unduhan dibuang')
     os.makedirs(bin_dir, exist_ok=True)
-    dest = os.path.join(bin_dir, f'salfanet-acs-{tree}')
+    dest = os.path.join(bin_dir, f'{file_prefix}{tree}')
     tmp = dest + '.part'
     with open(tmp, 'wb') as f:
         f.write(blob)
     os.chmod(tmp, 0o755)
     os.replace(tmp, dest)
     olds = sorted((os.path.join(bin_dir, f) for f in _listdir(bin_dir)
-                   if f.startswith('salfanet-acs-') and not f.endswith('.part')), key=os.path.getmtime, reverse=True)
+                   if f.startswith(file_prefix) and not f.endswith('.part')), key=os.path.getmtime, reverse=True)
     for p in olds[KEEP_BINARIES:]:
         try:
             os.unlink(p)
