@@ -182,7 +182,7 @@ impl Agg {
                 .drain()
                 .map(|((t, e, c, r), v)| (t, e, c, r, v[0], v[1]))
                 .collect(),
-            exp: self.exp.drain().collect(),
+            exp: std::mem::take(&mut self.exp),
         }
     }
 
