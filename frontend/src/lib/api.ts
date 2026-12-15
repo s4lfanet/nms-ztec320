@@ -1629,6 +1629,8 @@ export interface ProcessStats {
   cpu_pct_total?: number; uptime_seconds?: number;
   threads?: { name: string; cpu_pct: number | null; cpu_seconds: number; threads: number }[];
   children?: { name: string; pid: number; rss: number; cpu_pct: number }[];
+  top?: { name: string; cpu_pct: number; rss: number; procs: number }[];
+  iowait_pct?: number | null;
 }
 
 export interface ServerHealth {

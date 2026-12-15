@@ -3361,7 +3361,10 @@
     "procCpu": "Process CPU",
     "procUptime": "Up",
     "procIdle": "All background jobs are idle.",
-    "procTotal": "{{s}}s CPU total"
+    "procTotal": "{{s}}s CPU total",
+    "procTop": "Top processes on the server",
+    "procTopHint": "All processes on this server (grouped by name), not only NMS. Use it to find what is using the CPU.",
+    "procIowait": "disk wait {{p}}%"
   },
   "flow": {
     "tab": "App traffic",
