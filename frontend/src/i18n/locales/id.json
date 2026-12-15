@@ -3361,7 +3361,10 @@
     "procCpu": "CPU proses",
     "procUptime": "Aktif",
     "procIdle": "Semua job latar sedang idle.",
-    "procTotal": "{{s}} dtk CPU total"
+    "procTotal": "{{s}} dtk CPU total",
+    "procTop": "Proses teratas di server",
+    "procTopHint": "Semua proses di server ini (digabung per nama), bukan hanya NMS. Dipakai untuk mencari siapa yang memakai CPU.",
+    "procIowait": "menunggu disk {{p}}%"
   },
   "flow": {
     "tab": "Trafik Aplikasi",

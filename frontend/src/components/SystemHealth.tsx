@@ -6,6 +6,7 @@ import { Badge, Button, Card, Modal } from './ui';
 import { toast } from './Toast';
 import { confirm } from './ConfirmDialog';
 import { api, type SelfCheckResult, type ProcessStats, type ServerHealth, type ServerMetric } from '../lib/api';
+import { cn } from '../lib/utils';
 
 function age(sec: number | null | undefined, t: (k: string) => string) {
   if (sec == null) return '—';
@@ -223,6 +224,24 @@ function ProcessCard({ proc }: { proc: ProcessStats }) {
           </div>
         ))}
       </div>
+      {(proc.top ?? []).length > 0 && (
+        <div className="mt-3 border-t border-line pt-2">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <span className="text-xs font-medium text-tx2">{t('syshealth.procTop')}</span>
+            {proc.iowait_pct != null && <span className={cn('text-xs tabular-nums', proc.iowait_pct >= 10 ? 'text-warning' : 'text-tx3')}>{t('syshealth.procIowait', { p: proc.iowait_pct })}</span>}
+          </div>
+          <p className="mb-2 text-xs text-tx3">{t('syshealth.procTopHint')}</p>
+          <div className="divide-y divide-line text-sm">
+            {proc.top!.map(r => (
+              <div key={r.name} className="flex items-center justify-between gap-3 py-1">
+                <span className="min-w-0 truncate font-mono text-xs">{r.name}{r.procs > 1 ? ` ×${r.procs}` : ''}</span>
+                <span className="flex-shrink-0 text-xs tabular-nums text-tx3">{mb(r.rss)}</span>
+                <strong className="w-14 flex-shrink-0 text-right tabular-nums">{r.cpu_pct}%</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {(proc.children ?? []).length > 0 && (
         <div className="mt-3 border-t border-line pt-2 text-xs text-tx2">
           {proc.children!.map(c => <div key={c.pid} className="flex justify-between gap-2"><span className="font-mono">{c.name}</span><span className="tabular-nums">{c.cpu_pct}% · {mb(c.rss)}</span></div>)}

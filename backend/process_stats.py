@@ -22,7 +22,8 @@ MIN_WINDOW = 10.0      # detik; jendela lebih pendek memakai hasil terakhir (hin
 STALE = 300.0          # detik; cuplikan lebih tua dari ini → ukur ulang dengan jendela pendek
 
 _lock = threading.Lock()
-_state = {'ts': 0.0, 'cpu': {}, 'result': None}
+_state = {'ts': 0.0, 'cpu': {}, 'procs': {}, 'times': None, 'result': None}
+TOP_N = 8
 
 
 def group_name(name):
@@ -59,6 +60,49 @@ def compute(prev_cpu, cur_cpu, names, elapsed):
     return out
 
 
+def compute_top(prev, cur, elapsed, n=TOP_N):
+    """Pemakaian CPU seluruh proses server, digabung per nama (mis. banyak worker nginx → satu baris).
+
+    prev/cur: {pid: (create_time, nama, detik_cpu, rss)}. Hanya nama proses, bukan baris perintah
+    (baris perintah bisa memuat sandi/token). 100 = satu inti penuh.
+    """
+    groups = {}
+    for pid, (ct, name, secs, rss) in cur.items():
+        before = prev.get(pid)
+        delta = max(0.0, secs - before[2]) if before and before[0] == ct else 0.0
+        g = groups.setdefault(name, {'name': name, 'cpu_pct': 0.0, 'rss': 0, 'procs': 0})
+        g['cpu_pct'] += delta * 100.0 / elapsed if elapsed > 0 else 0.0
+        g['rss'] += rss
+        g['procs'] += 1
+    out = sorted(groups.values(), key=lambda g: (-g['cpu_pct'], -g['rss'], g['name']))[:n]
+    for g in out:
+        g['cpu_pct'] = round(g['cpu_pct'], 1)
+    return out
+
+
+def _read_procs():
+    out = {}
+    for p in psutil.process_iter(['pid', 'name', 'create_time', 'cpu_times', 'memory_info']):
+        try:
+            i = p.info
+            t = i['cpu_times']
+            out[i['pid']] = (i['create_time'], (i['name'] or '?')[:40], t.user + t.system, i['memory_info'].rss)
+        except (psutil.NoSuchProcess, psutil.AccessDenied, TypeError, AttributeError):
+            continue
+    return out
+
+
+def _iowait_pct(prev, cur):
+    """Persen waktu CPU menunggu disk di antara dua cuplikan `psutil.cpu_times()` (Linux); None bila tak ada."""
+    try:
+        if prev is None or not hasattr(cur, 'iowait'):
+            return None
+        total = sum(cur) - sum(prev)
+        return round((cur.iowait - prev.iowait) * 100.0 / total, 1) if total > 0 else None
+    except (TypeError, AttributeError):
+        return None
+
+
 def _read_threads(proc):
     return {t.id: t.user_time + t.system_time for t in proc.threads()}
 
@@ -74,14 +118,15 @@ def snapshot(now=None):
         try:
             proc = psutil.Process()
             names = {t.native_id: t.name for t in threading.enumerate() if getattr(t, 'native_id', None)}
-            cur = _read_threads(proc)
+            cur, cur_procs, cur_times = _read_threads(proc), _read_procs(), psutil.cpu_times()
             first = _state['ts'] == 0.0 or now - _state['ts'] > STALE
             if first:                                    # belum ada pembanding: ukur jendela pendek
                 time.sleep(0.5)
-                cur2 = _read_threads(proc)
-                prev, cur, elapsed = cur, cur2, 0.5
+                prev, prev_procs, prev_times = cur, cur_procs, cur_times
+                cur, cur_procs, cur_times = _read_threads(proc), _read_procs(), psutil.cpu_times()
+                elapsed = 0.5
             else:
-                prev, elapsed = _state['cpu'], now - _state['ts']
+                prev, prev_procs, prev_times, elapsed = _state['cpu'], _state['procs'], _state['times'], now - _state['ts']
             threads = compute(prev, cur, names, elapsed)
             total_pct = round(sum(t['cpu_pct'] or 0 for t in threads), 1)
             children = []
@@ -93,8 +138,9 @@ def snapshot(now=None):
                     continue
             res = {'available': True, 'pid': proc.pid, 'rss': proc.memory_info().rss, 'cpus': psutil.cpu_count() or 1,
                    'window_seconds': round(elapsed, 1), 'cpu_pct_total': total_pct, 'threads': threads, 'children': children,
+                   'top': compute_top(prev_procs, cur_procs, elapsed), 'iowait_pct': _iowait_pct(prev_times, cur_times),
                    'uptime_seconds': int(now - proc.create_time())}
-            _state.update(ts=time.time(), cpu=cur, result=res)
+            _state.update(ts=time.time(), cpu=cur, procs=cur_procs, times=cur_times, result=res)
             return res
         except Exception as e:      # pembacaan proses tidak boleh merusak kartu lain
             return {'available': False, 'error': str(e)}
