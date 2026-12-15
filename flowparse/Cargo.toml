@@ -1,0 +1,25 @@
+[package]
+name = "salfanet-flowparse"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+description = "Pengurai paket NetFlow v5/v9/IPFIX untuk Salfanet NMS (padanan flow_collector.parse_packet)"
+license = "MIT"
+publish = false
+
+[lib]
+name = "flowparse"
+path = "src/lib.rs"
+
+[[bin]]
+name = "salfanet-flowparse"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
