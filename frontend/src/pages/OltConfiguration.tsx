@@ -18,6 +18,8 @@ import { api } from '../lib/api';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
 import { FanControlCard } from '../components/olt/FanControlCard';
 import { OltDeviceArt } from '../components/OltDeviceArt';
+import { OltSummary } from '../components/olt/OltSummary';
+import { PonBoard } from '../components/olt/PonBoard';
 import { Button, EmptyState, Input, Modal, Select, Tabs, Notice } from '../components/ui';
 
 const TABS = [
@@ -131,68 +133,53 @@ export function OltConfiguration() {
         </Notice>
       )}
 
-      {/* Stats Row */}
-      {(() => {
-        const cards = (olt as Record<string, unknown>).cards as Array<Record<string, unknown>> || [];
-        const gponCount = cards.filter(c => String(c.card_type || '').toUpperCase().startsWith('GTG')).length;
-        const eponCount = cards.filter(c => String(c.card_type || '').toUpperCase().startsWith('ETG')).length;
-        const fans = (olt as Record<string, unknown>).fans as Array<Record<string, unknown>> || [];
-        const uplinkCount = Number((olt as Record<string, unknown>).uplink_count || 0);
-        return (
-          <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 md:gap-3">
-            <MiniStat label="Uplink" value={uplinkCount} />
-            <MiniStat label="GPON" value={gponCount} />
-            <MiniStat label="EPON" value={eponCount} />
-            <MiniStat label="Fan" value={fans.length} />
-            <MiniStat label="Total" value={olt.total_onu} />
-            <MiniStat label="Online" value={olt.online_onu} color="text-success" />
-            <MiniStat label="LOS" value={olt.los_onu} color="text-danger" />
-            <MiniStat label="Gasp" value={olt.dyinggasp_onu} color="text-warning" />
-            <MiniStat label="Offline" value={olt.offline_onu} color="text-tx3" />
-          </div>
-        );
-      })()}
-
-      {/* Hardware health — CPU/Mem/Temp/Uptime dari card data (SMXA = max) */}
-      {(() => {
-        const cards = (olt as Record<string, unknown>).cards as Array<Record<string, unknown>> || [];
-        const cpu = Math.max(0, ...cards.map(c => Number(c.cpu_usage) || 0));
-        const mem = Math.max(0, ...cards.map(c => Number(c.memory_usage) || 0));
-        const memMb = Math.max(0, ...cards.map(c => Number(c.memory_total) || 0));
-        const temp = olt.temperature != null ? `${olt.temperature}°C` : 'N/A';
-        const up = Number(olt.uptime || 0);
-        const upStr = up > 0 ? `${Math.floor(up / 86400)}d ${Math.floor((up % 86400) / 3600)}h ${Math.floor((up % 3600) / 60)}m` : 'N/A';
-        return (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3">
-            <MiniStat label="CPU" value={cpu ? `${cpu}%` : 'N/A'} color={cpu >= 80 ? 'text-danger' : cpu >= 60 ? 'text-warning' : 'text-success'} />
-            <MiniStat label="Memory" value={mem ? `${mem}%${memMb ? ` / ${memMb}MB` : ''}` : 'N/A'} color={mem >= 80 ? 'text-danger' : mem >= 60 ? 'text-warning' : 'text-success'} />
-            <MiniStat label="Temp" value={temp} color={Number(olt.temperature) >= 60 ? 'text-danger' : Number(olt.temperature) >= 50 ? 'text-warning' : 'text-success'} />
-            <MiniStat label="Uptime" value={upStr} />
-          </div>
-        );
-      })()}
+      <OltSummary olt={olt} />
 
       {/* Port Map — standalone section above tabs */}
       <RackDiagramRouter oltId={String(id)} oltVendor={olt.vendor} oltModel={olt.model} oltName={olt.name} oltIp={olt.ip_address} isOnline={olt.is_online} lastSync={olt.last_sync} />
 
-      {/* Configuration Tabs */}
-      <div className="surface-card">
-        <div className="p-3 md:p-4 border-b border-brd overflow-x-auto scrollbar-thin">
-          <Tabs
-            mobileGrid={4}
-            tabs={TABS.map(tb => ({ key: tb.id, label: t(`oc.tab_${tb.id.replace(/-/g, '_')}`), icon: tb.icon }))}
-            active={activeTab}
-            onChange={setActiveTab}
-          />
-        </div>
-        <div className="p-3 md:p-5">
-          {activeTab === 'uplinks' && <UplinksTab oltId={id} canManage={canManage} />}
-          {activeTab === 'pon-cards' && <PonCardsTab oltId={id} canManage={canManage} />}
-          {activeTab === 'vlans' && <VlansTab oltId={id} canManage={canManage} />}
-          {activeTab === 'onu-types' && <OnuTypesTab oltId={id} canManage={canManage} />}
-          {activeTab === 'wan-ip' && <WanIpTab oltId={id} canManage={canManage} />}
-          {activeTab === 'speed' && <SpeedProfilesTab oltId={id} canManage={canManage} />}
-          {activeTab === 'system' && <SystemTab olt={olt} oltId={id} canManage={canManage} />}
+      <PonBoard oltId={id} onSelect={() => setActiveTab('pon-cards')} />
+
+      {/* Konfigurasi: navigasi samping (desktop) / tab (HP) + judul bagian */}
+      <div className="grid gap-4 lg:grid-cols-[232px_minmax(0,1fr)]">
+        <nav className="surface-card hidden h-fit space-y-0.5 p-2 lg:sticky lg:top-4 lg:block" aria-label={t('oltx.configNav')}>
+          {TABS.map(tb => {
+            const key = tb.id.replace(/-/g, '_');
+            const on = activeTab === tb.id;
+            return (
+              <button key={tb.id} type="button" onClick={() => setActiveTab(tb.id)} aria-current={on ? 'page' : undefined}
+                className={cn('flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left transition-colors', on ? 'bg-accent/15 text-accent' : 'text-tx2 hover:bg-glass-hover')}>
+                <span className="mt-0.5 flex-shrink-0" aria-hidden>{tb.icon}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{t(`oc.tab_${key}`)}</span>
+                  <span className="block text-[11px] leading-snug text-tx3">{t(`oltx.desc_${key}`)}</span>
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="surface-card min-w-0">
+          <div className="overflow-x-auto border-b border-brd p-3 scrollbar-thin lg:hidden">
+            <Tabs
+              mobileGrid={4}
+              tabs={TABS.map(tb => ({ key: tb.id, label: t(`oc.tab_${tb.id.replace(/-/g, '_')}`), icon: tb.icon }))}
+              active={activeTab}
+              onChange={setActiveTab}
+            />
+          </div>
+          <div className="hidden border-b border-line px-5 py-3 lg:block">
+            <h2 className="text-base font-semibold">{t(`oc.tab_${activeTab.replace(/-/g, '_')}`)}</h2>
+            <p className="text-xs text-tx3">{t(`oltx.desc_${activeTab.replace(/-/g, '_')}`)}</p>
+          </div>
+          <div className="p-3 md:p-5">
+            {activeTab === 'uplinks' && <UplinksTab oltId={id} canManage={canManage} />}
+            {activeTab === 'pon-cards' && <PonCardsTab oltId={id} canManage={canManage} />}
+            {activeTab === 'vlans' && <VlansTab oltId={id} canManage={canManage} />}
+            {activeTab === 'onu-types' && <OnuTypesTab oltId={id} canManage={canManage} />}
+            {activeTab === 'wan-ip' && <WanIpTab oltId={id} canManage={canManage} />}
+            {activeTab === 'speed' && <SpeedProfilesTab oltId={id} canManage={canManage} />}
+            {activeTab === 'system' && <SystemTab olt={olt} oltId={id} canManage={canManage} />}
+          </div>
         </div>
       </div>
     </div>
@@ -2124,15 +2111,6 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
 }
 
 // ═══ SHARED COMPONENTS ═══
-
-function MiniStat({ label, value, color }: { label: string; value: number | string | undefined; color?: string }) {
-  return (
-    <div className="surface-card p-2 md:p-3 text-center">
-      <div className={cn('text-sm md:text-lg font-extrabold', color || 'text-tx1')}>{value ?? 0}</div>
-      <div className="text-[11px] md:text-xs text-tx3 mt-0.5 truncate">{label}</div>
-    </div>
-  );
-}
 
 function TabSkeleton() {
   return (
