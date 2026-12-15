@@ -50,6 +50,32 @@ jobs:
           tool: cargo-audit
       - run: cargo audit
 
+  flowparse:
+    # Pengurai NetFlow Rust (tahap 2 migrasi, belum dipakai NMS): harus identik dengan Python.
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: flowparse
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - working-directory: flowparse
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo build --release --locked
+      - name: Uji banding Python vs Rust
+        working-directory: backend
+        run: python -m pytest tests/test_flowparse_parity.py -q
+
   cpe-simulator:
     runs-on: ubuntu-latest
     defaults:

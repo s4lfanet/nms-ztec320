@@ -34,6 +34,24 @@ flow/dtk pun masih muat di satu inti), jadi kolektor flow **belum tentu** layak 
 trap berbasis pysnmp paling lambat per paket, tetapi 3.900/dtk tetap jauh di atas badai trap OLT
 yang wajar. Angka VPS dari kartu baru yang menentukan; dokumen ini diperbarui setelah itu.
 
+## Tahap 2a — percobaan: pengurai NetFlow Rust (`flowparse/`, belum dipakai NMS)
+
+Dijalankan sebagai uji coba atas permintaan, walau data VPS (flow-collector ≈ 7% satu inti, seluruh
+proses NMS ≈ 8%) belum menunjukkan kebutuhan mendesak. Isinya hanya pengurai paket (bytes → flow),
+**tidak** tersambung ke NMS: tidak ada perubahan perilaku, tidak ada saklar yang perlu dinyalakan.
+
+- `flowparse/src/lib.rs`: padanan setia `flow_collector.parse_packet` (v5, v9, IPFIX, templat per exporter/domain).
+- `backend/tests/test_flowparse_parity.py`: urutan paket sah, terpotong, bermutasi, dan acak dijalankan di Python dan
+  Rust; hasil harus identik (8 seed × 400 paket + kasus templat per exporter/domain). CI job `flowparse` menjalankannya.
+- Beda yang disengaja: bidang angka NetFlow > 16 byte dipotong ke 128 bit (eksportir nyata memakai 1-8 byte).
+- Kecepatan, paket v5 yang sama, sandbox 2 inti, satu thread: Rust ± 6,6 juta flow/dtk vs Python ± 1,2 juta
+  (± 5×). Bukan angka VPS, dan parsing hanya sebagian kecil biaya kolektor (UDP, agregasi, tulis DB).
+
+Langkah berikut bila ingin dipakai (belum dikerjakan): layanan UDP Rust yang memakai pustaka ini dan
+mengirim flow ke NMS, diawasi seperti `acs_supervisor`, dengan saklar `rust_flow_enabled` (bawaan mati)
+dan jalur Python tetap. Jalur rilis biner (CI + unduhan ber-SHA-256 seperti ACS) perlu dibuat dulu supaya
+update tetap otomatis tanpa langkah manual di VPS.
+
 ## Tahap 2 — kandidat, urut menurut data tahap 1
 
 1. Hanya komponen yang di kartu terbukti memakai CPU terus-menerus.
