@@ -43,7 +43,7 @@ interface Props {
   onPortClick?: (card: FpCard, port: FpPort) => void;
 }
 
-export const LED: Record<FpState, string> = {
+const LED: Record<FpState, string> = {
   online: '#22c55e', partial: '#a3e635', down: '#f59e0b', idle: '#2b3340', disabled: '#2b3340', unknown: '#64748b',
 };
 const NAVY_DARK = '#1b2542';
