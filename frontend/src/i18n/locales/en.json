@@ -3363,8 +3363,16 @@
     "procIdle": "All background jobs are idle.",
     "procTotal": "{{s}}s CPU total",
     "procTop": "Top processes on the server",
-    "procTopHint": "All processes on this server (grouped by name), not only NMS. Use it to find what is using the CPU.",
-    "procIowait": "disk wait {{p}}%"
+    "procTopHint": "All processes on this server (grouped by name), not only NMS. The CPU row is the server-wide CPU time breakdown; high steal means the VPS host is using cores, high disk wait means a slow disk.",
+    "procIowait": "disk wait {{p}}%",
+    "cpu_user": "user",
+    "cpu_system": "kernel",
+    "cpu_irq": "network (softirq)",
+    "cpu_steal": "steal (VPS host)",
+    "cpu_iowait": "disk wait",
+    "diskLine": "Disk: read {{r}} · write {{w}}",
+    "diskBusy": "busy {{p}}%",
+    "procWrite": "write {{w}}"
   },
   "flow": {
     "tab": "App traffic",

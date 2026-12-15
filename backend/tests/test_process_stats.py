@@ -30,7 +30,7 @@ def test_compute_selisih_cpu_per_kelompok_dan_urutan():
 def test_snapshot_membaca_proses_ini_dan_memakai_cache(monkeypatch):
     if ps.psutil is None:
         return
-    monkeypatch.setattr(ps, '_state', {'ts': 0.0, 'cpu': {}, 'procs': {}, 'times': None, 'result': None})
+    monkeypatch.setattr(ps, '_state', {'ts': 0.0, 'cpu': {}, 'procs': {}, 'times': None, 'disk': None, 'result': None})
     stop = threading.Event()
     t = threading.Thread(target=lambda: [sum(range(2000)) for _ in iter(lambda: stop.is_set(), True)], name='uji-beban', daemon=True)
     t.start()
@@ -73,3 +73,42 @@ def test_iowait_pct():
     a, b = Times((0, 0)), Times((10, 90)); a.iowait, b.iowait = 0, 10
     assert ps._iowait_pct(a, b) == 10.0
     assert ps._iowait_pct(None, b) is None
+
+
+class _T(tuple):
+    pass
+
+
+def _times(**kw):
+    t = _T(kw.values())
+    for k, v in kw.items():
+        setattr(t, k, v)
+    return t
+
+
+def test_cpu_breakdown_persen_dari_total():
+    a = _times(user=100, nice=0, system=50, idle=800, iowait=10, irq=0, softirq=5, steal=35)
+    b = _times(user=140, nice=0, system=90, idle=860, iowait=30, irq=0, softirq=15, steal=65)
+    r = ps.cpu_breakdown(a, b)                       # total selisih = 40+40+60+20+10+30 = 200
+    assert r == {'user': 20.0, 'system': 20.0, 'irq': 5.0, 'steal': 15.0, 'iowait': 10.0, 'idle': 30.0}
+    assert ps.cpu_breakdown(None, b) is None and ps.cpu_breakdown(a, a) is None
+
+
+def test_cpu_breakdown_tanpa_kunci_linux():
+    a, b = _times(user=0, system=0, idle=0), _times(user=10, system=10, idle=80)
+    assert ps.cpu_breakdown(a, b) == {'user': 10.0, 'system': 10.0, 'idle': 80.0}
+
+
+def test_disk_rates():
+    a = _times(read_bytes=0, write_bytes=0, busy_time=0)
+    b = _times(read_bytes=2_000_000, write_bytes=6_000_000, busy_time=2500)
+    assert ps.disk_rates(a, b, 10.0) == {'read_bps': 200_000, 'write_bps': 600_000, 'util_pct': 25.0}
+    assert ps.disk_rates(None, b, 10.0) is None and ps.disk_rates(a, b, 0) is None
+
+
+def test_compute_top_laju_disk_per_proses():
+    prev = {1: (1.0, 'sqlite-app', 1.0, 10, 100, 1000), 2: (1.0, 'diam', 1.0, 10, None, None)}
+    cur = {1: (1.0, 'sqlite-app', 1.1, 10, 600, 21000), 2: (1.0, 'diam', 1.0, 10, None, None)}
+    top = {r['name']: r for r in ps.compute_top(prev, cur, 10.0)}
+    assert top['sqlite-app']['write_bps'] == 2000 and top['sqlite-app']['read_bps'] == 50
+    assert top['diam']['write_bps'] is None                     # io_counters tak terbaca → tak dikarang

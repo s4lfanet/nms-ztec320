@@ -1629,8 +1629,10 @@ export interface ProcessStats {
   cpu_pct_total?: number; uptime_seconds?: number;
   threads?: { name: string; cpu_pct: number | null; cpu_seconds: number; threads: number }[];
   children?: { name: string; pid: number; rss: number; cpu_pct: number }[];
-  top?: { name: string; cpu_pct: number; rss: number; procs: number }[];
+  top?: { name: string; cpu_pct: number; rss: number; procs: number; read_bps: number | null; write_bps: number | null }[];
   iowait_pct?: number | null;
+  cpu_breakdown?: { user?: number; system?: number; irq?: number; steal?: number; iowait?: number; idle?: number } | null;
+  disk?: { read_bps: number; write_bps: number; util_pct?: number } | null;
 }
 
 export interface ServerHealth {
