@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { api, type OltInfo } from '../lib/api';
 import { useAuth } from '../stores/auth';
 import { OltDeviceArt } from '../components/OltDeviceArt';
+import { OltCard } from '../components/olt/OltCard';
+import { OnuBar } from '../components/olt/OnuBar';
 import { useHasPerm } from '../hooks/useHasPerm';
 import { cn, formatDate } from '../lib/utils';
 import { toast } from '../components/Toast';
@@ -38,6 +40,8 @@ export function OltSettings() {
   const [writingId, setWritingId] = useState<number | null>(null);
   const [discoveringId, setDiscoveringId] = useState<number | null>(null);
   const [backupOlt, setBackupOlt] = useState<{ id: number; name: string } | null>(null);
+  const [view, setViewState] = useState<'cards' | 'table'>(() => { try { return localStorage.getItem('olt-list-view') === 'table' ? 'table' : 'cards'; } catch { return 'cards'; } });
+  const setView = (v: 'cards' | 'table') => { setViewState(v); try { localStorage.setItem('olt-list-view', v); } catch { /* abaikan */ } };
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['olts'],
@@ -300,7 +304,44 @@ export function OltSettings() {
         </Card>
       )}
 
-      {/* OLT Table */}
+      {/* Ringkasan + pilihan tampilan (gaya SmartOLT) */}
+      {olts.length > 0 && (() => {
+        const sum = olts.reduce((a, o) => ({
+          total: a.total + (o.total_onu || 0), online: a.online + (o.online_onu || 0), los: a.los + (o.los_onu || 0),
+          dyinggasp: a.dyinggasp + (o.dyinggasp_onu || 0), offline: a.offline + (o.offline_onu || 0), oltOnline: a.oltOnline + (o.is_online ? 1 : 0),
+        }), { total: 0, online: 0, los: 0, dyinggasp: 0, offline: 0, oltOnline: 0 });
+        return (
+          <div className="surface-card flex flex-wrap items-center gap-x-8 gap-y-3 p-4">
+            <div><div className="text-xs text-tx3">OLT</div>
+              <div className="text-2xl font-bold tabular-nums">{sum.oltOnline}<span className="text-base text-tx3">/{olts.length}</span> <span className="text-xs font-normal text-tx3">{t('oltx.oltOnline')}</span></div></div>
+            <div><div className="text-xs text-tx3">{t('oltx.onuTotal')}</div><div className="text-2xl font-bold tabular-nums">{sum.total}</div></div>
+            <OnuBar className="min-w-[220px] flex-1" counts={sum} />
+            <div className="inline-flex overflow-hidden rounded border text-xs" role="group" aria-label={t('oltx.viewMode')} style={{ borderColor: 'var(--border-hover)' }}>
+              {(['cards', 'table'] as const).map(v => (
+                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                  className={cn('px-3 py-1.5 transition-colors', view === v ? 'bg-accent/15 font-semibold text-accent' : 'text-tx2 hover:bg-glass-hover')}>
+                  {v === 'cards' ? t('oltx.viewCards') : t('oltx.viewTable')}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
+      {view === 'cards' ? (
+        olts.length === 0 ? (
+          <Card bodyClassName="p-0"><EmptyState icon={Server} title={t('olts.emptyTitle')} description={canManage ? t('olts.emptyDesc') : undefined} /></Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {olts.map(olt => (
+              <OltCard key={olt.id} olt={olt} canManage={canManage} menu={oltMenu(olt)}
+                syncing={syncingId === olt.id ? { progress: syncProgress, message: syncMessage } : null}
+                onSync={() => syncMutation.mutate(olt.id)}
+                onConfigure={() => navigate(`/dashboard/settings/olts/${olt.id}/config`)} />
+            ))}
+          </div>
+        )
+      ) : (
       <Card title={t('olts.listTitle')} icon={<Server size={16} />} bodyClassName="p-0" className="overflow-hidden">
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto">
@@ -445,6 +486,8 @@ export function OltSettings() {
           )}
         </div>
       </Card>
+
+      )}
 
       {/* Backup History Modal */}
       {backupOlt && <BackupHistoryModal oltId={backupOlt.id} oltName={backupOlt.name} onClose={() => setBackupOlt(null)} />}
