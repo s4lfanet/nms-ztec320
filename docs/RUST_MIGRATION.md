@@ -34,6 +34,15 @@ flow/dtk pun masih muat di satu inti), jadi kolektor flow **belum tentu** layak 
 trap berbasis pysnmp paling lambat per paket, tetapi 3.900/dtk tetap jauh di atas badai trap OLT
 yang wajar. Angka VPS dari kartu baru yang menentukan; dokumen ini diperbarui setelah itu.
 
+### Hasil ukur di VPS produksi (2026-12-16)
+
+- Proses NMS ≈ 8–18% satu inti (flow-collector 7–8%, flow-resolver ≈ 4%, alert-monitor ≈ 2%, lainnya ≈ 0%), RAM ≈ 380–760 MB.
+- CPU server 36–40% dari 4 inti (≈ 1,4 inti), beban 2,4–3,9, **iowait 21,7%**; semua proses terlihat hanya ≈ 0,15 inti.
+  Sisanya bukan kode NMS: dugaan steal host VPS / softirq / disk lambat (kartu kini menampilkan rinciannya).
+- Kesimpulan: tidak ada job NMS yang layak dipindah ke Rust demi CPU saat ini. Langkah berikut yang berguna adalah
+  memverifikasi `flowd` di VPS (opsional) dan menyelidiki penyebab CPU/disk di luar NMS; porting trap/SNMP poller
+  ditunda sampai data menunjukkan kebutuhan.
+
 ## Tahap 2a — percobaan: pengurai NetFlow Rust (`flowparse/`, belum dipakai NMS)
 
 Dijalankan sebagai uji coba atas permintaan, walau data VPS (flow-collector ≈ 7% satu inti, seluruh
