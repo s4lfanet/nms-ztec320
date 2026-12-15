@@ -1624,6 +1624,13 @@ export interface SnmpPortMac {
 
 export type ServerLevel = 'ok' | 'warn' | 'crit' | null;
 export interface ServerMetric { value: number | null; unit: string; level: ServerLevel; warn: number; crit: number; path?: string | null }
+export interface ProcessStats {
+  available: boolean; error?: string; pid?: number; rss?: number; cpus?: number; window_seconds?: number;
+  cpu_pct_total?: number; uptime_seconds?: number;
+  threads?: { name: string; cpu_pct: number | null; cpu_seconds: number; threads: number }[];
+  children?: { name: string; pid: number; rss: number; cpu_pct: number }[];
+}
+
 export interface ServerHealth {
   error?: string;
   snapshot?: {
@@ -1665,6 +1672,7 @@ export interface SelfCheckResult {
 export interface SystemHealth {
   success: boolean;
   server?: ServerHealth;
+  process?: ProcessStats;
   jobs: { name: string; title: string; age_seconds: number | null; limit_seconds: number; ok: boolean }[];
   backup: {
     auto_enabled: boolean;

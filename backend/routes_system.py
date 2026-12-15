@@ -567,8 +567,13 @@ def system_health():
         server = server_health.status()
     except Exception as e:   # pembacaan server tidak boleh merusak kartu job/backup
         server = {'error': str(e)}
+    try:
+        import process_stats
+        process = process_stats.snapshot()
+    except Exception as e:
+        process = {'available': False, 'error': str(e)}
     return jsonify({'success': True, 'jobs': job_health.status(), 'backup': backup_health.status(),
-                    'server': server})
+                    'server': server, 'process': process})
 
 
 @bp.route('/api/system/self-check', methods=['GET'])
