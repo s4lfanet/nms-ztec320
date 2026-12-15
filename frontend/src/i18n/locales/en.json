@@ -3421,7 +3421,16 @@
     "noteDirection": "Download/upload is decided from the local networks in settings. If a customer IP is outside that list, direction may be wrong.",
     "noteService": "Service names come from the router DNS cache, reverse DNS and domain rules. Unrecognised traffic goes to \"Other\"; services behind shared CDNs may be less accurate.",
     "noteRetention": "Retention: 5-minute data 3 days, hourly data 60 days, per-customer data 7 days (configurable).",
-    "noteUse": "Good for trends and comparing services. Do not use it for exact billing or quota."
+    "noteUse": "Good for trends and comparing services. Do not use it for exact billing or quota.",
+    "rustTitle": "Rust engine (experimental)",
+    "rustHint": "NetFlow receiving and parsing runs in a lighter Rust process. If it fails or the binary is unavailable, NMS automatically uses the Python path. The binary is downloaded from GitHub releases (SHA-256 verified).",
+    "rust_starting": "Rust engine: starting",
+    "rust_running": "Rust engine: running",
+    "rust_downloading": "Rust engine: downloading binary, using Python meanwhile",
+    "rust_unavailable": "Rust engine: binary unavailable, using Python",
+    "rust_unsupported": "Rust engine: platform not supported, using Python",
+    "rust_error": "Rust engine: error, retrying",
+    "rust_fallback": "Rust engine: repeated failures, using Python for now"
   },
   "bill": {
     "title": "Port billing (burstable 95th)",

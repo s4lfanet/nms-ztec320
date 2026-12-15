@@ -10,6 +10,7 @@ from models import (db, FlowBucket, FlowServiceHour, FlowClientHour, FlowExporte
                     SnmpDevice, SnmpPort, MikrotikDevice, PppoeSessionEvent, ONU)
 from helpers import log_action, permission_required, utc_iso
 import flow_collector
+import flow_rust
 
 bp = Blueprint('flow', __name__)
 
@@ -99,7 +100,8 @@ def status():
         has = has.filter(FlowBucket.exporter == exp_ip)
     return jsonify({'success': True, 'settings': cfg, 'exporters': exps, 'server_ip': server_ip,
                     'ip_names': FlowIpName.query.count(), 'has_data': has.first() is not None,
-                    'exporter_ip': exp_ip or '', 'flow_ip': (dev.flow_ip or '') if dev else ''})
+                    'exporter_ip': exp_ip or '', 'flow_ip': (dev.flow_ip or '') if dev else '',
+                    'rust': flow_rust.MANAGER.status()})
 
 
 @bp.route('/api/flow/settings', methods=['PUT'])

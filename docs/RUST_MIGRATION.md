@@ -47,10 +47,40 @@ proses NMS ≈ 8%) belum menunjukkan kebutuhan mendesak. Isinya hanya pengurai p
 - Kecepatan, paket v5 yang sama, sandbox 2 inti, satu thread: Rust ± 6,6 juta flow/dtk vs Python ± 1,2 juta
   (± 5×). Bukan angka VPS, dan parsing hanya sebagian kecil biaya kolektor (UDP, agregasi, tulis DB).
 
-Langkah berikut bila ingin dipakai (belum dikerjakan): layanan UDP Rust yang memakai pustaka ini dan
-mengirim flow ke NMS, diawasi seperti `acs_supervisor`, dengan saklar `rust_flow_enabled` (bawaan mati)
-dan jalur Python tetap. Jalur rilis biner (CI + unduhan ber-SHA-256 seperti ACS) perlu dibuat dulu supaya
-update tetap otomatis tanpa langkah manual di VPS.
+## Tahap 2b — mesin flowd (opsional, bawaan MATI)
+
+Pengaturan → Monitoring SNMP → Trafik Aplikasi → centang **Mesin Rust (eksperimental)** (SystemConfig
+`flow_rust_enabled`, bawaan 0). Tanpa dicentang, tidak ada yang berubah.
+
+Pembagian kerja:
+
+| Rust (`salfanet-flowd`, proses anak) | Python (tetap) |
+|---|---|
+| terima UDP, urai v5/v9/IPFIX, klasifikasi lokal/remote, agregasi per IP remote | pengenalan layanan (`flow_names`), penulisan DB, prune, UI/API |
+| batch JSON per baris di stdout tiap 10 dtk (selalu, sebagai detak jantung) | `Aggregator.merge_batch` menerapkan nama layanan lalu `flush_*` seperti biasa |
+
+Keselamatan:
+
+- Biner diunduh otomatis dari rilis `flowd-<hash tree flowparse/>` (CI `flowparse-release.yml`, SHA-256
+  diverifikasi) — sama dengan Native ACS, tanpa langkah manual di VPS.
+- Biner tak ada / platform tak didukung / unduhan gagal → jalur Python berjalan seperti biasa.
+- flowd error, mati, atau tanpa detak jantung 40 dtk → dimulai ulang; 3 kali gagal dalam 10 menit →
+  kembali ke Python selama 30 menit, lalu dicoba lagi. Status tampil di kartu pengaturan.
+- Port UDP dilepas Python sebelum flowd memakainya, dan sebaliknya saat kembali ke Python.
+- flowd berhenti sendiri (dengan batch terakhir) saat stdin tertutup, jadi tidak ada proses yatim.
+- Rollback: hilangkan centang, atau `backup/pre-rust-migration` untuk mengembalikan kode.
+
+Uji: `test_flow_rust.py` mengirim paket acak/rusak lewat UDP sungguhan ke flowd lalu membandingkan
+agregasi (per kunci, termasuk antrean resolver) dengan `Aggregator.add` Python; plus uji supervisor
+(unduh, fallback setelah 3 gagal, detak jantung). CI job `flowparse` menjalankannya.
+
+Ukuran awal (sandbox, 40.000 paket v5 × 30 flow, bukan VPS; sebagian paket hilang karena batas buffer UDP
+sandbox sehingga dibandingkan per paket): Python ± 66 µs CPU/paket, flowd ± 21 µs/paket (± 3×, sudah
+termasuk syscall terima), RSS flowd ± 13 MB. Dengan beban VPS saat ini (flow-collector ≈ 7% satu inti)
+penghematan nyata sekitar 5% satu inti; manfaatnya naik bila jumlah router/flow bertambah.
+
+Belum dilakukan: uji dengan MikroTik nyata di VPS. Urutan aman: aktifkan, pantau kartu **Pemakaian proses
+NMS** dan halaman Trafik Aplikasi beberapa hari, bandingkan total dengan jalur Python sebelumnya.
 
 ## Tahap 2 — kandidat, urut menurut data tahap 1
 

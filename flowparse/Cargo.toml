@@ -15,7 +15,12 @@ path = "src/lib.rs"
 name = "salfanet-flowparse"
 path = "src/main.rs"
 
+[[bin]]
+name = "salfanet-flowd"
+path = "src/bin/flowd.rs"
+
 [dependencies]
+socket2 = "0.5"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
 

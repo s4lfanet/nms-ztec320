@@ -18,6 +18,8 @@ pytestmark = pytest.mark.skipif(not os.path.exists(BIN), reason='biner flowparse
 
 
 def _ip4(r):
+    if r.random() < .5:
+        return socket.inet_aton(f'10.{r.randint(0, 255)}.{r.randint(0, 255)}.{r.randint(1, 254)}')
     return socket.inet_aton(f'{r.randint(1, 223)}.{r.randint(0, 255)}.{r.randint(0, 255)}.{r.randint(1, 254)}')
 
 

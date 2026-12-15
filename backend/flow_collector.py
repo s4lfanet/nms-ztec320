@@ -229,6 +229,44 @@ class Aggregator:
             st['flows'] += n
         return n
 
+    def merge_batch(self, batch):
+        """Gabungkan batch dari flowd (Rust): baris dikunci per IP remote; nama layanan ditentukan di sini
+        (resolver tetap Python). Remote '' = melewati MAX_KEYS di flowd → 'Lainnya'. Hasil sama dengan `add`."""
+        memo = {}
+
+        def service_of(remote, count_pending=0):
+            if not remote:
+                return OTHER
+            if remote not in memo:
+                memo[remote] = self.resolve(remote)
+            svc = memo[remote]
+            if svc is None:
+                if count_pending:
+                    self.pending[remote] = self.pending.get(remote, 0) + count_pending
+                return OTHER
+            return svc
+
+        def when(ts):
+            return datetime.fromtimestamp(int(ts), timezone.utc).replace(tzinfo=None)
+
+        with self.lock:
+            for ts, ex, ifx, remote, down, up in batch.get('svc') or ():
+                k = (when(ts), ex, int(ifx), service_of(remote, int(down) + int(up)))
+                if k not in self.svc and len(self.svc) + len(self.cli) > MAX_KEYS:
+                    k = (k[0], ex, int(ifx), OTHER)
+                v = self.svc.setdefault(k, [0, 0])
+                v[0] += int(down)
+                v[1] += int(up)
+            for ts, ex, client, remote, down, up in batch.get('cli') or ():
+                k = (when(ts), ex, client, service_of(remote))
+                if k not in self.cli and len(self.svc) + len(self.cli) > MAX_KEYS:
+                    k = (k[0], ex, client, OTHER)
+                v = self.cli.setdefault(k, [0, 0])
+                v[0] += int(down)
+                v[1] += int(up)
+            for ex, info in (batch.get('exp') or {}).items():
+                self.stats.setdefault(ex, {'flows': 0})['flows'] += int(info[2])
+
     def take_services(self):
         with self.lock:
             out, self.svc = self.svc, {}
@@ -322,9 +360,10 @@ def prune(now=None):
 # ─────────────────────────── pengaturan ───────────────────────────
 
 DEFAULTS = {'flow_enabled': 0, 'flow_port': 2055, 'flow_local_nets': DEFAULT_LOCAL_NETS,
-            'flow_bucket_days': 3, 'flow_hour_days': 60, 'flow_client_days': 7, 'flow_dns_minutes': 5}
+            'flow_bucket_days': 3, 'flow_hour_days': 60, 'flow_client_days': 7, 'flow_dns_minutes': 5,
+            'flow_rust_enabled': 0}
 LIMITS = {'flow_port': (1024, 65535), 'flow_bucket_days': (1, 14), 'flow_hour_days': (7, 365),
-          'flow_client_days': (1, 60), 'flow_dns_minutes': (1, 60), 'flow_enabled': (0, 1)}
+          'flow_client_days': (1, 60), 'flow_dns_minutes': (1, 60), 'flow_enabled': (0, 1), 'flow_rust_enabled': (0, 1)}
 
 
 def get_settings():
@@ -390,6 +429,13 @@ def _note_exporter(ip, ver, nflows):
     e['flows'] += nflows
 
 
+def _note_exporter_batch(ip, ver, packets, nflows):
+    e = _exporters_dirty.setdefault(ip, {'version': ver, 'packets': 0, 'flows': 0})
+    e['version'] = ver or e['version']
+    e['packets'] += packets
+    e['flows'] += nflows
+
+
 def _write_exporters():
     from models import db, FlowExporter
     now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -411,18 +457,24 @@ def run_flow_collector(app):
     with app.app_context():
         logger.info('flow collector thread started')
         threading.Thread(target=flow_names.run_resolver, args=(app, _agg), daemon=True, name='flow-resolver').start()
-        sock, bound, templates = None, None, {}
+        import flow_rust
+        sock, bound, templates, rust_mode = None, None, {}, False
         last_flush = last_client = last_prune = last_cfg = time.time()
         cfg = {}
         while True:
             try:
                 now = time.time()
+                if cfg and flow_rust.MANAGER.should_run(cfg) != rust_mode:
+                    last_cfg = 0                 # mesin berganti (Rust ↔ Python): atur ulang soket sekarang
                 if sock is None or now - last_cfg > 30:
                     last_cfg = now
                     cfg = get_settings()
                     _agg.nets = parse_nets(cfg['flow_local_nets'])
                     _agg._local.clear()
-                    want = cfg['flow_port'] if cfg['flow_enabled'] else None
+                    rust_mode = flow_rust.MANAGER.should_run(cfg)
+                    if not rust_mode:
+                        flow_rust.MANAGER.stop()         # lepaskan port UDP sebelum Python memakainya
+                    want = cfg['flow_port'] if cfg['flow_enabled'] and not rust_mode else None
                     if want != bound:
                         if sock:
                             sock.close()
@@ -438,17 +490,22 @@ def run_flow_collector(app):
                             except OSError as e:
                                 logger.error('flow collector cannot bind udp/%s: %s', want, e)
                                 sock, bound = None, None
-                if sock is None:
+                if rust_mode:
+                    flow_rust.MANAGER.poll(cfg, _agg, _note_exporter_batch)
+                    time.sleep(1)
+                elif sock is None:
+                    flow_rust.MANAGER.poll(cfg, _agg, _note_exporter_batch)      # hentikan flowd bila perlu
                     time.sleep(5)
                     continue
-                try:
-                    data, addr = sock.recvfrom(65535)
-                    ver, flows = parse_packet(data, templates, addr[0])
-                    if ver:
-                        n = _agg.add(addr[0], flows)
-                        _note_exporter(addr[0], ver, n)
-                except socket.timeout:
-                    pass
+                else:
+                    try:
+                        data, addr = sock.recvfrom(65535)
+                        ver, flows = parse_packet(data, templates, addr[0])
+                        if ver:
+                            n = _agg.add(addr[0], flows)
+                            _note_exporter(addr[0], ver, n)
+                    except socket.timeout:
+                        pass
                 now = time.time()
                 if now - last_flush >= 60:
                     last_flush = now
