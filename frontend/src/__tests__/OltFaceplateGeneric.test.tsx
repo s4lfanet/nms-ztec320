@@ -44,7 +44,7 @@ describe('GenericFaceplate', () => {
   it('box: menggambar semua port, XGE di baris atas GE, dan klik memanggil callback', () => {
     const cards = rackToFpCards(box);
     const onPortClick = vi.fn();
-    const { container } = render(<GenericFaceplate vendor="hioso" model="HA7304" cards={cards} fans={[]} online onPortClick={onPortClick} />);
+    const { container } = render(<GenericFaceplate vendor="vsol" model="V1600D4" cards={cards} fans={[]} online onPortClick={onPortClick} />);
     expect(screen.getAllByRole('button')).toHaveLength(7);
     const y = (label: string) => Number(screen.getByLabelText(new RegExp(`port ${label}:`)).querySelector('rect')!.getAttribute('y'));
     expect(y('GE1')).toBeGreaterThan(y('10G3'));
@@ -64,5 +64,14 @@ describe('GenericFaceplate', () => {
     const { container } = render(<GenericFaceplate vendor="huawei" model="MA5683T" cards={cards} fans={[]} online />);
     expect(container.querySelector('[data-layout="cage-v"]')).toBeTruthy();
     expect(screen.getAllByRole('button')).toHaveLength(5);
+  });
+  it('HiOSO ≤8 PON memakai panel kotak lebar dengan MGMT/CONSOLE dan semua port tetap bisa diklik', () => {
+    const onPortClick = vi.fn();
+    const { container } = render(<GenericFaceplate vendor="hioso" model="HA7304C" cards={rackToFpCards(box)} fans={[]} online onPortClick={onPortClick} />);
+    expect(container.textContent).toContain('GEPON OLT');
+    expect(container.textContent).toContain('CONSOLE');
+    expect(screen.getAllByRole('button')).toHaveLength(7);
+    fireEvent.click(screen.getByLabelText(/port 1:/));
+    expect(onPortClick).toHaveBeenCalledTimes(1);
   });
 });
