@@ -39,11 +39,3 @@ export function hardwareOf(olt: { temperature?: number | null; cards?: Array<Rec
   const max = (k: string) => Math.max(0, ...cards.map(c => n(c[k])));
   return { cpu: max('cpu_usage'), mem: max('memory_usage'), memMb: max('memory_total'), temp: olt.temperature ?? null };
 }
-
-export type PonKind = 'online' | 'partial' | 'down' | 'idle' | 'disabled';
-
-/** Slot dari nama port seperti gpon-olt_1/2/3 atau epon-olt_1/4/1; tanpa pola → null. */
-export function slotOfPort(portName: unknown): number | null {
-  const m = String(portName ?? '').match(/(\d+)\/(\d+)\/(\d+)/);
-  return m ? Number(m[2]) : null;
-}
