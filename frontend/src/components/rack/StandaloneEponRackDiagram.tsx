@@ -9,7 +9,10 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import { useRackData } from '../../hooks/useRackData';
 import { useRackMetrics } from '../../hooks/useRackMetrics';
-import type { RackDiagramProps, CardPort } from '../../types/rack';
+import type { RackDiagramProps, CardPort, SlotCard } from '../../types/rack';
+import { GenericFaceplate } from './OltFaceplateGeneric';
+import { FaceplateLegend } from './OltFaceplate';
+import { rackToFpCards, rackFansToFp, readRackView, writeRackView } from './fpAdapter';
 
 function portColor(p: CardPort): { bg: string; ring: string; glow: string } {
   if (p.adminUp === false) return { bg: 'bg-slate-700', ring: 'ring-slate-600', glow: '' };
@@ -31,6 +34,8 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
   const { data, loading, refreshing, error, reload, refresh } = useRackData(oltId);
   const metrics = useRackMetrics(data);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; content: React.ReactNode } | null>(null);
+  const [view, setViewState] = useState<'real' | 'classic'>(readRackView);
+  const setView = (v: 'real' | 'classic') => { setViewState(v); writeRackView(v); };
 
   const showTip = useCallback((e: React.MouseEvent, content: React.ReactNode) => {
     setTooltip({ x: e.clientX, y: e.clientY, content });
@@ -110,6 +115,14 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
               </div>
             </div>
             <div className="flex items-center gap-2.5">
+              <div className="inline-flex rounded border overflow-hidden text-[11px]" role="group" style={{ borderColor: 'var(--border-hover)' }}>
+                {(['real', 'classic'] as const).map(v => (
+                  <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                    className={`px-2 py-1 transition-colors ${view === v ? 'bg-accent/15 text-accent font-semibold' : 'text-tx2 hover:bg-glass-hover'}`}>
+                    {v === 'real' ? t('cmp_rack.viewReal') : t('cmp_rack.viewClassic')}
+                  </button>
+                ))}
+              </div>
               {data.uptime && <span className="text-[11px] text-tx3 font-mono">{data.uptime}</span>}
               <button
                 type="button"
@@ -123,7 +136,16 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
             </div>
           </div>
 
-          {/* Ports Panel */}
+          {view === 'real' ? (
+            <div>
+              <GenericFaceplate vendor={data.brand} model={data.model} online
+                cards={rackToFpCards(data.slots)} fans={rackFansToFp(data.fans)}
+                onPortClick={(c, p) => { const sl = c.ref as SlotCard; const pt = p.ref as CardPort;
+                  if (!pt.isUplink) onPortClick?.(sl.slotIndex || 1, pt.portIndex); }} />
+              <FaceplateLegend />
+            </div>
+          ) : (
+          /* Ports Panel */
           <div className="flex flex-wrap items-center gap-4 p-3 rounded-lg bg-glass border border-brd">
             {/* PON Ports */}
             <div className="space-y-1.5">
@@ -186,6 +208,7 @@ export default function StandaloneEponRackDiagram({ oltId, onPortClick, onMetric
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
 

@@ -21,6 +21,7 @@ import { cn } from '../../lib/utils';
 import { useRackData } from '../../hooks/useRackData';
 import { useRackMetrics } from '../../hooks/useRackMetrics';
 import type { RackDiagramProps, SlotCard, CardPort } from '../../types/rack';
+import { GenericFaceplate } from './OltFaceplateGeneric';
 import { OltFaceplate, FaceplateLegend, type FpCard, type FpPort, type FpFan } from './OltFaceplate';
 import { ponState, linkState } from './faceplateState';
 
@@ -155,7 +156,8 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
 
   const slots = data.slots;
   const modelUpper = (data.model ?? 'C300').toUpperCase();
-  const isMini = modelUpper.includes('MINI');
+  const isMini = modelUpper.includes('MINI') || modelUpper.includes('C300-M');
+  const isGenericModel = isMini || modelUpper.includes('C600') || modelUpper.includes('C650');
 
   const getSlot = (idx: number) => slots.find(s => s.slotIndex === idx);
 
@@ -610,7 +612,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
           Rack Diagram — ZTE {data.model ?? ''}
         </h3>
         <div className="flex items-center gap-2 flex-shrink-0">
-        {!isMini && (
+        {(
           <div className="inline-flex rounded border overflow-hidden text-[11px] sm:text-xs" role="group" style={{ borderColor: 'var(--border-hover)' }}>
             {(['real', 'classic'] as const).map(v => (
               <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
@@ -631,13 +633,21 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
       </div>
 
       {/* Rack container */}
-      {view === 'real' && !isMini ? (
+      {view === 'real' ? (
         <div className="bg-surface p-2 sm:p-3 rounded border-brd w-full">
+          {isGenericModel ? (
+            <GenericFaceplate vendor="zte" model={data.model ?? modelUpper} online cards={toFpCards(slots)}
+              fans={data.fans.map((f): FpFan => ({ index: f.index, ok: f.status === 'active' ? true : f.status === 'inactive' ? false : null,
+                tip: `FAN ${f.index}: ${f.status}${f.rpm != null ? ` · ${f.rpm} RPM` : ''}` }))}
+              onPortClick={(c, p) => { const sl = c.ref as SlotCard; const pt = p.ref as CardPort;
+                if (onPortClick) onPortClick(sl.slotIndex, pt.portIndex); else setSelectedPort({ slot: sl, port: pt }); }} />
+          ) : (
           <OltFaceplate model="C300" cards={toFpCards(slots)} online
             fans={data.fans.map((f): FpFan => ({ index: f.index, ok: f.status === 'active' ? true : f.status === 'inactive' ? false : null,
               tip: `FAN ${f.index}: ${f.status}${f.rpm != null ? ` · ${f.rpm} RPM` : ''}` }))}
             onPortClick={(c, p) => { const sl = c.ref as SlotCard; const pt = p.ref as CardPort;
               if (onPortClick) onPortClick(sl.slotIndex, pt.portIndex); else setSelectedPort({ slot: sl, port: pt }); }} />
+          )}
           <FaceplateLegend />
         </div>
       ) : (
