@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { HelpCircle, ChevronDown, ChevronRight, Lightbulb, AlertTriangle, BookOpen } from 'lucide-react';
 import { guides, guideCategories, searchGuides, type Guide } from '../data/guides';
 import { PageContainer } from '../components/layout/PageContainer';
@@ -75,6 +76,7 @@ function GuideAccordion({ guide, defaultOpen }: { guide: Guide; defaultOpen?: bo
 }
 
 export function GuidePage() {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('All');
 
@@ -115,8 +117,8 @@ export function GuidePage() {
     <PageContainer>
       <PageHeader
         icon={<BookOpen size={22} className="text-accent" />}
-        title="Panduan"
-        description={`Pusat panduan penggunaan Salfanet NMS — ${guides.length} panduan tersedia`}
+        title={t('ui.guideTitle')}
+        description={t('ui.guideDesc', { n: guides.length })}
       />
 
       <SearchBar

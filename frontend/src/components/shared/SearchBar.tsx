@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Search, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -15,7 +16,8 @@ interface SearchBarProps {
  * melayang (absolute) di atas input — sehingga teks tidak pernah tertimpa ikon
  * walau padding input diubah oleh CSS lain (versi HP, skala teks Android, dll).
  */
-export function SearchBar({ value, onChange, placeholder = 'Search...', className, onKeyDown }: SearchBarProps) {
+export function SearchBar({ value, onChange, placeholder, className, onKeyDown }: SearchBarProps) {
+  const { t } = useTranslation();
   return (
     <div
       className={cn(
@@ -30,16 +32,16 @@ export function SearchBar({ value, onChange, placeholder = 'Search...', classNam
         value={value}
         onChange={e => onChange(e.target.value)}
         onKeyDown={onKeyDown}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('common.search')}
         className="search-bar-input flex-1 min-w-0 h-full !p-0 bg-transparent border-0 outline-none text-tx1 placeholder:text-tx3"
-        aria-label={placeholder}
+        aria-label={placeholder ?? t('common.search')}
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
           className="touch-sm shrink-0 !min-h-0 !min-w-0 p-0.5 text-tx3 hover:text-tx1 transition-colors"
-          aria-label="Clear search"
+          aria-label={t('ui.clearSearch')}
         >
           <X size={14} />
         </button>

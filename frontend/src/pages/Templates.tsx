@@ -95,7 +95,7 @@ const templates: TemplateInfo[] = [
     wanModes: ['WAN-IP PPPoE', 'WAN-IP DHCP', 'WAN-IP STATIC', 'PPPoE NAT', 'Setup via ONT'],
     ssidSupport: true,
     tr069Support: true,
-    color: 'text-amber-400',
+    color: 'text-warning',
   },
   {
     id: 'huawei_full',

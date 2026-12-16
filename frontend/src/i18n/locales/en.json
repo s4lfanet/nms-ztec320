@@ -499,7 +499,12 @@
     "addUser": "Add user",
     "editUser": "Edit user",
     "showingRange": "Showing {{from}}–{{to}} of {{total}}",
-    "verify": "Verify"
+    "verify": "Verify",
+    "clearSearch": "Clear search",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "guideTitle": "Guides",
+    "guideDesc": "Salfanet NMS user guides — {{n}} guides available"
   },
   "alertHistory": {
     "title": "Alert History",

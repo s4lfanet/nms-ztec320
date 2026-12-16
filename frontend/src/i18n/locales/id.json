@@ -499,7 +499,12 @@
     "addUser": "Tambah pengguna",
     "editUser": "Ubah pengguna",
     "showingRange": "Menampilkan {{from}}–{{to}} dari {{total}}",
-    "verify": "Verifikasi"
+    "verify": "Verifikasi",
+    "clearSearch": "Hapus pencarian",
+    "latitude": "Lintang (latitude)",
+    "longitude": "Bujur (longitude)",
+    "guideTitle": "Panduan",
+    "guideDesc": "Pusat panduan penggunaan Salfanet NMS — {{n}} panduan tersedia"
   },
   "alertHistory": {
     "title": "Riwayat Alert",

@@ -1330,7 +1330,7 @@ function OnuTypesTab({ oltId, canManage }: { oltId: number; canManage: boolean }
 
           {/* Actions */}
           <div className="flex gap-2">
-            <button onClick={submitAdd} disabled={!addForm.name || addMut.isPending} className="px-4 py-1.5 rounded-lg bg-accent text-white text-xs font-medium disabled:opacity-50">{addMut.isPending ? t('ui.saving') : t('common.save')}</button>
+            <Button variant="primary" onClick={submitAdd} disabled={!addForm.name} loading={addMut.isPending}>{addMut.isPending ? t('ui.saving') : t('common.save')}</Button>
             <button onClick={() => setShowAdd(false)} className="px-4 py-1.5 rounded-lg bg-glass text-xs">{t('common.cancel')}</button>
           </div>
         </div>
@@ -2098,7 +2098,7 @@ function SystemTab({ olt, oltId, canManage }: { olt: Record<string, unknown>; ol
                 <span className="text-xs text-tx3 font-mono">{t('oc.cliOutput')}</span>
                 <button onClick={() => setShowCliLog(false)} className="text-tx3 hover:text-tx1"><X size={14} /></button>
               </div>
-              <pre className="text-[11px] text-green-400 font-mono whitespace-pre-wrap">{cliLog}</pre>
+              <pre className="text-[11px] text-success font-mono whitespace-pre-wrap">{cliLog}</pre>
             </div>
           )}
         </div>

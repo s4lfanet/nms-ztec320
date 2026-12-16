@@ -25,19 +25,19 @@ const STATUS_FILTERS = ['all', 'online', 'offline', 'dyinggasp', 'los'];
 
 function getAlarmColor(line: string): string {
   const lower = line.toLowerCase();
-  if (lower.includes('critical') || lower.includes('major')) return 'text-red-400';
-  if (lower.includes('warning') || lower.includes('minor')) return 'text-yellow-400';
-  if (lower.includes('notification') || lower.includes('info')) return 'text-blue-400';
-  if (lower.includes('error') || lower.includes('fail')) return 'text-red-400';
+  if (lower.includes('critical') || lower.includes('major')) return 'text-danger';
+  if (lower.includes('warning') || lower.includes('minor')) return 'text-warning';
+  if (lower.includes('notification') || lower.includes('info')) return 'text-info';
+  if (lower.includes('error') || lower.includes('fail')) return 'text-danger';
   return 'text-tx2';
 }
 
 function getStatusBadge(status: string): string {
   switch (status) {
-    case 'online': return 'bg-green-500/15 text-green-400 border-green-500/30';
-    case 'offline': return 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30';
-    case 'dyinggasp': return 'bg-orange-500/15 text-orange-400 border-orange-500/30';
-    case 'los': return 'bg-red-500/15 text-red-400 border-red-500/30';
+    case 'online': return 'bg-success/15 text-success border-success/30';
+    case 'offline': return 'bg-warning/15 text-warning border-warning/30';
+    case 'dyinggasp': return 'bg-warning/15 text-warning border-warning/30';
+    case 'los': return 'bg-danger/15 text-danger border-danger/30';
     default: return 'bg-bg3 text-tx2 border-border';
   }
 }
@@ -173,7 +173,7 @@ export function OltLogs() {
             ) : records.length === 0 ? (
               <EmptyState icon={Activity} title={t('pg_oltlogs.noStatusChangesRecorded')} />
             ) : (
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto"><table className="w-full text-sm">
                 <thead className="sticky top-0 bg-bg3 z-10">
                   <tr className="text-left text-xs text-tx3 border-b border-border">
                     <th className="px-3 py-2 font-medium">{t('pg_oltlogs.time')}</th>
@@ -199,12 +199,12 @@ export function OltLogs() {
                       <td className="px-3 py-2 text-xs text-tx3">{r.dereg_reason || '-'}</td>
                       <td className="px-3 py-2 text-xs text-tx2 whitespace-nowrap">{r.rx_power != null ? `${r.rx_power.toFixed(2)} dBm` : '-'}</td>
                       <td className="px-3 py-2 text-xs">
-                        <span className={cn('px-1.5 py-0.5 rounded text-xs', r.source === 'sync' ? 'bg-blue-500/10 text-blue-400' : r.source === 'refresh' ? 'bg-purple-500/10 text-purple-400' : 'bg-bg3 text-tx3')}>{r.source}</span>
+                        <span className={cn('px-1.5 py-0.5 rounded text-xs', r.source === 'sync' ? 'bg-info/10 text-info' : r.source === 'refresh' ? 'bg-violet/10 text-violet' : 'bg-bg3 text-tx3')}>{r.source}</span>
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
         </Card>

@@ -89,7 +89,7 @@ export function LossBudget({ budget }: { budget: FTTHLossBudget }) {
         {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}{t('lossb.details')}
       </button>
       {open && (
-        <div className="rounded-lg border border-brd overflow-hidden">
+        <div className="rounded-lg border border-brd overflow-x-auto">
           <table className="w-full text-xs">
             <tbody className="divide-y divide-brd">
               <tr>

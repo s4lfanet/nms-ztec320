@@ -320,7 +320,7 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onMobileClose }: { co
               href="https://t.me/+WLSqwbXk59UxM2I1"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-xs font-medium text-sky-400 hover:text-sky-300 transition-colors"
+              className="flex items-center gap-2 text-xs font-medium text-info hover:text-info transition-colors"
             >
               <Send size={13} />
               <span>Grup Telegram Salfanet</span>

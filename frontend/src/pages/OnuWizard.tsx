@@ -121,10 +121,10 @@ const STEPS_BY_MODE: Record<WizardMode, { id: number; label: string; icon: React
 };
 
 const SERVICE_TYPES = [
-  { value: 'internet', label: 'Internet', icon: <Globe size={12} />, color: 'text-blue-400' },
-  { value: 'tr069', label: 'TR069', icon: <Shield size={12} />, color: 'text-green-400' },
-  { value: 'iptv', label: 'IPTV', icon: <Radio size={12} />, color: 'text-purple-400' },
-  { value: 'bridge', label: 'Bridge', icon: <Server size={12} />, color: 'text-orange-400' },
+  { value: 'internet', label: 'Internet', icon: <Globe size={12} />, color: 'text-info' },
+  { value: 'tr069', label: 'TR069', icon: <Shield size={12} />, color: 'text-success' },
+  { value: 'iptv', label: 'IPTV', icon: <Radio size={12} />, color: 'text-violet' },
+  { value: 'bridge', label: 'Bridge', icon: <Server size={12} />, color: 'text-warning' },
 ];
 
 const DEFAULT_SERVICE: ServiceEntry = {

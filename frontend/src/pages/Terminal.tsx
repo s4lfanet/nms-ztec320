@@ -133,7 +133,7 @@ export function Terminal() {
         {status === 'idle' && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
             <div className="max-w-xs text-sm text-slate-400">
-              <TermIcon size={28} className="mx-auto mb-3 text-slate-500" aria-hidden="true" />
+              <TermIcon size={28} className="mx-auto mb-3 text-slate-400" aria-hidden="true" />
               {oltId ? <>{t('pg_terminal.press')} <strong className="text-slate-200">{t('pg_terminal.connect')}</strong> {t('pg_terminal.toOpenSession', { proto: proto.toUpperCase(), olt: currentOlt?.name || 'OLT' })}</>
                 : <>{t('pg_terminal.selectAnOltAbove')} <strong className="text-slate-200">{t('pg_terminal.connect')}</strong>.</>}
             </div>

@@ -1035,7 +1035,7 @@ function MacMatchPanel({ onApply, applying }: {
       ) : null}
 
       {rows.length > 0 && (
-        <div className="max-h-80 overflow-y-auto border border-line rounded-lg">
+        <div className="max-h-80 overflow-auto border border-line rounded-lg">
           <table className="w-full text-xs">
             <thead className="sticky top-0 bg-surface2">
               <tr>

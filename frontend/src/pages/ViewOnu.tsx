@@ -616,7 +616,7 @@ export function ViewOnu() {
                   {hasPerm('configure_onu') && (
                     <div className="ml-auto flex items-center gap-2">
                       <button onClick={() => openWanEdit(svcIdx)} className="text-accent hover:text-accent-hover" title="Edit"><Edit3 size={13} /></button>
-                      {hasConfig && <button onClick={() => deleteWanService(svcIdx)} className="text-danger hover:text-red-400" title="Delete"><Trash2 size={13} /></button>}
+                      {hasConfig && <button onClick={() => deleteWanService(svcIdx)} className="text-danger hover:text-danger" title="Delete"><Trash2 size={13} /></button>}
                     </div>
                   )}
                 </div>
@@ -1703,7 +1703,7 @@ const FTTH_HOP_ICON: Record<string, React.ReactNode> = {
   odc: <Box size={16} />, odp: <Split size={16} />, onu: <Home size={16} />,
 };
 const FTTH_HOP_COLOR: Record<string, string> = {
-  olt: 'text-tx1 bg-glass', otb: 'text-accent bg-accent/10', jc: 'text-purple-400 bg-purple-500/10',
+  olt: 'text-tx1 bg-glass', otb: 'text-accent bg-accent/10', jc: 'text-violet bg-violet/10',
   odc: 'text-warning bg-warning/10', odp: 'text-success bg-success/10', onu: 'text-accent bg-accent/10',
 };
 
@@ -1891,9 +1891,9 @@ function SaveConfigBtn({ onuId }: { onuId: number }) {
     setSaving(false);
   };
   return (
-    <button onClick={save} disabled={saving} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-medium hover:bg-accent-hover transition-all disabled:opacity-60">
-      <Save size={13} /> {saving ? t('vo.saving') : t('vo.saveConfig')}
-    </button>
+    <Button variant="primary" onClick={save} loading={saving} icon={<Save size={13} />}>
+      {saving ? t('vo.saving') : t('vo.saveConfig')}
+    </Button>
   );
 }
 function DataTable({ headers, children }: { headers: string[]; children: React.ReactNode }) {

@@ -307,7 +307,7 @@ export function UnconfiguredOnus() {
                             {/* PON Type Badge */}
                             <span className={cn(
                               'text-[11px] px-1.5 py-0.5 rounded font-medium',
-                              isEpon ? 'bg-purple-500/15 text-purple-400' : 'bg-blue-500/15 text-blue-400',
+                              isEpon ? 'bg-violet/15 text-violet' : 'bg-info/15 text-info',
                             )}>
                               {isEpon ? 'epon' : 'gpon'}
                             </span>

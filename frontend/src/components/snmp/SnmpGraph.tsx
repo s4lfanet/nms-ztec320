@@ -152,6 +152,7 @@ export function SnmpGraph({ deviceId, portId, series, unit, range, height = 180,
         )}
       </div>
       {showStats && data?.stats && (
+        <div className="overflow-x-auto">
         <table className="w-full mt-2 text-[11px] tabular-nums">
           <thead>
             <tr className="text-tx3">
@@ -177,6 +178,7 @@ export function SnmpGraph({ deviceId, portId, series, unit, range, height = 180,
             })}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

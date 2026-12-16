@@ -400,7 +400,7 @@ export function FtthInfrastructure() {
           {(jcList?.items || []).filter(j => matchQ(j.name, j.parent_name, j.location)).map(j => (
             <div key={j.id} className="surface-card p-3 hover:bg-glass/50 transition-colors">
               <div className="flex items-center gap-3">
-                <GitMerge size={18} className="text-purple-400 flex-shrink-0" />
+                <GitMerge size={18} className="text-violet flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-sm truncate">{j.name}</span>
@@ -832,7 +832,7 @@ function OtbNode({ otb, expanded, toggleExpand, canEdit, onAddOdc, onEditOtb, on
           <div className="text-xs text-tx3 flex items-center gap-x-3 gap-y-0.5 flex-wrap">
             <span className="uppercase">{otb.type}</span>
             {otb.feed_source === 'jc' ? (
-              <span className="flex items-center gap-1 text-purple-400"><GitMerge size={10} /> {t('pg_ftth.fedByJc')} {otb.jc_name || '—'}{otb.jc_core_number ? ` (Core ${otb.jc_core_number})` : ''}</span>
+              <span className="flex items-center gap-1 text-violet"><GitMerge size={10} /> {t('pg_ftth.fedByJc')} {otb.jc_name || '—'}{otb.jc_core_number ? ` (Core ${otb.jc_core_number})` : ''}</span>
             ) : (
               <>
                 {otb.olt_name && <span>OLT: {otb.olt_name}</span>}
@@ -846,7 +846,7 @@ function OtbNode({ otb, expanded, toggleExpand, canEdit, onAddOdc, onEditOtb, on
         </div>
         <div className="flex items-center gap-1">
           <button onClick={() => onShowImpact('otb', otb.id, otb.name)} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-accent" title={t('pg_ftth.seeImpactDownstreamCustomers')}><Users size={15} /></button>
-          {canEdit && <button onClick={() => onAddJc(otb, 'otb')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-purple-400" title={t('pg_ftth.addJcJointClosure')}><GitMerge size={15} /></button>}
+          {canEdit && <button onClick={() => onAddJc(otb, 'otb')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-violet" title={t('pg_ftth.addJcJointClosure')}><GitMerge size={15} /></button>}
           {canEdit && <button onClick={() => onAddOdc(otb, 'otb')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-accent" title={t('pg_ftth.addOdc')}><Plus size={15} /></button>}
           {canEdit && <button onClick={onEditOtb} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-tx1" title="Edit"><Edit2 size={15} /></button>}
           {canEdit && <button onClick={onDeleteOtb} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-danger" title={t('pg_ftth.delete')}><Trash2 size={15} /></button>}
@@ -894,7 +894,7 @@ function OdcRow({ odc, fibersPerTube, sourceLabel, expanded, toggleExpand, canEd
         </div>
         <div className="flex items-center gap-1">
           <button onClick={() => onShowImpact('odc', odc.id, odc.name)} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-accent" title={t('pg_ftth.seeImpactDownstreamCustomers')}><Users size={15} /></button>
-          {canEdit && <button onClick={() => onAddJc(odc, 'odc')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-purple-400" title={t('pg_ftth.addJcJointClosure')}><GitMerge size={15} /></button>}
+          {canEdit && <button onClick={() => onAddJc(odc, 'odc')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-violet" title={t('pg_ftth.addJcJointClosure')}><GitMerge size={15} /></button>}
           {canEdit && <button onClick={() => onAddOdp(odc, 'odc')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-accent" title={t('pg_ftth.addOdp')}><Plus size={15} /></button>}
           {canEdit && <button onClick={() => onEditOdc(odc)} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-tx1" title="Edit"><Edit2 size={15} /></button>}
           {canEdit && <button onClick={() => onDeleteOdc(odc)} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-danger" title={t('pg_ftth.delete')}><Trash2 size={15} /></button>}
@@ -972,11 +972,11 @@ function JcRow({ jc, expanded, toggleExpand, canEdit, onAddOdc, onEditOdc, onDel
   const childCount = jc.odcs.length + jc.odps.length + jc.jcs.length;
   return (
     <div>
-      <div className="flex items-center gap-2 p-2.5 hover:bg-glass/50 transition-colors border-t border-brd/30 bg-purple-500/[0.03]">
+      <div className="flex items-center gap-2 p-2.5 hover:bg-glass/50 transition-colors border-t border-brd/30 bg-violet/[0.03]">
         <button onClick={() => toggleExpand(jcKey)} className="p-1 rounded hover:bg-glass">
           {jcOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
-        <GitMerge size={16} className="text-purple-400" />
+        <GitMerge size={16} className="text-violet" />
         <div className="flex-1 min-w-0">
           <div className="font-medium text-sm truncate flex items-center gap-1.5">
             {jc.name} <NodeStatusBadge status={jc.node_status} />
@@ -989,7 +989,7 @@ function JcRow({ jc, expanded, toggleExpand, canEdit, onAddOdc, onEditOdc, onDel
         </div>
         <div className="flex items-center gap-1">
           <button onClick={() => onShowImpact('jc', jc.id, jc.name)} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-accent" title={t('pg_ftth.seeImpactDownstreamCustomers')}><Users size={15} /></button>
-          {canEdit && <button onClick={() => onAddJc(jc, 'jc')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-purple-400" title={t('pg_ftth.chainAnotherJc')}><GitMerge size={15} /></button>}
+          {canEdit && <button onClick={() => onAddJc(jc, 'jc')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-violet" title={t('pg_ftth.chainAnotherJc')}><GitMerge size={15} /></button>}
           {canEdit && <button onClick={() => onAddOdc(jc, 'jc')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-accent" title={t('pg_ftth.addOdcFedFrom')}><Box size={15} /></button>}
           {canEdit && <button onClick={() => onAddOdp(jc, 'jc')} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-success" title={t('pg_ftth.addOdpFedFrom')}><Split size={15} /></button>}
           {canEdit && <button onClick={() => onEditJc(jc)} className="p-1.5 rounded hover:bg-glass text-tx3 hover:text-tx1" title={t('pg_ftth.editManageSplices')}><Edit2 size={15} /></button>}
@@ -1146,7 +1146,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
                       p.status === 'used' ? 'border-success bg-success/10' : 'border-brd bg-glass/40',
                     )}
                   >
-                    {p.feed_source === 'jc' && <GitMerge size={10} className="absolute top-0.5 left-0.5 text-purple-400" />}
+                    {p.feed_source === 'jc' && <GitMerge size={10} className="absolute top-0.5 left-0.5 text-violet" />}
                     <button onClick={() => openEditPort(p)} className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 p-1">
                       <span className="text-[11px] font-mono text-tx3 leading-none">#{p.port_number}</span>
                       <span className={cn('text-[11px] font-semibold leading-tight text-center line-clamp-2 px-0.5', p.customer_name ? 'text-tx1' : 'text-tx3 italic font-normal')}>
@@ -1180,7 +1180,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
                 <tr key={p.id} className="border-b border-brd/50 hover:bg-glass/30">
                   <td className="px-2 py-2.5 font-medium">
                     Port {p.port_number}
-                    {p.feed_source === 'jc' && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] text-purple-400" title={`via JC ${p.jc_name}`}><GitMerge size={10} /> JC</span>}
+                    {p.feed_source === 'jc' && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] text-violet" title={`via JC ${p.jc_name}`}><GitMerge size={10} /> JC</span>}
                   </td>
                   <td className="px-2 py-2.5"><span className={cn('px-2 py-0.5 rounded text-xs font-medium', p.status === 'used' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{p.status}</span></td>
                   <td className="px-2 py-2.5">
@@ -1210,7 +1210,7 @@ function OdpPortPanel({ odp, ports, availableOnus, jcList, onClose, onUpdated }:
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-sm flex items-center gap-1.5">
                     Port {p.port_number}
-                    {p.feed_source === 'jc' && <span className="inline-flex items-center gap-0.5 text-[11px] text-purple-400"><GitMerge size={10} /> JC</span>}
+                    {p.feed_source === 'jc' && <span className="inline-flex items-center gap-0.5 text-[11px] text-violet"><GitMerge size={10} /> JC</span>}
                   </span>
                   <span className={cn('px-2 py-0.5 rounded text-[11px] font-medium', p.status === 'used' ? 'bg-success/15 text-success' : 'bg-offline/15 text-tx3')}>{p.status}</span>
                 </div>
@@ -2184,7 +2184,7 @@ function JcModal({ item, parent, parentKind, otbList, odcList, jcList, ponList, 
 
       {item && (
         <div className="pt-3 border-t border-brd">
-          <div className="flex items-center gap-1.5 text-sm font-medium mb-2"><Scissors size={14} className="text-purple-400" /> Splices ({currentSplices.length})</div>
+          <div className="flex items-center gap-1.5 text-sm font-medium mb-2"><Scissors size={14} className="text-violet" /> Splices ({currentSplices.length})</div>
           <p className="text-[11px] text-tx3 mb-2">Core masuk (dari {form.parent_type || 'parent'}) disambung ke core keluar — ODC/ODP downstream memilih core keluar ini sebagai sumbernya. Tube dihitung otomatis dari nomor core absolut, atau isi nama/warna tube sendiri kalau bukan kabel bertube standar (mis. drop core).</p>
           {currentSplices.length > 0 && (
             <div className="space-y-1 mb-2 max-h-48 overflow-y-auto">

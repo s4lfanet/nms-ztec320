@@ -34,6 +34,7 @@
   --color-warning: #E3A008;
   --color-danger: #F2555A;
   --color-info: #828FFF;
+  --color-violet: #A78BFA;
   --color-online: #27A644;
   --color-offline: #F2555A;
   --color-los: #F2555A;
@@ -75,6 +76,7 @@ html.light {
   --color-warning: #B45309;
   --color-danger: #C62828;
   --color-info: #4F5BC4;
+  --color-violet: #6D28D9;
   --color-online: #15803D;
   --color-offline: #C62828;
   --color-los: #C62828;

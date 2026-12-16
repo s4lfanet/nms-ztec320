@@ -188,7 +188,7 @@ export function AutoProvision() {
                       <span key={v} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-accent/15 border border-accent/30 text-xs">
                         {vlanLabel(v)}
                         <button type="button" onClick={() => removeVlan(v)} disabled={!form.ztp_enabled}
-                          className="text-tx3 hover:text-red-400 disabled:opacity-40"><X size={12} /></button>
+                          className="text-tx3 hover:text-danger disabled:opacity-40"><X size={12} /></button>
                       </span>
                     ))}
                   </div>

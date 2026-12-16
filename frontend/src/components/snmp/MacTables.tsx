@@ -31,7 +31,7 @@ function MacRow({ mac, ip, port, alias, vlan, active, last, device, onu }: {
   const { t } = useTranslation();
   return (
     <li className={cn('py-2.5 grid gap-x-4 gap-y-0.5 text-sm md:items-center',
-      device ? 'grid-cols-2 md:grid-cols-[1.2fr_1fr_1.4fr_1.6fr_0.6fr_1fr]' : 'grid-cols-2 md:grid-cols-[1.2fr_1fr_1.8fr_0.6fr_1fr]',
+      device ? 'grid-cols-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.6fr)_minmax(0,0.6fr)_minmax(0,1fr)]' : 'grid-cols-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,0.6fr)_minmax(0,1fr)]',
       !active && 'opacity-70')}>
       <span className="font-mono text-tx1 truncate">{mac || '—'}</span>
       <span className="font-mono text-tx2 truncate text-right md:text-left">{ip || <span className="text-tx3">—</span>}</span>
@@ -53,7 +53,7 @@ function MacRow({ mac, ip, port, alias, vlan, active, last, device, onu }: {
 function Head({ cols }: { cols: string[] }) {
   return (
     <div className={cn('hidden md:grid gap-x-4 pb-2 border-b border-line text-[11px] text-tx3',
-      cols.length === 6 ? 'grid-cols-[1.2fr_1fr_1.4fr_1.6fr_0.6fr_1fr]' : 'grid-cols-[1.2fr_1fr_1.8fr_0.6fr_1fr]')}>
+      cols.length === 6 ? 'grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.6fr)_minmax(0,0.6fr)_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,0.6fr)_minmax(0,1fr)]')}>
       {cols.map(c => <span key={c}>{c}</span>)}
     </div>
   );

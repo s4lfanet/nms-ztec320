@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from './ui';
 import { MapPin, Crosshair, X, Check } from 'lucide-react';
 import { toast } from './Toast';
 
@@ -66,7 +67,7 @@ export function LocationPicker({ latitude, longitude, onChange }: LocationPicker
               value={latitude ?? ''}
               onChange={e => onChange(e.target.value, String(longitude ?? ''))}
               onBlur={() => { const v = parseFloat(String(latitude)); if (latitude && !isNaN(v)) onChange(v.toFixed(6), String(longitude ?? '')); }}
-              placeholder="Latitude"
+              placeholder={t('ui.latitude')}
             />
             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-tx3 text-xs pointer-events-none">Lat</span>
           </div>
@@ -79,7 +80,7 @@ export function LocationPicker({ latitude, longitude, onChange }: LocationPicker
               value={longitude ?? ''}
               onChange={e => onChange(String(latitude ?? ''), e.target.value)}
               onBlur={() => { const v = parseFloat(String(longitude)); if (longitude && !isNaN(v)) onChange(String(latitude ?? ''), v.toFixed(6)); }}
-              placeholder="Longitude"
+              placeholder={t('ui.longitude')}
             />
             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-tx3 text-xs pointer-events-none">Lng</span>
           </div>
@@ -264,9 +265,9 @@ function MapModal({ lat, lng, onPick, onClose }: {
             onKeyDown={e => e.key === 'Enter' && handleSearch()}
             placeholder={t('cmp_loc.searchAddressOrPlace')}
           />
-          <button onClick={handleSearch} disabled={searching} className="px-3 py-1.5 rounded-lg bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 disabled:opacity-50">
-            {searching ? '...' : 'Search'}
-          </button>
+          <Button variant="secondary" onClick={handleSearch} loading={searching}>
+            {t('common.search')}
+          </Button>
           <button onClick={handleDetectGPS} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-glass text-tx2 text-xs font-medium hover:bg-glass/70">
             <Crosshair size={12} /> GPS
           </button>
