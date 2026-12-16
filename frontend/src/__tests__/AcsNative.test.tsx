@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
 
-const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsFiles: vi.fn(), acsTags: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
+const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsFiles: vi.fn(), acsTags: vi.fn(), acsSilent: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
 vi.mock('../lib/api', async (orig) => {
   const mod = await orig<typeof import('../lib/api')>();
   return { ...mod, api: { ...mod.api, ...Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])) } };
@@ -32,7 +32,7 @@ function renderIt() {
 }
 
 describe('Halaman Native ACS', () => {
-  beforeEach(() => { Object.values(m).forEach(f => f.mockReset()); i18n.changeLanguage('id'); m.acsOverview.mockResolvedValue(overview); m.acsService.mockResolvedValue(svc); m.acsFiles.mockResolvedValue({ success: true, files: [], max_mb: 256, base_url: '' }); m.acsTags.mockResolvedValue({ success: true, tags: [] }); });
+  beforeEach(() => { Object.values(m).forEach(f => f.mockReset()); i18n.changeLanguage('id'); m.acsOverview.mockResolvedValue(overview); m.acsService.mockResolvedValue(svc); m.acsFiles.mockResolvedValue({ success: true, files: [], max_mb: 256, base_url: '' }); m.acsTags.mockResolvedValue({ success: true, tags: [] }); m.acsSilent.mockResolvedValue({ success: true, total: 0, never: 0, buckets: [] }); });
 
   it('ringkasan menampilkan angka nyata dan status layanan tidak terjangkau', async () => {
     renderIt();
@@ -55,6 +55,14 @@ describe('Halaman Native ACS', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /UPGRADE FIRMWARE/ }), { target: { value: 'UPGRADE FIRMWARE' } });
     fireEvent.click(submit);
     await waitFor(() => expect(m.acsFirmware).toHaveBeenCalledWith(5, { url: 'https://fw/x.bin' }, 'UPGRADE FIRMWARE'));
+  });
+
+  it('laporan modem diam: klik ambang membuka daftar dengan filter diam dan jumlah hari', async () => {
+    m.acsSilent.mockResolvedValue({ success: true, total: 9, never: 1, buckets: [{ days: 1, count: 5 }, { days: 3, count: 4 }, { days: 7, count: 2 }, { days: 30, count: 0 }] });
+    m.acsDevices.mockResolvedValue({ success: true, total: 0, page: 1, per_page: 50, devices: [] });
+    renderIt();
+    fireEvent.click(await screen.findByRole('button', { name: /> 3 hari/ }));
+    await waitFor(() => expect(m.acsDevices).toHaveBeenCalledWith(expect.objectContaining({ filter: 'silent', days: 3 })));
   });
 
   it('firmware bisa dipilih dari repositori berkas (kirim file_id, bukan URL)', async () => {

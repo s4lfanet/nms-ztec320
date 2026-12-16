@@ -19,13 +19,13 @@ import acs_state
 import onu_config
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
-from models import (AcsConfigChange, AcsDeviceCr, AcsDeviceLabel, AcsDevice, AcsDeviceEvent, AcsDeviceTag, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
+from models import (SystemConfig, AcsConfigChange, AcsDeviceCr, AcsDeviceLabel, AcsDevice, AcsDeviceEvent, AcsDeviceTag, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
                     AcsParameter, AcsTask, ONU, db)
 
 bp = Blueprint('acs', __name__)
 _VIEW = 'view_onus'
 _MANAGE = 'genieacs_manage'
-FILTERS = ('all', 'mapped', 'unmapped', 'stale', 'manual', 'online', 'offline')
+FILTERS = ('all', 'mapped', 'unmapped', 'stale', 'manual', 'online', 'offline', 'silent')
 # Perangkat dianggap online bila Inform terakhirnya lebih baru dari jendela ini (satu aturan
 # untuk penanda di daftar, penyaring, dan halaman detail).
 ONLINE_WINDOW_S = 7200
@@ -146,6 +146,15 @@ def list_devices():
         q = q.filter(AcsDeviceMap.stale.is_(True))
     elif flt == 'manual':
         q = q.filter(AcsDeviceMap.pinned.is_(True))
+    elif flt == 'silent':
+        # Modem diam: belum pernah Inform atau Inform terakhir lebih lama dari `days` hari (beda dari
+        # `stale` = pemetaan ONU kedaluwarsa).
+        try:
+            days = min(365, max(1, int(request.args.get('days', 7))))
+        except ValueError:
+            return jsonify({'success': False, 'message': 'days harus angka'}), 400
+        cut = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+        q = q.filter(or_(AcsDevice.last_inform_at.is_(None), AcsDevice.last_inform_at < cut))
     elif flt in ('online', 'offline'):
         cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=ONLINE_WINDOW_S)
         q = q.filter(AcsDevice.last_inform_at >= cutoff) if flt == 'online' else \
@@ -225,6 +234,87 @@ def _task_dict(t):
     }
 
 
+PINS_KEY = 'acs_pinned_params'
+MAX_PINS = 20
+_PIN_RE = re.compile(r'^[A-Za-z0-9_.{}\-]{3,256}$')
+
+
+def pinned_paths():
+    """Daftar path parameter yang disematkan (global), urut sesuai pengaturan."""
+    row = SystemConfig.query.filter_by(key=PINS_KEY).first()
+    try:
+        v = json.loads(row.value) if row and row.value else []
+    except ValueError:
+        return []
+    return [x for x in v if isinstance(x, str)][:MAX_PINS]
+
+
+def _pinned_values(device_id):
+    """Nilai terakhir parameter yang disematkan untuk satu modem; rahasia tidak pernah dikirim nilainya."""
+    paths = pinned_paths()
+    if not paths:
+        return []
+    have = {p.path: p for p in AcsParameter.query.filter(AcsParameter.device_id == device_id, AcsParameter.path.in_(paths))}
+    out = []
+    for path in paths:
+        p = have.get(path)
+        out.append({'path': path, 'value': None if p is None or p.secret else p.value,
+                    'secret': bool(p and p.secret), 'known': p is not None,
+                    'updated_at': utc_iso(p.updated_at) if p else None})
+    return out
+
+
+@bp.route('/api/acs/pins', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def pins_get():
+    return jsonify({'success': True, 'pins': pinned_paths(), 'max': MAX_PINS})
+
+
+@bp.route('/api/acs/pins', methods=['PUT'])
+@login_required
+@permission_required(_MANAGE)
+def pins_put():
+    """Ganti daftar parameter yang disematkan (tampil di ringkasan semua modem). Tidak mengubah modem."""
+    raw = (request.get_json(silent=True) or {}).get('pins')
+    if not isinstance(raw, list):
+        return jsonify({'success': False, 'message': 'pins harus berupa daftar path'}), 400
+    pins = []
+    for x in raw:
+        v = str(x or '').strip()
+        if not v:
+            continue
+        if not _PIN_RE.match(v) or v.endswith('.') or acs_config.is_secret(v):
+            return jsonify({'success': False, 'message': f'path "{v[:60]}" tidak valid atau rahasia (hanya parameter lengkap non-rahasia)'}), 400
+        if v not in pins:
+            pins.append(v)
+    if len(pins) > MAX_PINS:
+        return jsonify({'success': False, 'message': f'maksimal {MAX_PINS} parameter'}), 400
+    row = SystemConfig.query.filter_by(key=PINS_KEY).first()
+    if row is None:
+        row = SystemConfig(key=PINS_KEY, value='')
+        db.session.add(row)
+    row.value = json.dumps(pins)
+    db.session.commit()
+    log_action('acs_pins', 'acs', detail=f'{len(pins)} parameter')
+    return jsonify({'success': True, 'pins': pins})
+
+
+@bp.route('/api/acs/silent', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def silent_report():
+    """Laporan modem diam: jumlah modem per lama tidak Inform (satu query) + yang belum pernah Inform."""
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    edges = (1, 3, 7, 30)
+    cols = [func.sum(db.case((AcsDevice.last_inform_at < now - timedelta(days=d), 1), else_=0)) for d in edges]
+    never, total, *rest = db.session.query(
+        func.sum(db.case((AcsDevice.last_inform_at.is_(None), 1), else_=0)), func.count(AcsDevice.id), *cols).one()
+    never = int(never or 0)
+    buckets = [{'days': d, 'count': int(c or 0) + never} for d, c in zip(edges, rest)]
+    return jsonify({'success': True, 'total': int(total or 0), 'never': never, 'buckets': buckets})
+
+
 def _device_extras(d):
     """Parameter, peristiwa, tugas, dan nilai ternormalisasi satu perangkat (dipakai panel ONU & halaman perangkat)."""
     params = AcsParameter.query.filter_by(device_id=d.id).order_by(AcsParameter.path).limit(PARAM_LIMIT).all()
@@ -260,6 +350,7 @@ def device_detail(device_id):
     dev['tags'] = device_tags([d.id])[d.id]
     out = {'success': True, 'service_configured': acs_client.configured(), 'device': dev, 'candidates': []}
     out.update(_device_extras(d))
+    out['pinned'] = _pinned_values(d.id)
     if m is None:
         idx = acs_mapping.OnuIndex()
         params = acs_mapping._params_by_device([d.id])

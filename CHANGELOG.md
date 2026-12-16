@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: parameter tersemat dan laporan modem diam
+- Parameter yang sering dilihat (mis. RX power, uptime) bisa disematkan lewat ikon pin di tab Parameter; nilainya tampil di ringkasan setiap modem.
+- Ringkasan Native ACS punya kartu **Modem diam**: jumlah modem yang tidak Inform lebih dari 1, 3, 7, dan 30 hari (termasuk yang belum pernah Inform); klik untuk melihat daftarnya. Daftar perangkat juga punya filter **Diam**.
+
 ## Fitur - Native ACS: repositori berkas firmware
 - Tab baru **Berkas**: unggah firmware/konfigurasi (maks 256 MB) langsung ke NMS, lengkap dengan sha256 dan hitungan unduhan.
 - Upgrade firmware modem kini bisa memilih berkas dari repositori (tanpa menempel URL manual); URL manual tetap tersedia.

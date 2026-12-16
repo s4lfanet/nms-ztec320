@@ -3715,7 +3715,8 @@
       "stale": "Tautan basi",
       "manual": "Tautan manual",
       "online": "Online",
-      "offline": "Offline"
+      "offline": "Offline",
+      "silent": "Diam"
     },
     "searchDev": "Cari serial, MAC, model, IP, nama ONU…",
     "noDevices": "Belum ada perangkat",
@@ -3866,6 +3867,12 @@
       "delMsg": "{{name}} akan dihapus dan URL-nya tidak berlaku lagi.",
       "baseTitle": "Alamat unduhan untuk modem",
       "baseHint": "Alamat NMS yang bisa dijangkau modem (mis. IP LAN server). Kosong = alamat yang kamu pakai sekarang. Localhost ditolak untuk firmware."
+    },
+    "silent": {
+      "title": "Modem diam (tidak Inform)",
+      "over": "> {{n}} hari",
+      "hint": "Termasuk {{n}} modem yang belum pernah Inform. Klik untuk melihat daftarnya.",
+      "days": "Lama diam"
     }
   },
   "ddm": {
@@ -4067,7 +4074,12 @@
     "label": "Label / nama modem",
     "labelHint": "Samakan dengan nama ONU di daftar ONU",
     "labelSave": "Simpan label",
-    "labelSaved": "Label disimpan"
+    "labelSaved": "Label disimpan",
+    "pinned": "Parameter tersemat",
+    "pin": "Sematkan parameter",
+    "unpin": "Lepas sematan",
+    "pinsSaved": "Parameter tersemat disimpan",
+    "pinUnknown": "belum terbaca"
   },
   "acsc": {
     "on": "Aktif",

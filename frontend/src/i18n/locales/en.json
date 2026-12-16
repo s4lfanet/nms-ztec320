@@ -3715,7 +3715,8 @@
       "stale": "Stale link",
       "manual": "Manual link",
       "online": "Online",
-      "offline": "Offline"
+      "offline": "Offline",
+      "silent": "Silent"
     },
     "searchDev": "Search serial, MAC, model, IP, ONU name…",
     "noDevices": "No devices yet",
@@ -3866,6 +3867,12 @@
       "delMsg": "{{name}} will be deleted and its URL will stop working.",
       "baseTitle": "Download address for modems",
       "baseHint": "NMS address reachable by modems (e.g. the server LAN IP). Empty = the address you are using now. Localhost is rejected for firmware."
+    },
+    "silent": {
+      "title": "Silent modems (no Inform)",
+      "over": "> {{n}} days",
+      "hint": "Includes {{n}} modems that never informed. Click to see the list.",
+      "days": "Silent for"
     }
   },
   "ddm": {
@@ -4067,7 +4074,12 @@
     "label": "Modem label / name",
     "labelHint": "Match the ONU name in the ONU list",
     "labelSave": "Save label",
-    "labelSaved": "Label saved"
+    "labelSaved": "Label saved",
+    "pinned": "Pinned parameters",
+    "pin": "Pin parameter",
+    "unpin": "Unpin",
+    "pinsSaved": "Pinned parameters saved",
+    "pinUnknown": "not read yet"
   },
   "acsc": {
     "on": "On",
