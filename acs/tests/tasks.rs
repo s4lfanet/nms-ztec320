@@ -497,7 +497,8 @@ async fn suite(env: Env) {
 
     // Daftar & filter.
     let list = q.list(Some(DEV), Some("unknown"), 50).await.unwrap();
-    assert!(list.iter().all(|t| t["status"] == "unknown") && list.len() == 2);
+    // rb2 (sesi putus), fr (pemulihan restart), stuck (running terlalu lama).
+    assert!(list.iter().all(|t| t["status"] == "unknown") && list.len() == 3);
     let none: Vec<Value> = q.list(Some("tidak-ada"), None, 50).await.unwrap();
     assert!(none.is_empty());
     assert!(q.render_metrics().contains("acs_tasks_completed_total 2"));
