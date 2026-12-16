@@ -102,6 +102,11 @@ export interface AcsDeviceDetail { success: boolean; service_configured: boolean
 export interface AcsConfigField { name: string; label: string; value: string; kind: 'text' | 'bool' | 'number'; secret: boolean; editable: boolean; xsd: string }
 export interface AcsConfigSection { section: string; base: string; fields: AcsConfigField[] }
 export interface AcsHost { id: string; name: string; ip: string; mac: string; iface: string; source: string; active: boolean }
+export interface AcsProvVar { secret: boolean; has_value: boolean; value: string }
+export interface AcsProvParam { path: string; value: string; type: string; secret: boolean; optional: boolean; manufacturers?: string; products?: string; skip_products?: string }
+export interface AcsProvRule { id: number; builtin_key: string | null; name: string; description: string; enabled: boolean; mode: 'dry_run' | 'apply'; data_model: string; manufacturers: string; products: string; skip_products: string; vars: Record<string, AcsProvVar>; params: AcsProvParam[]; updated_at: string | null; updated_by: string | null; counts: Record<string, number> }
+export interface AcsProvPreview { devices: number; would_change: number; ok: number; blocked: number; failed: number; sample: { device_id: number; serial: string; model: string; changes: { path: string; value: string | null; secret: boolean }[] }[] }
+export interface AcsProvSettings { success: boolean; acs_url: string; acs_user: string; has_acs_pass: boolean; cr_user: string; has_cr_pass: boolean }
 export interface AcsDeviceConfig { success: boolean; sections: AcsConfigSection[]; hosts: AcsHost[]; can_edit: boolean }
 export interface AcsListDevice extends AcsDeviceInfo { online?: boolean; summary?: AcsDeviceSummary; classification?: string; candidates?: { onu_id: number; onu_name: string | null; confidence: string; reason: string }[] }
 export interface AcsProfileInfo { key: string; version?: number; vendor?: string; status?: string; data_model?: string; generic?: boolean; domains?: string[]; refresh?: string[]; notes?: string; sources?: string[]; devices: number }
@@ -256,6 +261,13 @@ export const api = {
   onuAcsCancelTask: (id: number, taskId: number) => request<{ success: boolean; message?: string }>(`/api/onu/${id}/acs/tasks/${taskId}/cancel`, { method: 'POST' }),
   acsDevice: (id: number) => request<AcsDeviceDetail>(`/api/acs/devices/${id}`),
   acsDeviceAction: (id: number, action: AcsAction, confirm?: string) => request<{ success: boolean; task: { id: number; status: string }; delivery: string; connection_request?: AcsCrResult }>(`/api/acs/devices/${id}/action`, { method: 'POST', body: JSON.stringify(confirm ? { action, confirm } : { action }) }),
+  acsProvRules: () => request<{ success: boolean; rules: AcsProvRule[]; builtins_missing: string[] }>('/api/acs/provision/rules'),
+  acsProvSeed: () => request<{ success: boolean; created: number }>('/api/acs/provision/seed', { method: 'POST' }),
+  acsProvSave: (id: number | null, body: Record<string, unknown>) => request<{ success: boolean; rule: AcsProvRule }>(id ? `/api/acs/provision/rules/${id}` : '/api/acs/provision/rules', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) }),
+  acsProvDelete: (id: number) => request<{ success: boolean }>(`/api/acs/provision/rules/${id}`, { method: 'DELETE' }),
+  acsProvPreview: (id: number) => request<{ success: boolean; preview: AcsProvPreview }>(`/api/acs/provision/rules/${id}/preview`, { method: 'POST' }),
+  acsProvSettings: () => request<AcsProvSettings>('/api/acs/provision/settings'),
+  acsProvSetUrl: (acs_url: string) => request<AcsProvSettings>('/api/acs/provision/settings', { method: 'PUT', body: JSON.stringify({ acs_url }) }),
   acsDeviceConfig: (id: number) => request<AcsDeviceConfig>(`/api/acs/devices/${id}/config`),
   acsDeviceConfigApply: (id: number, body: { set?: { name: string; value: string }[]; add?: string[]; delete?: string[]; confirm_delete?: string }) => request<{ success: boolean; tasks: number[]; delivery: string; connection_request?: AcsCrResult }>(`/api/acs/devices/${id}/config`, { method: 'POST', body: JSON.stringify({ confirm: 'UBAH KONFIGURASI', ...body }) }),
   acsDeviceCancelTask: (id: number, taskId: number) => request<{ success: boolean }>(`/api/acs/devices/${id}/tasks/${taskId}/cancel`, { method: 'POST' }),

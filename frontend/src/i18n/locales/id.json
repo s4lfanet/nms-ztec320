@@ -3659,7 +3659,8 @@
       "devices": "Perangkat",
       "tasks": "Tugas",
       "profiles": "Profil",
-      "settings": "Pengaturan"
+      "settings": "Pengaturan",
+      "provision": "Provisioning"
     },
     "svcNotConfigured": "Layanan Native ACS belum dikonfigurasi di NMS (ACS_INTERNAL_TOKEN). Data yang sudah ada tetap tampil.",
     "svcDown": "Layanan Native ACS tidak dapat dihubungi",
@@ -4065,5 +4066,67 @@
       "PeriodicInformInterval": "Interval Inform (detik)",
       "MACAddress": "MAC"
     }
+  },
+  "acsp": {
+    "title": "Provisioning otomatis",
+    "desc": "Aturan yang menyetel modem secara otomatis saat online (ACS URL, akun admin, akses web). Mulai dari simulasi; modem baru diubah setelah mode Terapkan diaktifkan.",
+    "urlLabel": "URL ACS publik (yang dituju modem)",
+    "urlHint": "Contoh: http://acs.contoh.id:7547 — dipakai variabel {acs_url}.",
+    "urlSave": "Simpan URL",
+    "seed": "Tambah aturan bawaan",
+    "empty": "Belum ada aturan. Tambahkan aturan bawaan (setara preset GenieACS) atau buat sendiri.",
+    "new": "Aturan baru",
+    "enabled": "Aktif",
+    "mode": "Mode",
+    "dry_run": "Simulasi",
+    "apply": "Terapkan",
+    "preview": "Pratinjau",
+    "edit": "Ubah",
+    "delete": "Hapus",
+    "deleteConfirm": "Hapus aturan ini?",
+    "st": {
+      "ok": "Sesuai",
+      "pending": "Menunggu",
+      "applied": "Diterapkan",
+      "dry_run": "Akan diubah",
+      "failed": "Gagal",
+      "blocked": "Variabel kosong"
+    },
+    "pv": {
+      "title": "Pratinjau — tanpa mengubah modem",
+      "devices": "Modem cocok",
+      "change": "Akan diubah",
+      "ok": "Sudah sesuai",
+      "blocked": "Variabel kosong",
+      "failed": "Gagal",
+      "none": "Tidak ada modem yang perlu diubah."
+    },
+    "f": {
+      "name": "Nama",
+      "model": "Data model",
+      "any": "Semua",
+      "mfr": "Produsen (dipisah koma)",
+      "prod": "Model produk (dipisah koma)",
+      "skip": "Kecualikan model",
+      "vars": "Variabel",
+      "varName": "Nama variabel",
+      "varValue": "Nilai",
+      "varSecret": "Rahasia",
+      "varKeep": "(kosong = pertahankan)",
+      "addVar": "Tambah variabel",
+      "params": "Parameter",
+      "path": "Path",
+      "value": "Nilai / {variabel}",
+      "addParam": "Tambah parameter",
+      "secretParam": "Rahasia",
+      "save": "Simpan",
+      "cancel": "Batal"
+    },
+    "confirmWord": "AKTIFKAN PROVISIONING",
+    "confirmApply": "Aturan ini akan mengubah modem pelanggan secara otomatis. Lanjutkan?",
+    "saved": "Tersimpan",
+    "seeded": "{{n}} aturan ditambahkan",
+    "readonly": "Anda hanya dapat melihat aturan.",
+    "vendorNote": "Pembuatan objek ACL dinamis (FiberHome/ZTE) belum didukung."
   }
 }

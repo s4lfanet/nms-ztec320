@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: provisioning otomatis (setara preset GenieACS)
+- Tab Provisioning: aturan yang menyetel modem otomatis saat online — ACS URL & Connection Request, akun user/super admin web per vendor, akses web remote. Mulai dari simulasi (dry-run) + pratinjau; mode Terapkan butuh konfirmasi.
+- Idempoten (membandingkan dengan parameter terbaca), rahasia terenkripsi & tak pernah ditampilkan, percobaan dibatasi, modem terkunci/stale dilewati. Aturan bawaan dibuat nonaktif dan tanpa password.
+- Belum: pembuatan objek ACL dinamis FiberHome/ZTE dan Connection Request per modem.
+
 ## Fitur - Native ACS: daftar perangkat lengkap + konfigurasi modem dari halaman perangkat
 - Daftar: nomor urut, pagination bernomor, pilihan baris/halaman, urutkan (inform/model/serial/vendor), filter, cari, kolom firmware/SSID/PPPoE/uptime (layar lebar).
 - Detail perangkat: tab Konfigurasi (SSID/password/kanal WiFi, PPPoE, VLAN, tambah/hapus koneksi WAN, admin web modem, DHCP/LAN, interval Inform) dan tab Host LAN. Semua lewat antrean tugas ACS dengan baca-ulang; hanya parameter yang dilaporkan modem dan ada di daftar yang bisa diubah.

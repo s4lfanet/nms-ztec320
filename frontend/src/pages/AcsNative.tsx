@@ -11,10 +11,11 @@ import { api, type AcsListDevice, type AcsOverview, type AcsServiceInfo, type Ac
 import { confirm } from '../components/ConfirmDialog';
 import { timeAgo } from '../lib/utils';
 import { useHasPerm } from '../hooks/useHasPerm';
+import { AcsProvisionPanel } from '../components/acs/AcsProvisionPanel';
 import { OnlineDot, RxValue, useRxRanges } from '../components/acs/AcsParts';
 
-type TabKey = 'overview' | 'devices' | 'tasks' | 'profiles' | 'settings';
-const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'profiles', 'settings'];
+type TabKey = 'overview' | 'devices' | 'tasks' | 'profiles' | 'provision' | 'settings';
+const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'profiles', 'provision', 'settings'];
 const TASK_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'accent' | 'neutral'> = {
   queued: 'info', running: 'accent', completed: 'success', failed: 'danger', unknown: 'warning', expired: 'neutral', cancelled: 'neutral',
 };
@@ -54,6 +55,7 @@ export function AcsNative() {
       {tab === 'devices' && <Devices />}
       {tab === 'tasks' && <Tasks />}
       {tab === 'profiles' && <Profiles />}
+      {tab === 'provision' && <AcsProvisionPanel />}
       {tab === 'settings' && <Settings />}
     </PageContainer>
   );

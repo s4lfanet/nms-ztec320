@@ -1674,6 +1674,45 @@ class AcsConfigChange(db.Model):
     __table_args__ = (db.Index('ix_acs_config_change_onu', 'onu_id', 'id'),)
 
 
+class AcsProvRule(db.Model):
+    """Aturan provisioning otomatis Native ACS (pengganti preset/provision GenieACS).
+    `params` = JSON daftar parameter; `vars` = JSON {nama: {value, secret}} (nilai rahasia terenkripsi)."""
+    __tablename__ = 'acs_prov_rules'
+    id = db.Column(db.Integer, primary_key=True)
+    builtin_key = db.Column(db.String(32), nullable=True)
+    name = db.Column(db.String(120), nullable=False)
+    enabled = db.Column(db.Boolean, nullable=False, default=False)
+    mode = db.Column(db.String(8), nullable=False, default='dry_run')   # dry_run | apply
+    data_model = db.Column(db.String(8), nullable=False, default='')    # '' = semua
+    manufacturers = db.Column(db.String(200), nullable=False, default='')   # daftar dipisah koma, cocok sebagian
+    products = db.Column(db.String(200), nullable=False, default='')
+    skip_products = db.Column(db.String(200), nullable=False, default='')
+    params = db.Column(db.Text, nullable=False, default='[]')
+    vars = db.Column(db.Text, nullable=False, default='{}')
+    created_at = db.Column(db.DateTime, nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False)
+    updated_by = db.Column(db.String(100), nullable=True)
+
+
+class AcsProvState(db.Model):
+    """Status aturan per perangkat. Status: ok (sudah sesuai) | pending (tugas antre) | applied |
+    dry_run (akan diubah) | failed (nilai tak berubah setelah beberapa percobaan) | blocked (variabel kosong)."""
+    __tablename__ = 'acs_prov_state'
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, nullable=False)
+    rule_id = db.Column(db.Integer, nullable=False)
+    rule_hash = db.Column(db.String(40), nullable=False, default='')
+    status = db.Column(db.String(12), nullable=False, default='ok')
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    task_id = db.Column(db.Integer, nullable=True)
+    note = db.Column(db.String(400), nullable=True)
+    applied_at = db.Column(db.DateTime, nullable=True)
+    checked_at = db.Column(db.DateTime, nullable=True)
+
+    __table_args__ = (db.UniqueConstraint('device_id', 'rule_id', name='uq_acs_prov_state'),
+                      db.Index('ix_acs_prov_state_rule', 'rule_id', 'status'))
+
+
 ACS_SERVICE_TABLES = ('acs_devices', 'acs_device_events', 'acs_parameters', 'acs_device_state', 'acs_tasks',
                       'acs_task_attempts')
 # Semua tabel ACS. Pemetaan ONU dimiliki NMS (bergantung pada tabel `onus`).

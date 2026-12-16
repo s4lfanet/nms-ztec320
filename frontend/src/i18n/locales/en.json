@@ -3659,7 +3659,8 @@
       "devices": "Devices",
       "tasks": "Tasks",
       "profiles": "Profiles",
-      "settings": "Settings"
+      "settings": "Settings",
+      "provision": "Provisioning"
     },
     "svcNotConfigured": "The Native ACS service is not configured in NMS (ACS_INTERNAL_TOKEN). Existing data is still shown.",
     "svcDown": "The Native ACS service cannot be reached",
@@ -4065,5 +4066,67 @@
       "PeriodicInformInterval": "Inform interval (seconds)",
       "MACAddress": "MAC"
     }
+  },
+  "acsp": {
+    "title": "Automatic provisioning",
+    "desc": "Rules that configure modems automatically when they come online (ACS URL, admin accounts, web access). Start in simulation; modems are only changed once Apply mode is enabled.",
+    "urlLabel": "Public ACS URL (what modems connect to)",
+    "urlHint": "Example: http://acs.example.com:7547 — used by the {acs_url} variable.",
+    "urlSave": "Save URL",
+    "seed": "Add built-in rules",
+    "empty": "No rules yet. Add the built-in rules (equivalent to the GenieACS presets) or create your own.",
+    "new": "New rule",
+    "enabled": "Enabled",
+    "mode": "Mode",
+    "dry_run": "Simulation",
+    "apply": "Apply",
+    "preview": "Preview",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this rule?",
+    "st": {
+      "ok": "Compliant",
+      "pending": "Pending",
+      "applied": "Applied",
+      "dry_run": "Will change",
+      "failed": "Failed",
+      "blocked": "Variables empty"
+    },
+    "pv": {
+      "title": "Preview — modems are not changed",
+      "devices": "Matching modems",
+      "change": "Will change",
+      "ok": "Already compliant",
+      "blocked": "Variables empty",
+      "failed": "Failed",
+      "none": "No modem needs changes."
+    },
+    "f": {
+      "name": "Name",
+      "model": "Data model",
+      "any": "Any",
+      "mfr": "Manufacturers (comma-separated)",
+      "prod": "Product models (comma-separated)",
+      "skip": "Exclude models",
+      "vars": "Variables",
+      "varName": "Variable name",
+      "varValue": "Value",
+      "varSecret": "Secret",
+      "varKeep": "(empty = keep current)",
+      "addVar": "Add variable",
+      "params": "Parameters",
+      "path": "Path",
+      "value": "Value / {variable}",
+      "addParam": "Add parameter",
+      "secretParam": "Secret",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "confirmWord": "AKTIFKAN PROVISIONING",
+    "confirmApply": "This rule will automatically change customers' modems. Continue?",
+    "saved": "Saved",
+    "seeded": "{{n}} rules added",
+    "readonly": "You can only view the rules.",
+    "vendorNote": "Dynamic ACL object creation (FiberHome/ZTE) is not supported yet."
   }
 }

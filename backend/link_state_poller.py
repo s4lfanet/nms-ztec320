@@ -571,6 +571,12 @@ def run_link_poller(app):
                 except Exception as e:
                     db.session.rollback()
                     logger.warning('acs auto-refresh failed: %s', e)
+                try:
+                    import acs_provision
+                    acs_provision.run_cycle()
+                except Exception as e:
+                    db.session.rollback()
+                    logger.warning('acs provisioning failed: %s', e)
             if time.time() - last_prune > 3600:
                 last_prune = time.time()
                 try:
