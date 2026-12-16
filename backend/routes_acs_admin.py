@@ -2,6 +2,7 @@
 dan firmware per perangkat. Semua baca dari DB NMS kecuali status layanan & profil (API
 internal layanan ACS). Tidak ada data tiruan: bila layanan tidak terjangkau, respons
 menyatakannya (`service.reachable=false`)."""
+import ipaddress
 import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
@@ -182,6 +183,16 @@ def validate_firmware_url(url):
         return 'URL firmware harus http(s)'
     if u.username or u.password:
         return 'jangan menaruh kredensial di URL'
+    host = u.hostname.lower()
+    if host == 'localhost' or host.endswith('.localhost'):
+        return 'host firmware tidak boleh localhost'
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return None
+    # Modem tidak mungkin mengambil firmware dari dirinya sendiri / alamat khusus.
+    if ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast:
+        return 'alamat host firmware tidak valid (loopback/link-local/multicast)'
     return None
 
 

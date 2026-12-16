@@ -101,3 +101,19 @@ def test_enrolment_requires_manage_permission(client):
     login(client, 'tamu', GUEST_PW)
     assert client.get('/api/acs/enrolment').status_code == 403
     assert client.post('/api/acs/enrolment/approve', json={'device_key': 'x'}, headers=H).status_code == 403
+
+
+def test_firmware_url_rejects_special_hosts():
+    import routes_acs_admin as ra
+    assert ra.validate_firmware_url('http://192.168.1.10/fw.bin') is None
+    assert ra.validate_firmware_url('https://fw.example.net/fw.bin') is None
+    for bad in ('http://127.0.0.1/fw.bin', 'http://localhost/fw.bin', 'http://169.254.169.254/x',
+                'http://0.0.0.0/x', 'http://[::1]/x', 'http://224.0.0.1/x'):
+        assert ra.validate_firmware_url(bad), bad
+
+
+def test_secret_leaf_covers_pwd_token_community():
+    import acs_config
+    for leaf in ('UserPwd', 'AuthToken', 'ReadCommunity', 'KeyPassphrase', 'PreSharedKey'):
+        assert acs_config.is_secret('A.B.' + leaf), leaf
+    assert not acs_config.is_secret('A.B.SSID')

@@ -103,6 +103,9 @@ pub fn is_secret_path(path: &str) -> bool {
     leaf.contains("password")
         || leaf.contains("passphrase")
         || leaf.contains("presharedkey")
+        || leaf.contains("pwd")
+        || leaf.contains("token")
+        || leaf.contains("community")
         || leaf.starts_with("wepkey")
         || leaf.ends_with("secret")
 }

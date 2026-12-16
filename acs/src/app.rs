@@ -234,6 +234,7 @@ fn task_error(e: TaskError) -> Response {
         TaskError::NoKey => StatusCode::UNPROCESSABLE_ENTITY,
         TaskError::NotFound => StatusCode::NOT_FOUND,
         TaskError::Conflict(_) => StatusCode::CONFLICT,
+        TaskError::Full(_) => StatusCode::TOO_MANY_REQUESTS,
         TaskError::Db(err) => {
             tracing::error!(error = %err, "galat database pada API tugas");
             return (

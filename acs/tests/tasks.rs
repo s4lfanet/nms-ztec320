@@ -623,3 +623,23 @@ async fn inform_queues_cr_credential_probe_once() {
     );
     assert_eq!(n, 2);
 }
+
+#[tokio::test]
+async fn queue_per_device_is_capped() {
+    // Satu modem tidak boleh menumpuk tugas tanpa batas (API → 429).
+    let env = sqlite_env().await;
+    let q = TaskQueue::new(env.pool.clone(), env.dialect, None);
+    for _ in 0..salfanet_acs::tasks::MAX_ACTIVE_PER_DEVICE {
+        q.create(task(AcsRequest::GetParameterValues {
+            names: vec!["InternetGatewayDevice.DeviceInfo.".into()],
+        }))
+        .await
+        .unwrap();
+    }
+    let over = q
+        .create(task(AcsRequest::GetParameterValues {
+            names: vec!["InternetGatewayDevice.DeviceInfo.".into()],
+        }))
+        .await;
+    assert!(matches!(over, Err(TaskError::Full(_))));
+}
