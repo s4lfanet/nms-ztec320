@@ -108,6 +108,24 @@ Syarat sebuah tahap dianggap selesai:
   manual di VPS.
 - Pengukuran kartu sebelum dan sesudah, ditulis di PR.
 
+## Skala ONU: 1000–2000 ONU per OLT (ukuran 2026-12-16)
+
+Benchmark sintetis (SQLite, sandbox, 4 OLT × 2000 ONU = 8000 ONU):
+
+| Bagian | Hasil |
+|---|---|
+| `GET /api/all-onus` (halaman 1, cari, filter, urut) | 10–30 ms |
+| `/api/dashboard`, `/pulse` | ±1 ms (cache) |
+| Simpan hasil sinkron, OLT 2000 ONU, sebelum | 6,3 s |
+| Simpan hasil sinkron, sesudah (tanpa N+1, commit tiap 100) | 2,3 s |
+| Sinkron pertama OLT baru (2000 ONU baru) | ±29 s (flush per ONU, sekali saja) |
+
+Kesimpulan: pembacaan lewat API sudah ringan di 8000 ONU. Hambatan ada di jalur
+simpan hasil sinkron (ORM Python), bukan di bahasa. Itu diperbaiki di Python
+lebih dulu (PR ini). Rust untuk pengumpulan SNMP baru layak bila waktu
+`[timing]` di VPS asli menunjukkan walk SNMP (jaringan ke OLT) yang dominan;
+ini belum bisa diukur tanpa OLT.
+
 ## Tahap 3 — yang tetap Python
 
 Flask untuk UI/API, ORM SQLAlchemy, migrasi skema, laporan, AI agent, dan tool CLI. Memindahkan
