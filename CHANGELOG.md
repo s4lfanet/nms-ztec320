@@ -68,6 +68,13 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-16 — Native ACS: profil modem berbasis data nyata GenieACS (672 modem)
+- Survei baca-saja GenieACS produksi (`192.168.54.254`): 672 modem, 20 model, semua TR-098. Parameter optik/suhu/WiFi/WAN per model dan **satuan nilai** dibuktikan terhadap dBm hitungan operator (672 perangkat) dan RX ONU yang diukur OLT (214 ONU: 100% selisih ≤ 2 dB). Laporan: `docs/acs/GENIEACS_PARAMETER_SURVEY.md`; skrip ulang: `tools/acs-survey/`.
+- **Profil dikoreksi:** `huawei`/`zte`/`ctcom` menebak suhu di `…Temperature` padahal path-nya `…TransceiverTemperature` (suhu tidak pernah terbaca); `fiberhome` sebelumnya tanpa parameter optik; semua memakai `auto_dbm` yang bisa salah diam-diam (EPON mentah `280` tampil +2,8 dBm, benar −15,53). Kini satuan pasti: Huawei dBm bulat, ZTE GPON/FiberHome dBm desimal, EPON CMCC/CT-COM/CU 0,1 µW + suhu 1/256 °C.
+- **Profil baru:** `zte-epon-cmcc-tr098` (F663NV3A, F609), `zte-f677v2-tr098`, `cdtc-tr098` (FD512XW-R460). Node GPON `ctcom-tr098` dihapus (tanpa data, tidak ditebak). Status semua tetap `unverified` (bukti belum lewat Native ACS).
+- `normalize.rs`: angka bersatuan (`-10.893756  dBm`, `45 °C`) kini terbaca; teks sembarang tetap ditolak. +3 tes (51 lulus). Simulator CPE: F670L → dBm, F609 → EPON CMCC, node suhu `TransceiverTemperature`.
+- Temuan sampingan: `onus.tx_power` NMS untuk C320 bernilai konstan −29,49 pada seluruh 214 ONU yang dicocokkan (TX modem nyata ≈ +2 dBm) — belum ditindaklanjuti.
+
 ### 2026-12-03 — Kesehatan server: CPU memakai rata-rata jendela, bukan sampel sesaat
 - **Perbaikan:** kartu Server NMS menampilkan "Peringatan" (CPU 82%) padahal server sehat. Sampel CPU 0,25 dtk sangat berisik (di VPS 4 inti: 40–92%, rata-rata 64%, sementara rata-rata 5 dtk 16–52%, per inti ±16%, beban ±50%) dan permintaan API itu sendiri ikut mengisi sampel. Alert CPU yang memakai sampel 1 dtk bisa tersulut palsu dengan cara yang sama.
 - Kini CPU = rata-rata sejak pembacaan sebelumnya (jendela ≥ 10 dtk; UI memuat tiap 60 dtk, siklus alert tiap beberapa menit); bila belum ada data segar (> 3 menit) diambil satu sampel dasar 3 dtk. Tes: `tests/test_server_health.py` (hitungan Linux/Windows, cache jendela, data basi).

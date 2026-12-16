@@ -38,6 +38,16 @@ Panel Native ACS di detail ONU menampilkannya, dan "Ambil parameter" memakai `re
   `mw`, `uw`, `uw_x10` (0,1 µW), `auto_dbm` (tebakan rentang — hanya untuk profil `unverified`).
   Suhu: `celsius`, `celsius_x10`, `celsius_x256`. Lain: `string`, `integer`, `boolean`.
 
+## Bukti dari GenieACS (survei lapangan)
+
+Path dan satuan boleh diisi dari modem nyata yang sudah terdaftar di GenieACS asalkan dibuktikan: (1) path ada di pohon
+parameter model itu, (2) satuan cocok dengan `VirtualParameters` operator dan/atau RX ONU yang diukur OLT, (3) hasilnya
+dicatat di `sources` beserta model, firmware, jumlah perangkat, dan tanggal. Itu **belum** menaikkan `status` (tetap `unverified`):
+bukti ini tidak melewati Native ACS. Skrip dan laporan: `tools/acs-survey/`, `docs/acs/GENIEACS_PARAMETER_SURVEY.md`.
+Jangan menebak: node/satuan tanpa data nyata dibuang dari profil, bukan diisi `auto_dbm`.
+
+Nilai daya/suhu boleh bersuffix satuan (`-10.89  dBm`, `45 °C`); satuan lain atau teks sembarang ditolak.
+
 ## Status — naikkan hanya dengan bukti
 
 | Status | Syarat |

@@ -1,0 +1,38 @@
+{
+  "key": "zte-f677v2-tr098",
+  "version": 1,
+  "vendor": "ZTE",
+  "status": "unverified",
+  "data_model": "tr098",
+  "extends": "generic-tr098",
+  "match": {
+    "product_class": [
+      "F677V2"
+    ]
+  },
+  "params": {
+    "optical.rx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_CU_WANEPONInterfaceConfig.OpticalTransceiver.RXPower"
+      ],
+      "encoding": "uw_x10"
+    },
+    "optical.tx_power": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_CU_WANEPONInterfaceConfig.OpticalTransceiver.TXPower"
+      ],
+      "encoding": "uw_x10"
+    },
+    "optical.temperature": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_CU_WANEPONInterfaceConfig.OpticalTransceiver.Temperature"
+      ],
+      "encoding": "celsius_x256"
+    }
+  },
+  "notes": "ZTE F677V2 memakai ekstensi China Unicom: 'X_CU_WANEPONInterfaceConfig.OpticalTransceiver.{RXPower,TXPower,Temperature}'. RX/TX = bilangan bulat mentah 0,1 µW (RX 150 = −18,24 dBm, TX 17072 = +2,32 dBm), suhu 1/256 °C (13484 = 52,7 °C). Bukti dari SATU perangkat saja.",
+  "sources": [
+    "GenieACS produksi 192.168.54.254, survei 2026-12-16 (docs/acs/GENIEACS_PARAMETER_SURVEY.md): F677V2 1 (V2.0.0P1T17).",
+    "Satuan: 0,1 µW cocok dengan VirtualParameters operator (RX dan TX). Hanya 1 perangkat. Belum lewat Native ACS — status tetap unverified."
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "key": "zte-tr098",
-  "version": 1,
+  "version": 2,
   "vendor": "ZTE",
   "status": "unverified",
   "data_model": "tr098",
@@ -15,17 +15,17 @@
       "paths": [
         "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.RXPower"
       ],
-      "encoding": "auto_dbm"
+      "encoding": "dbm"
     },
     "optical.tx_power": {
       "paths": [
         "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.TXPower"
       ],
-      "encoding": "auto_dbm"
+      "encoding": "dbm"
     },
     "optical.temperature": {
       "paths": [
-        "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.Temperature"
+        "InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.TransceiverTemperature"
       ],
       "encoding": "celsius"
     },
@@ -48,8 +48,11 @@
       "encoding": "integer"
     }
   },
-  "notes": "Sebagian firmware ZTE dilaporkan memberi RXPower dalam satuan daya (µW/0,1 µW), bukan dBm — auto_dbm bisa salah untuk firmware itu. Satuan harus dipastikan dari dump GPV modem nyata (F609/F670L) sebelum status dinaikkan.",
+  "notes": "Khusus ZTE GPON (F679D, F670L): RX/TX berupa teks desimal dBm (xsd:string, mis. '-18.93'), suhu teks desimal °C di '...TransceiverTemperature' (bukan '.Temperature'). ZTE EPON memakai profil terpisah (zte-epon-cmcc-tr098, zte-f677v2-tr098) karena node optik dan satuannya berbeda. Sebagian F670L punya dua path: '...WANPONInterfaceConfig.RXPower' (string dBm, dipakai) dan '...WANPONInterfaceConfig.OpticalTransceiver.RXPower' (bilangan mentah, TIDAK dipakai). WLAN 2,4 GHz = instance 1–4, 5 GHz = instance 5–8.",
   "sources": [
-    "Pola path yang umum dipakai pada integrasi GenieACS untuk ONT ZTE ZXHN (belum diuji di perangkat milik pemilik)"
+    "GenieACS produksi 192.168.54.254, survei 2026-12-16 (docs/acs/GENIEACS_PARAMETER_SURVEY.md): ZTE GPON F679D 49 (V9.2.10P5N4A) dan F670L 32 (V9.0.11P2N38D).",
+    "Satuan: RX = dBm pada 79/81 perangkat terhadap VirtualParameters operator (2 sisanya tidak cocok, penyebab belum diselidiki); suhu 42–66 °C.",
+    "Silang ke OLT: F679D 32 ONU (median Δ 0,00 dB, maks 0,14), F670L 30 ONU (median 0,00, maks 0,08).",
+    "Belum lewat Native ACS — status tetap unverified."
   ]
 }

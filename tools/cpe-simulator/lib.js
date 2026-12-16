@@ -57,11 +57,14 @@ export function wanIpFor(idx) {
   return `100.${b2}.${block % 256}.${host}`;
 }
 
+// Format optik meniru modem nyata (survei GenieACS produksi, docs/acs/GENIEACS_PARAMETER_SURVEY.md):
+//  - Huawei/ZTE GPON/FiberHome: RX/TX teks dBm, suhu °C di `TransceiverTemperature` (bukan `Temperature`).
+//  - ZTE EPON (F609): node ekstensi CMCC, RX/TX bilangan bulat 0,1 µW (`uw_x10`), suhu 1/256 °C (`temp: 'celsius_x256'`).
 export const VENDORS = [
   { key: 'huawei', oui: '00259E', manufacturer: 'Huawei Technologies Co., Ltd', productClass: 'EG8145V5', model: 'EchoLife EG8145V5', prefix: 'HWTC', tr181: false, dualBand: true, ext: 'X_GponInterafceConfig', rx: 'dbm', wlan5: 5 },
   { key: 'huawei', oui: '00259E', manufacturer: 'Huawei Technologies Co., Ltd', productClass: 'HG8245H5', model: 'EchoLife HG8245H5', prefix: 'HWTC', tr181: false, dualBand: false, ext: 'X_GponInterafceConfig', rx: 'dbm', wlan5: 5 },
-  { key: 'zte', oui: 'F46D04', manufacturer: 'ZTE Corporation', productClass: 'F670L', model: 'ZXHN F670L', prefix: 'ZTEG', tr181: false, dualBand: true, ext: 'X_ZTE-COM_WANPONInterfaceConfig', rx: 'uw_x10', wlan5: 5 },
-  { key: 'zte', oui: 'F46D04', manufacturer: 'ZTE Corporation', productClass: 'F609', model: 'ZXHN F609 V3.0', prefix: 'ZTEG', tr181: false, dualBand: false, ext: 'X_ZTE-COM_WANPONInterfaceConfig', rx: 'uw_x10', wlan5: 5 },
+  { key: 'zte', oui: 'F46D04', manufacturer: 'ZTE Corporation', productClass: 'F670L', model: 'ZXHN F670L', prefix: 'ZTEG', tr181: false, dualBand: true, ext: 'X_ZTE-COM_WANPONInterfaceConfig', rx: 'dbm', wlan5: 5 },
+  { key: 'zte', oui: 'F46D04', manufacturer: 'ZTE Corporation', productClass: 'F609', model: 'ZXHN F609 V3.0', prefix: 'ZTEG', tr181: false, dualBand: false, ext: 'X_CMCC_EponInterfaceConfig', rx: 'uw_x10', temp: 'celsius_x256', wlan5: 5 },
   { key: 'fiberhome', oui: '000E5E', manufacturer: 'FiberHome Telecommunication Technologies', productClass: 'HG6243C', model: 'AN5506-04-FA', prefix: 'FHTT', tr181: false, dualBand: true, ext: 'X_FH_GponInterfaceConfig', rx: 'dbm', wlan5: 2 },
   { key: 'nokia', oui: '346987', manufacturer: 'Nokia', productClass: 'G-240W-F', model: 'Nokia G-240W-F', prefix: 'ALCL', tr181: true, dualBand: true },
 ];
@@ -144,9 +147,10 @@ export function defaults(idx, seed, opts = {}) {
     set('Device.Hosts.HostNumberOfEntries', clients, 'unsignedInt');
   } else {
     const ext = `InternetGatewayDevice.WANDevice.1.${tpl.ext}`;
-    set(`${ext}.RXPower`, rxRaw(tpl.rx, rx));
-    set(`${ext}.TXPower`, rxRaw(tpl.rx === 'uw_x10' ? 'uw_x10' : 'dbm', tx));
-    set(`${ext}.Temperature`, temp.toFixed(1));
+    const rawType = tpl.rx === 'uw_x10' ? 'int' : 'string'; // EPON CMCC mengirim bilangan bulat mentah
+    set(`${ext}.RXPower`, rxRaw(tpl.rx, rx), rawType);
+    set(`${ext}.TXPower`, rxRaw(tpl.rx === 'uw_x10' ? 'uw_x10' : 'dbm', tx), rawType);
+    set(`${ext}.TransceiverTemperature`, tpl.temp === 'celsius_x256' ? Math.round(temp * 256) : temp.toFixed(1), rawType);
     const ppp = 'InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1';
     set(`${ppp}.Enable`, '1', 'boolean');
     set(`${ppp}.Username`, `sim-${idx + 1}@isp.test`);

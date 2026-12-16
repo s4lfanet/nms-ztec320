@@ -1,6 +1,6 @@
 {
   "key": "ctcom-tr098",
-  "version": 1,
+  "version": 2,
   "vendor": "CT-COM / CMCC XPON",
   "status": "unverified",
   "data_model": "tr098",
@@ -22,30 +22,24 @@
   "params": {
     "optical.rx_power": {
       "paths": [
-        "InternetGatewayDevice.WANDevice.1.X_CT-COM_GponInterfaceConfig.RXPower",
         "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.RXPower",
-        "InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.RXPower",
         "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.RXPower"
       ],
-      "encoding": "auto_dbm"
+      "encoding": "uw_x10"
     },
     "optical.tx_power": {
       "paths": [
-        "InternetGatewayDevice.WANDevice.1.X_CT-COM_GponInterfaceConfig.TXPower",
         "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.TXPower",
-        "InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.TXPower",
         "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.TXPower"
       ],
-      "encoding": "auto_dbm"
+      "encoding": "uw_x10"
     },
     "optical.temperature": {
       "paths": [
-        "InternetGatewayDevice.WANDevice.1.X_CT-COM_GponInterfaceConfig.Temperature",
-        "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.Temperature",
-        "InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.Temperature",
-        "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.Temperature"
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.TransceiverTemperature",
+        "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.TransceiverTemperature"
       ],
-      "encoding": "celsius"
+      "encoding": "celsius_x256"
     },
     "wifi.ssid_5": {
       "paths": [
@@ -66,8 +60,10 @@
       "encoding": "integer"
     }
   },
-  "notes": "ONT XPON generik pasar Indonesia (VSOL, CDATA, CIOT, ZICG, RTEG, Raisecom, BDCOM). Memakai ekstensi CT-COM/CMCC; path dicoba berurutan GPON lalu EPON. Satuan RX/TX bervariasi antarpabrikan (dBm, 0,1 dBm, atau µW) sehingga auto_dbm. Daftar manufacturer perlu dipastikan dari Inform modem nyata sebelum status dinaikkan.",
+  "notes": "Node EPON CT-COM/CMCC melaporkan RX/TX sebagai bilangan bulat mentah dalam 0,1 µW (mis. RX 280 = −15,53 dBm, TX 17218 = +2,36 dBm) dan suhu dalam 1/256 °C (mentah 15443 = 60,3 °C). Varian node GPON ('X_CT-COM_GponInterfaceConfig', 'X_CMCC_GponInterfaceConfig') DIHAPUS karena belum ada data nyata untuk menentukan satuannya (tebakan lama auto_dbm bisa salah diam-diam). Bukti baru 2 modem (CIOT GM220-S, ZICG F663NV3A XPON); VSOL/CDATA/Raisecom/BDCOM belum ada datanya. CDTC punya profil sendiri (cdtc-tr098) — satuannya teks dBm.",
   "sources": [
-    "Pola path umum ekstensi CT-COM/CMCC pada integrasi GenieACS (belum diuji di perangkat milik pemilik)"
+    "GenieACS produksi 192.168.54.254, survei 2026-12-16 (docs/acs/GENIEACS_PARAMETER_SURVEY.md): CIOT GM220-S 1 (TM-V2.0.5) dan ZICG F663NV3A XPON 1 (V9.0.0P1T6).",
+    "Satuan: nilai mentah = 0,1 µW cocok dengan VirtualParameters operator pada 2/2 (RX) dan 2/2 (TX); 0 cocok sebagai dBm. Suhu mentah 15443–15581 (÷256 = 60–61 °C, rentang wajar; ÷10/÷100 mustahil).",
+    "Hanya 2 perangkat — bukti tipis. Belum lewat Native ACS — status tetap unverified."
   ]
 }

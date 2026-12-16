@@ -4,7 +4,11 @@
 bawah berstatus *belum terverifikasi*. Hasil simulator dicatat terpisah dan **tidak** dipakai untuk
 menaikkan status profil (aturan: status hanya naik dengan bukti perangkat nyata di `sources` profil).
 
-Legenda: ✅ terverifikasi di modem fisik · 🧪 lolos di simulator saja · ⏳ menunggu perangkat · — tidak berlaku
+**Pembaruan 2026-12-16:** path dan satuan optik profil kini didukung **bukti data lapangan** dari GenieACS produksi
+(672 modem, 20 model, dicocokkan ke OLT untuk 214 ONU) — lihat `GENIEACS_PARAMETER_SURVEY.md`. Itu bukan verifikasi lewat Native ACS:
+status profil tetap `unverified` sampai satu uji "Ambil parameter" di bawah dijalankan.
+
+Legenda: ✅ terverifikasi di modem fisik · 🧪 lolos di simulator saja · ⏳ menunggu perangkat · 📊 bukti data GenieACS (belum lewat Native ACS) · — tidak berlaku
 
 ## Profil vendor bawaan
 
@@ -12,11 +16,14 @@ Legenda: ✅ terverifikasi di modem fisik · 🧪 lolos di simulator saja · ⏳
 |---|---|---|---|---|
 | `generic-tr098` | TR-098 | data model TR-098 tanpa profil vendor | unverified | dasar pewarisan profil vendor |
 | `generic-tr181` | TR-181 | data model TR-181 | unverified | dipakai simulator Nokia G-240W-F |
-| `huawei-tr098` | TR-098 | manufacturer mengandung `huawei` | unverified | satuan RX/TX per firmware belum dikonfirmasi (`auto_dbm`); WLAN 5 GHz = instance 5 |
-| `zte-tr098` | TR-098 | `zte` | unverified | RX/TX mungkin µW×10 pada sebagian firmware (ditangani `auto_dbm` + catatan "satuan ditebak") |
-| `fiberhome-tr098` | TR-098 | `fiberhome` | unverified | WLAN 5 GHz = instance 2 pada model AN5506 |
-| `nokia-tr098` | TR-098 | `nokia`, `alcatel`, `alcl` | unverified | objek optik ekstensi ALU; firmware TR-181 jatuh ke `generic-tr181` |
-| `ctcom-tr098` | TR-098 | `vsol`, `cdata`, `ciot`, `zicg`, `rteg`, `cmcc`, `raisecom`, `bdcom` | unverified | ekstensi CT-COM/CMCC, GPON lalu EPON; daftar manufacturer perlu dicek dari Inform nyata |
+| `huawei-tr098` | TR-098 | manufacturer mengandung `huawei` | unverified 📊 | RX/TX = dBm bulat (539 modem, 9 model); suhu `…TransceiverTemperature`; WLAN 5 GHz = instance 5. Presisi 1 dB (dibulatkan modem) |
+| `zte-tr098` | TR-098 | `zte` | unverified 📊 | khusus ZTE GPON (F679D, F670L): dBm desimal; 2 dari 81 RX tidak cocok operator (belum dijelaskan) |
+| `zte-epon-cmcc-tr098` | TR-098 | ProductClass `F663NV3A`, `F609` | unverified 📊 | EPON, node `X_CMCC_EponInterfaceConfig`, RX/TX 0,1 µW, suhu 1/256 °C (inferensi rentang) |
+| `zte-f677v2-tr098` | TR-098 | ProductClass `F677V2` | unverified 📊 | ekstensi CU; **1 perangkat** saja |
+| `fiberhome-tr098` | TR-098 | `fiberhome` | unverified 📊 | HG6145D2/HG6045F3: dBm; **WLAN 5 GHz belum diketahui** (tidak dipetakan) |
+| `cdtc-tr098` | TR-098 | `cdtc` | unverified 📊 | FD512XW-R460: RX/TX teks bersuffix `dBm` (butuh pengurai toleran satuan) |
+| `nokia-tr098` | TR-098 | `nokia`, `alcatel`, `alcl` | unverified | **tanpa data nyata**; objek optik ekstensi ALU; firmware TR-181 jatuh ke `generic-tr181` |
+| `ctcom-tr098` | TR-098 | `vsol`, `cdata`, `ciot`, `zicg`, `rteg`, `cmcc`, `raisecom`, `bdcom` | unverified 📊 | hanya EPON (0,1 µW) dan baru 2 modem (CIOT, ZICG); node GPON dihapus (tanpa data); VSOL/CDATA/Raisecom/BDCOM belum ada datanya |
 
 ## Matriks fitur
 

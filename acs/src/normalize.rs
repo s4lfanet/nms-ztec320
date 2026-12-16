@@ -74,6 +74,26 @@ fn fmt_num(x: f64) -> String {
     }
 }
 
+/// Satuan yang boleh menempel di belakang angka (huruf kecil). Modem CDTC FD512XW-R460 mengirim
+/// RXPower sebagai teks `-10.893756  dBm`; tanpa ini angkanya ditolak ("bukan angka").
+const UNIT_SUFFIXES: &[&str] = &["dbm", "db", "°c", "mw", "uw", "µw", "μw"];
+
+/// Angka dari teks mentah: angka murni, atau angka diikuti SATU satuan yang dikenal. Teks lain
+/// (mis. `12abc`) tetap ditolak — satuan tidak boleh dianggap angka begitu saja.
+fn parse_number(raw: &str) -> Option<f64> {
+    let s = raw.trim();
+    if let Ok(v) = s.parse::<f64>() {
+        return Some(v).filter(|v| v.is_finite());
+    }
+    let lower = s.to_lowercase();
+    UNIT_SUFFIXES.iter().find_map(|u| {
+        lower
+            .strip_suffix(u)
+            .and_then(|head| head.trim().parse::<f64>().ok())
+            .filter(|v| v.is_finite())
+    })
+}
+
 /// Konversi satu nilai. `Err(note)` = tidak bisa dipakai.
 fn convert(
     domain: &str,
@@ -82,7 +102,7 @@ fn convert(
 ) -> Result<(String, &'static str, Option<&'static str>), &'static str> {
     use Encoding::*;
     let raw = raw.trim();
-    let num = || raw.parse::<f64>().ok().filter(|v| v.is_finite());
+    let num = || parse_number(raw);
     let power_from_mw = |mw: f64| {
         if mw > 0.0 {
             Ok(10.0 * mw.log10())
@@ -359,6 +379,71 @@ mod tests {
         let s = one("optical.rx_power", Encoding::AutoDbm, "-215");
         assert_eq!(s.value.as_deref(), Some("-21.5"));
         assert!(s.note.unwrap().contains("ditebak"));
+    }
+
+    #[test]
+    fn unit_suffix_is_tolerated_but_garbage_is_not() {
+        // Nilai nyata CDTC FD512XW-R460 (GenieACS produksi): teks bersatuan, dua spasi sebelum dBm.
+        assert_eq!(
+            one("optical.rx_power", Encoding::Dbm, "-10.893756  dBm")
+                .value
+                .as_deref(),
+            Some("-10.89")
+        );
+        assert_eq!(
+            one("optical.tx_power", Encoding::Dbm, "2.079058  dBm")
+                .value
+                .as_deref(),
+            Some("2.08")
+        );
+        assert_eq!(
+            one("optical.temperature", Encoding::Celsius, "45 °C")
+                .value
+                .as_deref(),
+            Some("45")
+        );
+        assert_eq!(parse_number(" -7.5DBM "), Some(-7.5));
+        // Satuan sendirian, angka diikuti teks sembarang, dan NaN tetap ditolak.
+        for bad in ["dBm", "12abc", "abc dBm", "NaN", "inf dBm", "1 2 dBm", ""] {
+            assert_eq!(parse_number(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn epon_raw_units_match_operator_values() {
+        // Pasangan (nilai mentah modem, dBm hitungan operator di VirtualParameters GenieACS produksi).
+        // RX/TX CMCC/CT-COM/CU EPON = 0,1 µW; 0 cocok jika dibaca sebagai dBm.
+        for (raw, dbm) in [
+            ("280", "-15.53"),
+            ("654", "-11.84"),
+            ("243", "-16.14"),
+            ("150", "-18.24"),
+            ("521", "-12.83"),
+        ] {
+            assert_eq!(
+                one("optical.rx_power", Encoding::UwX10, raw)
+                    .value
+                    .as_deref(),
+                Some(dbm),
+                "rx {raw}"
+            );
+        }
+        for (raw, dbm) in [("17218", "2.36"), ("17498", "2.43"), ("17072", "2.32")] {
+            assert_eq!(
+                one("optical.tx_power", Encoding::UwX10, raw)
+                    .value
+                    .as_deref(),
+                Some(dbm),
+                "tx {raw}"
+            );
+        }
+        // Suhu mentah EPON 12330..15581 = 1/256 °C -> 48..61 °C (suhu ONU wajar).
+        assert_eq!(
+            one("optical.temperature", Encoding::CelsiusX256, "12330")
+                .value
+                .as_deref(),
+            Some("48.16")
+        );
     }
 
     #[test]

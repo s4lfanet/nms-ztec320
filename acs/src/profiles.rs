@@ -27,6 +27,18 @@ const BUILTIN: &[(&str, &str)] = &[
     ),
     ("zte-tr098.json", include_str!("../profiles/zte-tr098.json")),
     (
+        "zte-epon-cmcc-tr098.json",
+        include_str!("../profiles/zte-epon-cmcc-tr098.json"),
+    ),
+    (
+        "zte-f677v2-tr098.json",
+        include_str!("../profiles/zte-f677v2-tr098.json"),
+    ),
+    (
+        "cdtc-tr098.json",
+        include_str!("../profiles/cdtc-tr098.json"),
+    ),
+    (
         "fiberhome-tr098.json",
         include_str!("../profiles/fiberhome-tr098.json"),
     ),
@@ -665,6 +677,88 @@ mod tests {
         for k in ["nokia-tr098", "ctcom-tr098"] {
             let p = s.params(k).unwrap();
             assert!(p.contains_key("optical.rx_power") && p.contains_key("wifi.ssid_24"));
+        }
+    }
+
+    /// Profil hasil survei GenieACS produksi (docs/acs/GENIEACS_PARAMETER_SURVEY.md): model nyata
+    /// memilih profil yang benar, dan satuan optiknya pasti (bukan tebakan auto_dbm).
+    #[test]
+    fn survey_models_pick_their_profile_with_exact_encodings() {
+        let s = builtin().unwrap();
+        let pick = |man: &'static str, pc: &'static str| {
+            s.select(DeviceId {
+                oui: "001122",
+                product_class: pc,
+                manufacturer: man,
+                data_model: DataModel::Tr098,
+            })
+            .key
+            .clone()
+        };
+        // ProductClass mengalahkan Manufacturer: ZTE EPON tidak jatuh ke profil ZTE GPON.
+        assert_eq!(pick("ZTE", "F670L"), "zte-tr098");
+        assert_eq!(pick("ZTE", "F679D"), "zte-tr098");
+        assert_eq!(pick("ZTE", "F663NV3A"), "zte-epon-cmcc-tr098");
+        assert_eq!(pick("ZTE", "F663NV3a"), "zte-epon-cmcc-tr098");
+        assert_eq!(pick("ZTE", "F609"), "zte-epon-cmcc-tr098");
+        assert_eq!(pick("ZTE", "F677V2"), "zte-f677v2-tr098");
+        assert_eq!(pick("ZICG", "F663NV3A XPON"), "ctcom-tr098");
+        assert_eq!(pick("CDTC", "FD512XW-R460"), "cdtc-tr098");
+        assert_eq!(pick("FiberHome", "HG6145D2"), "fiberhome-tr098");
+        assert_eq!(
+            pick("Huawei Technologies Co., Ltd", "HG8145V5"),
+            "huawei-tr098"
+        );
+
+        let enc = |key: &str, domain: &str| s.params(key).unwrap()[domain].encoding;
+        // Huawei/ZTE GPON/FiberHome/CDTC: dBm (angka atau teks desimal); suhu °C.
+        for k in ["huawei-tr098", "zte-tr098", "fiberhome-tr098", "cdtc-tr098"] {
+            assert_eq!(enc(k, "optical.rx_power"), Encoding::Dbm, "{k}");
+            assert_eq!(enc(k, "optical.tx_power"), Encoding::Dbm, "{k}");
+        }
+        for k in ["huawei-tr098", "zte-tr098", "fiberhome-tr098"] {
+            assert_eq!(enc(k, "optical.temperature"), Encoding::Celsius, "{k}");
+        }
+        // EPON CMCC/CT-COM/CU: 0,1 µW dan 1/256 °C.
+        for k in ["zte-epon-cmcc-tr098", "zte-f677v2-tr098", "ctcom-tr098"] {
+            assert_eq!(enc(k, "optical.rx_power"), Encoding::UwX10, "{k}");
+            assert_eq!(enc(k, "optical.tx_power"), Encoding::UwX10, "{k}");
+            assert_eq!(enc(k, "optical.temperature"), Encoding::CelsiusX256, "{k}");
+        }
+        assert_eq!(
+            enc("cdtc-tr098", "optical.temperature"),
+            Encoding::CelsiusX256
+        );
+        // Path suhu yang benar ('TransceiverTemperature'), bukan '.Temperature' tebakan lama.
+        for k in [
+            "huawei-tr098",
+            "zte-tr098",
+            "fiberhome-tr098",
+            "ctcom-tr098",
+            "zte-epon-cmcc-tr098",
+            "cdtc-tr098",
+        ] {
+            let p = &s.params(k).unwrap()["optical.temperature"];
+            assert!(
+                p.paths
+                    .iter()
+                    .all(|x| x.ends_with(".TransceiverTemperature")),
+                "{k}"
+            );
+        }
+        // Profil yang sudah disurvei tidak lagi menebak satuan.
+        for k in [
+            "huawei-tr098",
+            "zte-tr098",
+            "fiberhome-tr098",
+            "ctcom-tr098",
+            "zte-epon-cmcc-tr098",
+            "zte-f677v2-tr098",
+            "cdtc-tr098",
+        ] {
+            for (d, sp) in s.params(k).unwrap() {
+                assert_ne!(sp.encoding, Encoding::AutoDbm, "{k} {d}");
+            }
         }
     }
 

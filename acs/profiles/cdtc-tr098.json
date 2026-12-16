@@ -1,0 +1,40 @@
+{
+  "key": "cdtc-tr098",
+  "version": 1,
+  "vendor": "CDTC",
+  "status": "unverified",
+  "data_model": "tr098",
+  "extends": "generic-tr098",
+  "match": {
+    "manufacturer": [
+      "cdtc"
+    ]
+  },
+  "params": {
+    "optical.rx_power": {
+      "paths": [
+        "InternetGatewayDevice.DeviceInfo.XponInterface.RXPower",
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.RXPower"
+      ],
+      "encoding": "dbm"
+    },
+    "optical.tx_power": {
+      "paths": [
+        "InternetGatewayDevice.DeviceInfo.XponInterface.TXPower"
+      ],
+      "encoding": "dbm"
+    },
+    "optical.temperature": {
+      "paths": [
+        "InternetGatewayDevice.WANDevice.1.X_CT-COM_EponInterfaceConfig.TransceiverTemperature"
+      ],
+      "encoding": "celsius_x256"
+    }
+  },
+  "notes": "CDTC FD512XW-R460 (EPON) mengirim RX/TX sebagai TEKS bersatuan, mis. '-10.893756  dBm' (dua spasi) — butuh pengurai angka yang menoleransi suffix 'dBm'. 'DeviceInfo.XponInterface.*' dipakai lebih dulu: cocok dengan dBm hitungan operator pada 10/10 perangkat, sedangkan 'X_CT-COM_EponInterfaceConfig.RXPower' (teks serupa) hanya cocok 2/10. Suhu hanya ada di node CT-COM, bilangan mentah 1/256 °C (8504–9778 = 33–38 °C). WLAN 2,4 GHz instance 1–4.",
+  "sources": [
+    "GenieACS produksi 192.168.54.254, survei 2026-12-16 (docs/acs/GENIEACS_PARAMETER_SURVEY.md): 10 modem FD512XW-R460 (V3.2.20).",
+    "Satuan: dBm (teks bersuffix) cocok 10/10 untuk RX dan TX. Suhu mentah 8504–9778, ÷256 = rentang wajar.",
+    "Belum lewat Native ACS — status tetap unverified."
+  ]
+}
