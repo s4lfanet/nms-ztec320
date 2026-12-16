@@ -74,6 +74,31 @@ pub fn learn_from_params(device_id: i64, params: &[crate::cwmp::model::ParamValu
     }
 }
 
+/// Apakah username CR modem sudah dikenal (password boleh kosong bila modem menyembunyikannya).
+pub fn has_learned(device_id: i64) -> bool {
+    learned(device_id).is_some()
+}
+
+/// Pembatas pembacaan otomatis kredensial dari modem: paling sering sekali per 15 menit per perangkat.
+pub fn should_probe(device_id: i64) -> bool {
+    static P: OnceLock<Mutex<HashMap<i64, Instant>>> = OnceLock::new();
+    let mut m = P
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let now = Instant::now();
+    if let Some(t) = m.get(&device_id)
+        && now.duration_since(*t) < Duration::from_secs(900)
+    {
+        return false;
+    }
+    if m.len() >= LEARNED_MAX {
+        m.retain(|_, t| now.duration_since(*t) < Duration::from_secs(900));
+    }
+    m.insert(device_id, now);
+    true
+}
+
 fn learned(device_id: i64) -> Option<(String, String)> {
     let m = learned_store().lock().unwrap_or_else(|e| e.into_inner());
     m.get(&device_id).filter(|(u, _)| !u.is_empty()).cloned()
@@ -329,7 +354,7 @@ impl ConnReq {
         let m = match out.status {
             "sent" => &self.metrics.sent,
             "blocked" => &self.metrics.blocked,
-            "throttled" | "not_configured" | "no_url" => return out,
+            "throttled" | "not_configured" | "no_url" | "cred_unknown" => return out,
             _ => &self.metrics.failed,
         };
         m.fetch_add(1, Ordering::Relaxed);
@@ -415,9 +440,9 @@ impl ConnReq {
             Ok(r) => r,
             Err(e) => return CrOutcome::new("unreachable", None, e),
         };
+        let own = learned(device_id);
         let resp = if first.status == 401 {
             let challenge = first.challenge.clone();
-            let own = learned(device_id);
             let mut creds: Vec<(&str, &str)> = extra
                 .iter()
                 .map(|(u, p)| (u.as_str(), p.as_str()))
@@ -431,9 +456,9 @@ impl ConnReq {
             creds.dedup();
             if creds.is_empty() {
                 return CrOutcome::new(
-                    "auth_failed",
+                    "cred_unknown",
                     Some(401),
-                    "modem meminta kredensial Connection Request tetapi belum diketahui; jalankan Ambil parameter agar dibaca dari modem",
+                    "kredensial Connection Request modem belum terbaca; ACS membacanya otomatis saat modem Inform berikutnya",
                 );
             }
             let mut last: Option<HttpResp> = None;
@@ -470,7 +495,11 @@ impl ConnReq {
             401 => CrOutcome::new(
                 "auth_failed",
                 Some(401),
-                "kredensial Connection Request ditolak CPE",
+                if own.as_ref().is_some_and(|(_, p)| p.is_empty()) && extra.is_empty() {
+                    "modem tidak mengungkapkan password Connection Request-nya; isi kredensial khusus modem ini"
+                } else {
+                    "kredensial Connection Request ditolak CPE"
+                },
             ),
             s => CrOutcome::new("http_error", Some(s), format!("CPE membalas HTTP {s}")),
         }
@@ -834,8 +863,8 @@ mod tests {
         let url = format!("http://{addr}/cr");
         // Belum ada kredensial dikenal → pesan jelas, bukan percobaan buta.
         let out = cr.send(707, Some(&url), None).await;
-        assert_eq!(out.status, "auth_failed");
-        assert!(out.detail.contains("belum diketahui"), "{out:?}");
+        assert_eq!(out.status, "cred_unknown");
+        assert!(out.detail.contains("belum terbaca"), "{out:?}");
         // Modem melaporkan kredensialnya (password tersamar tidak menimpa).
         let pv = |n: &str, v: &str| crate::cwmp::model::ParamValue {
             name: n.into(),

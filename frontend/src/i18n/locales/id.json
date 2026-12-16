@@ -3655,7 +3655,8 @@
     "cfgSentNow": "Perubahan dikirim; modem diminta segera terhubung (Connection Request).",
     "cr": {
       "not_configured": "Connection Request dimatikan di layanan ACS. Modem baru berubah saat Inform berikutnya.",
-      "auth_failed": "modem menolak kredensial Connection Request. Jalankan Ambil parameter agar kredensial modem terbaca, atau isi kredensial khusus modem ini (tab Konfigurasi).",
+      "auth_failed": "modem menolak kredensial Connection Request. Bila modem memakai kredensial berbeda dari yang dilaporkannya, isi kredensial khusus modem ini (tab Konfigurasi).",
+      "cred_unknown": "kredensial Connection Request modem belum terbaca. ACS membacanya otomatis saat modem Inform berikutnya, lalu coba lagi.",
       "unreachable": "modem tidak terjangkau dari server (cek rute/NAT ke alamat modem)",
       "http_error": "modem membalas error saat Connection Request",
       "blocked": "alamat modem diblokir kebijakan Connection Request",

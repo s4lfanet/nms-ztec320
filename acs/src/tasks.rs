@@ -723,9 +723,49 @@ impl TaskQueue {
     }
 }
 
+impl TaskQueue {
+    /// Bila kredensial Connection Request modem belum dikenal, antrekan pembacaan
+    /// `ManagementServer.ConnectionRequestUsername/Password` (dua tugas terpisah supaya
+    /// modem yang menolak membaca password tetap menyerahkan username). Dibatasi sekali per 15 menit.
+    async fn probe_cr_credentials(&self, device_key: &str) {
+        let row =
+            sqlx::query(self.q("SELECT id, data_model FROM acs_devices WHERE device_key = $1"))
+                .bind(device_key)
+                .fetch_optional(&self.pool)
+                .await;
+        let Ok(Some(r)) = row else { return };
+        let id = get_i64(&r, "id");
+        if crate::connreq::has_learned(id) || !crate::connreq::should_probe(id) {
+            return;
+        }
+        let root = match get_str(&r, "data_model").as_deref() {
+            Some("tr098") => "InternetGatewayDevice.",
+            Some("tr181") => "Device.",
+            _ => return,
+        };
+        for leaf in ["ConnectionRequestUsername", "ConnectionRequestPassword"] {
+            let t = NewTask {
+                device_key: device_key.to_string(),
+                request: AcsRequest::GetParameterValues {
+                    names: vec![format!("{root}ManagementServer.{leaf}")],
+                },
+                priority: 50,
+                expires_in_secs: Some(300),
+                max_attempts: Some(1),
+                idempotency_key: None,
+                created_by: Some("acs-auto".into()),
+            };
+            if let Err(e) = self.create(t).await {
+                tracing::debug!(device = device_key, error = %e, "gagal mengantrekan pembacaan kredensial CR");
+            }
+        }
+    }
+}
+
 impl WorkSource for TaskQueue {
     fn next<'a>(&'a self, device_key: &'a str) -> BoxFut<'a, Option<(u64, AcsRequest)>> {
         Box::pin(async move {
+            self.probe_cr_credentials(device_key).await;
             loop {
                 let claimed = match self.claim(device_key).await {
                     Ok(c) => c?,

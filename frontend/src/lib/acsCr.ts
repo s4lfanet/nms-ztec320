@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { toast } from '../components/Toast';
 import type { AcsCrResult } from './api';
 
-const KNOWN = ['not_configured', 'auth_failed', 'unreachable', 'http_error', 'blocked', 'no_url', 'unavailable', 'throttled'];
+const KNOWN = ['not_configured', 'auth_failed', 'cred_unknown', 'unreachable', 'http_error', 'blocked', 'no_url', 'unavailable', 'throttled'];
 
 /** Toast hasil pengiriman perintah: berhasil dibangunkan, atau antre + ALASAN Connection Request gagal. */
 export function crNotify(
