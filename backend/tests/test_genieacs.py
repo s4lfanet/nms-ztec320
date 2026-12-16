@@ -133,3 +133,17 @@ class TestTr069Endpoint:
         resp = client.get('/api/onu/99999/tr069',
                           headers={'X-Requested-With': 'XMLHttpRequest'})
         assert resp.status_code == 404
+
+
+class TestOptional:
+    def test_status_reflects_nbi_config_and_ai_tool_degrades(self, client):
+        _login(client)
+        assert client.get('/api/genieacs/status').get_json() == {'success': True, 'configured': False}
+        import ai_agent
+        with app.app_context():
+            out = ai_agent.tool_tr069({'query': 'x'})
+        assert 'tidak dikonfigurasi' in out['tr069'] and 'acs_native' in out['tr069']
+        with app.app_context():
+            db.session.add(SystemConfig(key='genieacs_nbi_url', value='http://127.0.0.1:7557'))
+            db.session.commit()
+        assert client.get('/api/genieacs/status').get_json()['configured'] is True

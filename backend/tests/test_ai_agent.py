@@ -374,6 +374,7 @@ def _seed_extra():
 
 def test_extra_tools_cover_ftth_olt_traffic_mikrotik_tr069(client, monkeypatch):
     import genieacs_client
+    monkeypatch.setattr(genieacs_client, 'configured', lambda: True)
     monkeypatch.setattr(genieacs_client, 'get_device_params', lambda did: {
         'model': 'F663', 'software_version': 'V9', 'ssids': [{'ssid': 'BUDI', 'band': '2.4g', 'active': True}],
         'wan_conns': [{'type': 'pppoe', 'username': 'budi@rw01', 'ip': '100.64.0.9', 'status': 'Connected'}]})

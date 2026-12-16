@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perubahan - GenieACS eksternal kini opsional
+- Native ACS adalah ACS utama; GenieACS eksternal hanya muncul bila URL NBI diisi.
+- Panel TR-069 GenieACS di detail ONU otomatis tersembunyi bila GenieACS tidak dipakai (data modem ada di Native ACS).
+- Halaman Profil TR069: pengaturan GenieACS dilipat di "GenieACS eksternal (opsional)"; fault, modem basi, dan operasi massal GenieACS baru tampil setelah dikonfigurasi.
+- Asisten AI mengarahkan ke data Native ACS bila GenieACS tidak dikonfigurasi.
+- Tidak ada fitur dihapus dan tidak ada langkah manual: berlaku otomatis lewat Update Sistem.
+
 ## Fitur - Native ACS: parameter tersemat dan laporan modem diam
 - Parameter yang sering dilihat (mis. RX power, uptime) bisa disematkan lewat ikon pin di tab Parameter; nilainya tampil di ringkasan setiap modem.
 - Ringkasan Native ACS punya kartu **Modem diam**: jumlah modem yang tidak Inform lebih dari 1, 3, 7, dan 30 hari (termasuk yang belum pernah Inform); klik untuk melihat daftarnya. Daftar perangkat juga punya filter **Diam**.

@@ -200,6 +200,7 @@ export const api = {
   onuDetail: (id: number) => request<OnuDetailData>(`/api/onu/${id}/detail`),
   onuLiveDetail: (id: number) => request<{ success: boolean; live_detail: Record<string, unknown> | null; live_detail_error: string | null; history: Array<{ date: string; event: string }>; wan_services_json: string }>(`/api/onu/${id}/live-detail`),
   onuRxHistory: (id: number, range: '24h' | '7d' | '30d' | '90d') => request<{ success: boolean; range: string; points: RxHistoryPoint[] }>(`/api/onu/${id}/rx-history?range=${range}`),
+  genieacsStatus: () => request<{ success: boolean; configured: boolean }>('/api/genieacs/status'),
   genieacsGetSettings: () => request<{ nbi_url: string; nbi_user: string; has_password: boolean }>('/api/genieacs/settings'),
   genieacsSaveSettings: (data: { nbi_url: string; nbi_user: string; nbi_password?: string }) => request<{ success: boolean }>('/api/genieacs/settings', { method: 'POST', body: JSON.stringify(data) }),
   genieacsTest: () => request<{ success: boolean; device_count: number; error: string }>('/api/genieacs/test', { method: 'POST' }),

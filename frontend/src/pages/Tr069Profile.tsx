@@ -6,6 +6,7 @@ import { Plus, Pencil, Trash2, Server, Lock, Unlock, FileText, Globe, RefreshCw,
 import { api, type AcsBulkFilters, type AcsBulkJob } from '../lib/api';
 import { toast } from '../components/Toast';
 import { useHasPerm } from '../hooks/useHasPerm';
+import { useGenieacsEnabled } from '../hooks/useGenieacsEnabled';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card, EmptyState, Input, Modal, Select } from '../components/ui';
@@ -76,9 +77,7 @@ export default function Tr069Profile() {
         )}
       />
 
-      <GenieAcsSettings />
-      <GenieAcsHealth />
-      <AcsBulkOps />
+      <GenieAcsOptional />
 
       {/* Table */}
       <Card bodyClassName="p-0">
@@ -329,6 +328,23 @@ function Tr069Modal({ mode, profile, olts, vlanList, onClose, onSuccess }: {
         />
       </div>
     </Modal>
+  );
+}
+
+/** GenieACS eksternal opsional: tanpa URL NBI hanya pengaturannya yang tersedia (dilipat); fitur turunannya tersembunyi. */
+function GenieAcsOptional() {
+  const { t } = useTranslation();
+  const on = useGenieacsEnabled();
+  if (on === undefined) return null;
+  if (on) {
+    return (<><GenieAcsSettings /><GenieAcsHealth /><AcsBulkOps /></>);
+  }
+  return (
+    <details className="rounded border border-line p-3 text-sm">
+      <summary className="cursor-pointer text-tx2">{t('pg_tr069.genieacsOptional')}</summary>
+      <p className="text-xs text-tx3 my-2">{t('pg_tr069.genieacsOptionalHint')}</p>
+      <GenieAcsSettings />
+    </details>
   );
 }
 

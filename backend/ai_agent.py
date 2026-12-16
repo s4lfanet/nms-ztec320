@@ -648,6 +648,9 @@ def tool_tr069(args):
     WAN/PPPoE, SSID, jumlah klien WiFi, terakhir lapor. Tidak menampilkan password."""
     from models import GenieacsDeviceMap
     import genieacs_client
+    if not genieacs_client.configured():
+        return {'tr069': 'GenieACS eksternal tidak dikonfigurasi (opsional). Pakai tool acs_native untuk data modem '
+                         '(Native ACS bawaan NMS).'}
     if not args.get('onu_id') and not args.get('query'):
         hours, stale = genieacs_client.stale_devices()
         faults = genieacs_client.fetch_faults(limit=50)
@@ -1160,7 +1163,7 @@ SYSTEM_PROMPT = (
     "Pilih tool yang tepat: lokasi/ODP pelanggan → onu_location; titik FTTH → ftth_node; port kosong → "
     "ftth_free_ports; port/uplink OLT → olt_detail; trafik → traffic; sering putus/riwayat → onu_history; "
     "situs/layanan populer (Facebook, X, YouTube, dst.) down atau DNS bermasalah → down_detector; "
-    "PPPoE/internet pelanggan → mikrotik; modem/SSID/WiFi → tr069 (GenieACS) dan acs_native (Native ACS bawaan NMS; cek keduanya bila salah satu kosong); router/switch/server yang dipantau SNMP "
+    "PPPoE/internet pelanggan → mikrotik; modem/SSID/WiFi → acs_native (Native ACS bawaan NMS, utama) dan tr069 (GenieACS eksternal, opsional; hanya bila dikonfigurasi); router/switch/server yang dipantau SNMP "
     "→ snmp_devices, satu perangkat → snmp_device, satu port/uplink-nya → snmp_port; cari MAC atau IP di "
     "jaringan (di port mana) → find_mac; pelanggan mengakses apa/Google/YouTube/Meta/TikTok/layanan teratas → traffic_flow, satu pelanggan → traffic_flow_client; serangan/brute force/login mencurigakan ke router MikroTik → mikrotik_security; VLAN di switch/port → snmp_vlans; sinyal klien wireless/AP → snmp_wireless; tagihan/kelebihan/komitmen bandwidth pelanggan → snmp_billing; sesi BGP/OSPF ada di sensor jenis 'routing' pada snmp_device (nilai 1 = sehat). Untuk keluhan pelanggan, mulai dari "
     "diagnose, tambah onu_location bila perlu kunjungan, lalu beri kesimpulan singkat. "

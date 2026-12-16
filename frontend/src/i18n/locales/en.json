@@ -1638,7 +1638,9 @@
     "bulkItem_done": "done",
     "bulkItem_queued": "queued",
     "bulkItem_failed": "failed",
-    "bulkItem_skipped": "skipped"
+    "bulkItem_skipped": "skipped",
+    "genieacsOptional": "External GenieACS (optional)",
+    "genieacsOptionalHint": "The built-in Native ACS is the primary ACS and is already active. Fill in the NBI URL below only if you still run a separate GenieACS; GenieACS features (TR-069 panel on ONU detail, faults, stale modems, bulk operations) only appear after that."
   },
   "pg_cf": {
     "failedToFetchStatus": "Failed to fetch status",
