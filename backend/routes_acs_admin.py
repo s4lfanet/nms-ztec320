@@ -2,19 +2,23 @@
 dan firmware per perangkat. Semua baca dari DB NMS kecuali status layanan & profil (API
 internal layanan ACS). Tidak ada data tiruan: bila layanan tidak terjangkau, respons
 menyatakannya (`service.reachable=false`)."""
+import hashlib
+import hmac
 import ipaddress
+import os
 import re
+import secrets
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, send_file
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
 import acs_autorefresh
 import acs_client
 from helpers import log_action, permission_required, super_admin_required, utc_iso
-from models import (AcsConfigChange, AcsDevice, AcsDeviceLabel, AcsDeviceMap, AcsDeviceTag, AcsFaultAck, AcsTask, ONU,
+from models import (AcsConfigChange, AcsDevice, AcsDeviceLabel, AcsDeviceMap, AcsDeviceTag, AcsFaultAck, AcsFile, AcsTask, ONU,
                     SystemConfig, db)
 
 bp = Blueprint('acs_admin', __name__)
@@ -140,6 +144,7 @@ def get_settings():
     return jsonify({'success': True, 'service': _service(),
                     'map_minutes': _cfg_int(*MAP_MINUTES),
                     'autorefresh_hours': acs_autorefresh.hours(),
+                    'files_base_url': files_base_url(),
                     'internal_url': acs_client.base_url()})
 
 
@@ -149,7 +154,7 @@ def get_settings():
 def put_settings():
     data = request.get_json(silent=True) or {}
     changes = {}
-    if 'map_minutes' in data or 'autorefresh_hours' not in data:
+    if 'map_minutes' in data or not any(k in data for k in ('autorefresh_hours', 'files_base_url')):
         try:
             v = int(data.get('map_minutes'))
         except (TypeError, ValueError):
@@ -162,6 +167,11 @@ def put_settings():
             return jsonify({'success': False, 'message': 'autorefresh_hours harus angka'}), 400
         lo, hi = acs_autorefresh.SETTING[2], acs_autorefresh.SETTING[3]
         changes[acs_autorefresh.SETTING[0]] = max(lo, min(hi, h))
+    if 'files_base_url' in data:
+        base, err = _clean_base_url(data.get('files_base_url'))
+        if err:
+            return jsonify({'success': False, 'message': err}), 400
+        changes[FILES_BASE_KEY] = base
     for key, val in changes.items():
         row = SystemConfig.query.filter_by(key=key).first()
         if row is None:
@@ -170,7 +180,8 @@ def put_settings():
         row.value = str(val)
     db.session.commit()
     log_action('acs_settings', 'acs', target='Native ACS', detail=', '.join(f'{k}={v}' for k, v in changes.items()))
-    return jsonify({'success': True, 'map_minutes': _cfg_int(*MAP_MINUTES), 'autorefresh_hours': acs_autorefresh.hours()})
+    return jsonify({'success': True, 'map_minutes': _cfg_int(*MAP_MINUTES), 'autorefresh_hours': acs_autorefresh.hours(),
+                    'files_base_url': files_base_url()})
 
 
 _URL_OK = re.compile(r'^[\x21-\x7e]+$')
@@ -206,6 +217,13 @@ def firmware(device_id):
     data = request.get_json(silent=True) or {}
     if data.get('confirm') != FIRMWARE_CONFIRM:
         return jsonify({'success': False, 'message': f'upgrade firmware butuh konfirmasi "{FIRMWARE_CONFIRM}"'}), 400
+    file_size, file_note = 0, None
+    if data.get('file_id') not in (None, ''):
+        f = db.session.get(AcsFile, data['file_id']) if isinstance(data['file_id'], int) else None
+        if f is None or f.file_type != FW_TYPE:
+            return jsonify({'success': False, 'message': 'berkas firmware tidak ditemukan'}), 404
+        data['url'] = file_url(f)
+        file_size, file_note = f.size, f.filename
     msg = validate_firmware_url(data.get('url'))
     if msg:
         return jsonify({'success': False, 'message': msg}), 400
@@ -222,7 +240,7 @@ def firmware(device_id):
             return onu_config.locked_response(lk)
     key = f'nms-fw-{int(_now().timestamp())}'
     req = {'rpc': 'Download', 'command_key': key, 'file_type': '1 Firmware Upgrade Image', 'url': data['url'],
-           'username': '', 'password': '', 'file_size': 0, 'target_file_name': '', 'delay_seconds': 0}
+           'username': '', 'password': '', 'file_size': file_size, 'target_file_name': '', 'delay_seconds': 0}
     try:
         task = acs_client.create_task(d.device_key, req, created_by=current_user.username,
                                       idempotency_key=f'fw{device_id}-{key}')
@@ -230,7 +248,7 @@ def firmware(device_id):
         return jsonify({'success': False, 'message': str(e)}), 503
     except acs_client.AcsRejected as e:
         return jsonify({'success': False, 'message': str(e)}), 400
-    log_action('acs_firmware', 'acs', target=d.device_key, detail=f'tugas #{task.get("id")} {urlparse(data["url"]).hostname}')
+    log_action('acs_firmware', 'acs', target=d.device_key, detail=f'tugas #{task.get("id")} {file_note or urlparse(data["url"]).hostname}')
     from routes_acs import _kick
     delivery, cr = _kick(d, current_user.username)
     return jsonify({'success': True, 'task': task, 'delivery': delivery, 'connection_request': cr})
@@ -508,3 +526,158 @@ def faults_ack():
     db.session.commit()
     log_action('acs_fault_ack', 'acs', detail=f'{len(ids)} fault ditandai ditangani')
     return jsonify({'success': True, 'acked': len(ids)})
+
+
+# ---------- Repositori berkas firmware/konfigurasi ----------
+
+FW_TYPE = '1 Firmware Upgrade Image'
+FILE_TYPES = (FW_TYPE, '3 Vendor Configuration File')
+FILES_BASE_KEY = 'acs_files_base_url'
+MAX_FILE_MB = 256
+MAX_FILES = 200
+
+
+def _files_dir():
+    return os.path.join(os.environ.get('NMS_DATA_DIR') or os.path.dirname(os.path.abspath(__file__)), 'instance', 'acs_files')
+
+
+def _clean_base_url(raw):
+    """URL dasar yang dapat dijangkau MODEM untuk mengunduh berkas ('' = pakai alamat NMS yang dibuka admin)."""
+    v = str(raw or '').strip().rstrip('/')
+    if not v:
+        return '', None
+    u = urlparse(v)
+    if u.scheme not in ('http', 'https') or not u.hostname or u.username or u.password or u.query or u.fragment \
+            or len(v) > 200 or not re.match(r'^[\x21-\x7e]+$', v):
+        return None, 'files_base_url harus http(s)://host[:port][/path] tanpa kredensial/query'
+    return v, None
+
+
+def files_base_url():
+    row = SystemConfig.query.filter_by(key=FILES_BASE_KEY).first()
+    return (row.value or '') if row else ''
+
+
+def file_url(f):
+    base = files_base_url() or request.url_root.rstrip('/')
+    return f'{base}/acs-files/{f.id}/{f.token}/{f.filename}'
+
+
+def _safe_name(name):
+    base = os.path.basename(str(name or '').replace('\\', '/'))
+    base = re.sub(r'[^A-Za-z0-9._-]', '_', base).lstrip('.')[:100]
+    return base
+
+
+def _file_dict(f, with_url):
+    out = {'id': f.id, 'filename': f.filename, 'file_type': f.file_type, 'description': f.description, 'size': f.size,
+           'sha256': f.sha256, 'downloads': f.downloads, 'last_download_at': utc_iso(f.last_download_at),
+           'created_at': utc_iso(f.created_at), 'created_by': f.created_by}
+    if with_url:
+        out['url'] = file_url(f)
+    return out
+
+
+@bp.route('/api/acs/files', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def files_list():
+    rows = AcsFile.query.order_by(AcsFile.id.desc()).limit(MAX_FILES).all()
+    manage = current_user.has_permission(_MANAGE)
+    return jsonify({'success': True, 'files': [_file_dict(f, manage) for f in rows], 'max_mb': MAX_FILE_MB,
+                    'base_url': files_base_url() or request.url_root.rstrip('/')})
+
+
+@bp.route('/api/acs/files', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def files_upload():
+    """Unggah berkas (multipart: file, file_type, description). Ukuran dihitung saat menulis, bukan dari header."""
+    if not current_user.has_permission('configure_onu'):
+        return jsonify({'success': False, 'message': 'butuh izin configure_onu'}), 403
+    up = request.files.get('file')
+    ftype = request.form.get('file_type') or FW_TYPE
+    desc = (request.form.get('description') or '').strip()[:200] or None
+    if up is None or ftype not in FILE_TYPES:
+        return jsonify({'success': False, 'message': 'berkas dan file_type (firmware/konfigurasi) wajib'}), 400
+    name = _safe_name(up.filename)
+    if not name:
+        return jsonify({'success': False, 'message': 'nama berkas tidak valid'}), 400
+    if AcsFile.query.count() >= MAX_FILES:
+        return jsonify({'success': False, 'message': f'maksimal {MAX_FILES} berkas; hapus yang tidak dipakai'}), 400
+    os.makedirs(_files_dir(), exist_ok=True)
+    tmp = os.path.join(_files_dir(), f'.up-{secrets.token_hex(8)}')
+    h, size = hashlib.sha256(), 0
+    try:
+        with open(tmp, 'wb') as out:
+            while True:
+                chunk = up.stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > MAX_FILE_MB * 1024 * 1024:
+                    raise ValueError(f'berkas lebih dari {MAX_FILE_MB} MB')
+                h.update(chunk)
+                out.write(chunk)
+        if size == 0:
+            raise ValueError('berkas kosong')
+        f = AcsFile(filename=name, file_type=ftype, description=desc, size=size, sha256=h.hexdigest(),
+                    token=secrets.token_urlsafe(24), created_at=_now(), created_by=current_user.username)
+        db.session.add(f)
+        db.session.flush()
+        os.replace(tmp, os.path.join(_files_dir(), f'{f.id}.bin'))
+        db.session.commit()
+    except ValueError as e:
+        db.session.rollback()
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return jsonify({'success': False, 'message': str(e)}), 400
+    except Exception:
+        db.session.rollback()
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    log_action('acs_file_upload', 'acs', target=name, detail=f'{size} byte sha256={f.sha256[:12]}')
+    return jsonify({'success': True, 'file': _file_dict(f, True)}), 201
+
+
+@bp.route('/api/acs/files/<int:file_id>', methods=['DELETE'])
+@login_required
+@permission_required(_MANAGE)
+def files_delete(file_id):
+    if not current_user.has_permission('configure_onu'):
+        return jsonify({'success': False, 'message': 'butuh izin configure_onu'}), 403
+    f = db.session.get(AcsFile, file_id)
+    if f is None:
+        return jsonify({'success': False, 'message': 'berkas tidak ditemukan'}), 404
+    name = f.filename
+    db.session.delete(f)
+    db.session.commit()
+    try:
+        os.remove(os.path.join(_files_dir(), f'{file_id}.bin'))
+    except FileNotFoundError:
+        pass
+    log_action('acs_file_delete', 'acs', target=name)
+    return jsonify({'success': True})
+
+
+@bp.route('/acs-files/<int:file_id>/<token>/<name>', methods=['GET'])
+def files_download(file_id, token, name):
+    """Unduhan oleh MODEM (tanpa login): hanya sah dengan token acak per berkas. Salah token/nama → 404 yang sama."""
+    f = db.session.get(AcsFile, file_id)
+    if f is None or not hmac.compare_digest(f.token, token) or name != f.filename:
+        return jsonify({'success': False, 'message': 'tidak ditemukan'}), 404
+    path = os.path.join(_files_dir(), f'{file_id}.bin')
+    if not os.path.isfile(path):
+        return jsonify({'success': False, 'message': 'tidak ditemukan'}), 404
+    rng = request.headers.get('Range', '')
+    if not rng or rng.startswith('bytes=0-'):   # hitung unduhan sekali, bukan tiap potongan
+        try:
+            AcsFile.query.filter_by(id=file_id).update({'downloads': AcsFile.downloads + 1, 'last_download_at': _now()})
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+    resp = send_file(path, mimetype='application/octet-stream', as_attachment=True, download_name=f.filename,
+                     conditional=True, max_age=0)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp

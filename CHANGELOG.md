@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: repositori berkas firmware
+- Tab baru **Berkas**: unggah firmware/konfigurasi (maks 256 MB) langsung ke NMS, lengkap dengan sha256 dan hitungan unduhan.
+- Upgrade firmware modem kini bisa memilih berkas dari repositori (tanpa menempel URL manual); URL manual tetap tersedia.
+- Modem mengunduh lewat URL ber-token per berkas; alamat dasar yang dijangkau modem bisa diatur admin.
+
 ## Fitur - Native ACS: tag modem dan daftar fault
 - Tag per modem (mis. `vip`, `rumah`): ditambah/dihapus di halaman detail, tampil sebagai chip di daftar, bisa difilter, dan bisa diberikan massal ke modem yang tampil di halaman.
 - Tab baru **Fault**: daftar tugas yang gagal dengan kode dan pesan fault dari modem, diringkas per kode, bisa difilter dan ditandai sudah ditangani.

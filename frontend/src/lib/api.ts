@@ -95,6 +95,7 @@ export interface AcsSupervisorStatus { state: string; message: string; pid: numb
 export interface AcsServiceResponse { success: boolean; external: boolean; settings: AcsServiceSettings; supervisor: AcsSupervisorStatus }
 export interface AcsCrResult { status: string; detail?: string }
 export interface AcsPendingDevice { device_key: string; oui: string; product_class: string; serial_number: string; manufacturer: string; last_ip: string; first_seen: number; last_seen: number; attempts: number }
+export interface AcsFileInfo { id: number; filename: string; file_type: string; description: string | null; size: number; sha256: string; downloads: number; last_download_at: string | null; created_at: string | null; created_by: string | null; url?: string }
 export interface AcsFaultRow extends AcsTaskRow { device_id?: number; serial?: string; model?: string | null; name?: string | null }
 export interface AcsFaultGroup { fault_code: number | null; fault_string: string | null; count: number }
 export interface AcsTaskRow { id: number; device_key: string; rpc: string; status: string; attempts: number; fault_code: number | null; fault_string: string | null; created_by: string | null; created_at: string | null; finished_at: string | null; onu: { id: number; name: string } | null }
@@ -264,7 +265,17 @@ export const api = {
   acsTagsBulk: (body: { device_ids: number[]; add?: string[]; remove?: string[] }) => request<{ success: boolean; devices: number; added: number; removed: number; skipped: number }>('/api/acs/tags/bulk', { method: 'POST', body: JSON.stringify(body) }),
   acsFaults: (p: { acked?: boolean; code?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; groups: AcsFaultGroup[]; faults: AcsFaultRow[] }>(`/api/acs/faults?${new URLSearchParams(Object.entries({ acked: p.acked ? '1' : '', code: p.code ?? '', page: String(p.page ?? 1), per_page: String(p.per_page ?? 50) }).filter(([, v]) => v !== '') as [string, string][])}`),
   acsFaultsAck: (body: { task_ids?: number[]; all?: boolean; code?: string }) => request<{ success: boolean; acked: number }>('/api/acs/faults/ack', { method: 'POST', body: JSON.stringify(body) }),
-  acsFirmware: (deviceId: number, url: string, confirm: string) => request<{ success: boolean; task: { id: number } }>(`/api/acs/devices/${deviceId}/firmware`, { method: 'POST', body: JSON.stringify({ url, confirm }) }),
+  acsFirmware: (deviceId: number, src: { url?: string; file_id?: number }, confirm: string) => request<{ success: boolean; task: { id: number } }>(`/api/acs/devices/${deviceId}/firmware`, { method: 'POST', body: JSON.stringify({ ...src, confirm }) }),
+  acsFiles: () => request<{ success: boolean; files: AcsFileInfo[]; max_mb: number; base_url: string }>('/api/acs/files'),
+  acsFileUpload: async (file: File, fileType: string, description: string) => {
+    const fd = new FormData(); fd.append('file', file); fd.append('file_type', fileType); fd.append('description', description);
+    const res = await fetch(`${BASE}/api/acs/files`, { method: 'POST', body: fd, credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(data.message || `HTTP ${res.status}`, data.error_code, res.status, data);
+    return data as { success: boolean; file: AcsFileInfo };
+  },
+  acsFileDelete: (id: number) => request<{ success: boolean }>(`/api/acs/files/${id}`, { method: 'DELETE' }),
+  acsFilesBaseUrl: (files_base_url: string) => request<{ success: boolean; files_base_url: string }>('/api/acs/settings', { method: 'PUT', body: JSON.stringify({ files_base_url }) }),
   onuAcsCancelTask: (id: number, taskId: number) => request<{ success: boolean; message?: string }>(`/api/onu/${id}/acs/tasks/${taskId}/cancel`, { method: 'POST' }),
   acsDevice: (id: number) => request<AcsDeviceDetail>(`/api/acs/devices/${id}`),
   acsDeviceAction: (id: number, action: AcsAction, confirm?: string) => request<{ success: boolean; task: { id: number; status: string }; delivery: string; connection_request?: AcsCrResult }>(`/api/acs/devices/${id}/action`, { method: 'POST', body: JSON.stringify(confirm ? { action, confirm } : { action }) }),

@@ -3,7 +3,7 @@ import { linkAcs } from '../lib/acsLink';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { HardDriveDownload, Link2, RefreshCw, Router, Search, Tag } from 'lucide-react';
+import { Copy, HardDriveDownload, Link2, RefreshCw, Router, Search, Tag, Trash2, Upload } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Badge, Button, Card, EmptyState, LoadingOverlay, Modal, Notice, Tabs } from '../components/ui';
@@ -15,8 +15,8 @@ import { useHasPerm } from '../hooks/useHasPerm';
 import { AcsProvisionPanel } from '../components/acs/AcsProvisionPanel';
 import { OnlineDot, RxValue, useRxRanges } from '../components/acs/AcsParts';
 
-type TabKey = 'overview' | 'devices' | 'tasks' | 'faults' | 'profiles' | 'provision' | 'settings';
-const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'faults', 'profiles', 'provision', 'settings'];
+type TabKey = 'overview' | 'devices' | 'tasks' | 'faults' | 'files' | 'profiles' | 'provision' | 'settings';
+const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'faults', 'files', 'profiles', 'provision', 'settings'];
 const TASK_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'accent' | 'neutral'> = {
   queued: 'info', running: 'accent', completed: 'success', failed: 'danger', unknown: 'warning', expired: 'neutral', cancelled: 'neutral',
 };
@@ -56,6 +56,7 @@ export function AcsNative() {
       {tab === 'devices' && <Devices />}
       {tab === 'tasks' && <Tasks />}
       {tab === 'faults' && <Faults />}
+      {tab === 'files' && <Files />}
       {tab === 'profiles' && <Profiles />}
       {tab === 'provision' && <AcsProvisionPanel />}
       {tab === 'settings' && <Settings />}
@@ -155,6 +156,9 @@ function Devices() {
   const [page, setPage] = useState(1);
   const [fw, setFw] = useState<AcsListDevice | null>(null);
   const [url, setUrl] = useState('');
+  const [fileId, setFileId] = useState(0);
+  const filesQ = useQuery({ queryKey: ['acs-files'], queryFn: api.acsFiles, enabled: canFw });
+  const fwFiles = (filesQ.data?.files ?? []).filter(f => f.file_type.startsWith('1 '));
   const [word, setWord] = useState('');
   const [per, setPer] = useState(50);
   const [sort, setSort] = useState('inform');
@@ -173,7 +177,7 @@ function Devices() {
     onError: e => toast.error((e as Error).message),
   });
   const upgrade = useMutation({
-    mutationFn: () => api.acsFirmware(fw!.id, url, word),
+    mutationFn: () => api.acsFirmware(fw!.id, fileId ? { file_id: fileId } : { url }, word),
     onSuccess: () => { toast.info(t('acsm.fwQueued')); setFw(null); },
     onError: e => toast.error((e as Error).message),
   });
@@ -276,7 +280,7 @@ function Devices() {
               </div>
               <div className="col-span-2 md:col-span-1 flex items-center justify-end gap-1">
                 <Link className="btn-secondary" to={`/dashboard/acs/devices/${d.id}`}>{t('acsd.detail')}</Link>
-                {canFw && <Button variant="ghost" icon={<HardDriveDownload size={13} />} onClick={() => { setFw(d); setUrl(''); setWord(''); }}>{t('acsm.firmware')}</Button>}
+                {canFw && <Button variant="ghost" icon={<HardDriveDownload size={13} />} onClick={() => { setFw(d); setUrl(''); setFileId(0); setWord(''); }}>{t('acsm.firmware')}</Button>}
               </div>
             </div>
             );
@@ -299,16 +303,100 @@ function Devices() {
       <Modal open={!!fw} onClose={() => !upgrade.isPending && setFw(null)} size="sm" title={t('acsm.fwTitle')}
         footer={<div className="flex gap-2 justify-end">
           <Button variant="secondary" onClick={() => setFw(null)} disabled={upgrade.isPending}>{t('common.cancel')}</Button>
-          <Button variant="danger" loading={upgrade.isPending} disabled={!url || word !== FW_WORD} onClick={() => upgrade.mutate()}>{t('acsm.firmware')}</Button>
+          <Button variant="danger" loading={upgrade.isPending} disabled={(!url && !fileId) || word !== FW_WORD} onClick={() => upgrade.mutate()}>{t('acsm.firmware')}</Button>
         </div>}>
         <div className="space-y-3 text-sm">
           <p className="text-tx2">{t('acsm.fwWarn', { dev: fw ? `${fw.model_name || fw.product_class} ${fw.serial_number}` : '' })}</p>
-          <label className="block"><span className="label-sm">{t('acsm.fwUrl')}</span>
-            <input className="input-field" value={url} onChange={e => setUrl(e.target.value.trim())} placeholder="https://…/firmware.bin" /></label>
+          {fwFiles.length > 0 && (
+            <label className="block"><span className="label-sm">{t('acsm.files.pick')}</span>
+              <select className="input-field" value={fileId} onChange={e => setFileId(Number(e.target.value))}>
+                <option value={0}>{t('acsm.files.manual')}</option>
+                {fwFiles.map(f => <option key={f.id} value={f.id}>{f.filename} · {fmtSize(f.size)}</option>)}
+              </select></label>
+          )}
+          {!fileId && (
+            <label className="block"><span className="label-sm">{t('acsm.fwUrl')}</span>
+              <input className="input-field" value={url} onChange={e => setUrl(e.target.value.trim())} placeholder="https://…/firmware.bin" /></label>
+          )}
           <label className="block"><span className="label-sm">{t('acsn.factoryType', { word: FW_WORD })}</span>
             <input className="input-field" value={word} onChange={e => setWord(e.target.value)} autoComplete="off" /></label>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+function fmtSize(n: number) {
+  return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+function Files() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const hasPerm = useHasPerm();
+  const canWrite = hasPerm('genieacs_manage') && hasPerm('configure_onu');
+  const isAdmin = hasPerm('super_admin');
+  const { data, isLoading } = useQuery({ queryKey: ['acs-files'], queryFn: api.acsFiles });
+  const [picked, setPicked] = useState<File | null>(null);
+  const [ftype, setFtype] = useState('1 Firmware Upgrade Image');
+  const [desc, setDesc] = useState('');
+  const [base, setBase] = useState<string | null>(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: ['acs-files'] });
+  const upload = useMutation({
+    mutationFn: () => api.acsFileUpload(picked!, ftype, desc),
+    onSuccess: () => { toast.success(t('acsm.files.uploaded')); setPicked(null); setDesc(''); refresh(); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const del = useMutation({ mutationFn: (id: number) => api.acsFileDelete(id), onSuccess: refresh, onError: e => toast.error((e as Error).message) });
+  const saveBase = useMutation({
+    mutationFn: () => api.acsFilesBaseUrl(base ?? ''),
+    onSuccess: () => { toast.success(t('acsm.saved')); setBase(null); refresh(); },
+    onError: e => toast.error((e as Error).message),
+  });
+  if (isLoading || !data) return <LoadingOverlay />;
+  const copy = (u?: string) => { if (u) navigator.clipboard?.writeText(u).then(() => toast.success(t('acsm.files.copied'))); };
+  return (
+    <div className="space-y-3">
+      {canWrite && (
+        <Card title={t('acsm.files.upload')}>
+          <div className="flex flex-wrap items-end gap-2 text-sm">
+            <label className="block min-w-[14rem] flex-1"><span className="label-sm">{t('acsm.files.file', { n: data.max_mb })}</span>
+              <input className="input-field" type="file" onChange={e => setPicked(e.target.files?.[0] ?? null)} /></label>
+            <label className="block"><span className="label-sm">{t('acsm.files.type')}</span>
+              <select className="input-field" value={ftype} onChange={e => setFtype(e.target.value)}>
+                <option value="1 Firmware Upgrade Image">{t('acsm.files.firmware')}</option>
+                <option value="3 Vendor Configuration File">{t('acsm.files.config')}</option>
+              </select></label>
+            <label className="block min-w-[10rem] flex-1"><span className="label-sm">{t('acsm.files.desc')}</span>
+              <input className="input-field" maxLength={200} value={desc} onChange={e => setDesc(e.target.value)} /></label>
+            <Button icon={<Upload size={14} />} loading={upload.isPending} disabled={!picked} onClick={() => upload.mutate()}>{t('acsm.files.uploadBtn')}</Button>
+          </div>
+        </Card>
+      )}
+      {isAdmin && (
+        <Card title={t('acsm.files.baseTitle')}>
+          <div className="flex flex-wrap items-end gap-2 text-sm">
+            <input className="input-field flex-1 min-w-[16rem]" value={base ?? data.base_url} placeholder="http://192.168.54.131:5000" onChange={e => setBase(e.target.value.trim())} />
+            <Button loading={saveBase.isPending} disabled={base === null} onClick={() => saveBase.mutate()}>{t('acsm.save')}</Button>
+          </div>
+          <p className="text-xs text-tx3 mt-2">{t('acsm.files.baseHint')}</p>
+        </Card>
+      )}
+      {data.files.length === 0 ? <p className="text-xs text-tx3">{t('acsm.files.none')}</p> : (
+        <div className="space-y-1.5">
+          {data.files.map(f => (
+            <div key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded bg-glass px-3 py-2 text-xs">
+              <div className="min-w-0 flex-1">
+                <div className="font-medium truncate">{f.filename} <Badge variant={f.file_type.startsWith('1 ') ? 'accent' : 'info'}>{f.file_type.startsWith('1 ') ? t('acsm.files.firmware') : t('acsm.files.config')}</Badge></div>
+                <div className="text-tx3 truncate">{fmtSize(f.size)} · sha256 <span className="font-mono">{f.sha256.slice(0, 12)}</span> · {t('acsm.files.dl', { n: f.downloads })}{f.description ? ` · ${f.description}` : ''}</div>
+              </div>
+              {f.url && <Button variant="ghost" icon={<Copy size={13} />} onClick={() => copy(f.url)}>{t('acsm.files.copy')}</Button>}
+              {canWrite && <Button variant="ghost" icon={<Trash2 size={13} />} loading={del.isPending && del.variables === f.id}
+                onClick={() => confirm({ title: t('acsm.files.delTitle'), message: t('acsm.files.delMsg', { name: f.filename }), confirmLabel: t('common.delete'), variant: 'danger' }).then(ok => ok && del.mutate(f.id))}>{t('common.delete')}</Button>}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
