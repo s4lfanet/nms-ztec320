@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan — Performa: cache nama IP Trafik Aplikasi (CPU & RAM lonjakan saat start)
+- Tabel `flow_ip_names` bisa mencapai ratusan ribu baris (di produksi 519 ribu) dan dimuat seluruhnya sebagai objek ORM tiap NMS start, membuat thread `flow-resolver` memakai CPU tinggi dan menambah ratusan MB RAM. Kini hanya kolom yang perlu dan hanya baris yang masih berlaku yang dimuat (disaring di SQL, dialirkan).
+- Baris kedaluwarsa dipangkas tiap jam sesuai masa berlaku cache (nama 7 hari, tak dikenal 1 hari; sebelumnya 14 hari).
+- Penyimpanan hasil DNS/rDNS memakai upsert massal per potongan (sebelumnya satu query per IP), dan pembacaan DNS cache router hanya menulis IP yang baru/berubah.
+
 ## Fitur — Native ACS: tampilan perangkat didesain ulang (daftar + halaman detail mandiri)
 - Daftar perangkat kini berupa baris ringkas bergaya dashboard ACS: titik online/offline, model & serial, IP WAN, RX optik berwarna (rentang yang sama dengan Semua ONU), suhu, jumlah klien WiFi, Inform terakhir, dan tautan ke ONU. Filter baru Online/Offline (online = Inform dalam 2 jam terakhir).
 - Halaman detail perangkat mandiri `/dashboard/acs/devices/:id` (tab Ringkasan, Parameter, Tugas, Peristiwa): berjalan walau belum ada ONU tertaut; kandidat ONU bisa ditautkan dari sini. Parameter dapat disaring per kelompok (WAN/WLAN/LAN/Optik/Perangkat); rahasia tetap disamarkan server.

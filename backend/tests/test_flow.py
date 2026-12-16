@@ -124,6 +124,33 @@ def test_resolver_cache_and_store(ctx):
     assert fn.lookup('9.9.9.9') == 'YouTube'
 
 
+def test_load_cache_only_fresh_rows_and_prune_expired(ctx):
+    from datetime import datetime, timedelta, timezone
+    from models import FlowIpName, db
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.session.add_all([
+        FlowIpName(ip='1.1.1.1', name='a', service='Fresh', source='dns', resolved_at=now - timedelta(days=2)),
+        FlowIpName(ip='1.1.1.2', name='b', service='Old', source='dns', resolved_at=now - timedelta(days=9)),
+        FlowIpName(ip='1.1.1.3', name='', service='', source='none', resolved_at=now - timedelta(hours=2)),
+        FlowIpName(ip='1.1.1.4', name='', service='', source='none', resolved_at=now - timedelta(days=3)),
+    ])
+    db.session.commit()
+    fn._cache.clear()
+    fn.load_cache()
+    assert fn.lookup('1.1.1.1') == 'Fresh' and fn.lookup('1.1.1.3') == fn.OTHER
+    assert fn.lookup('1.1.1.2') is None and fn.lookup('1.1.1.4') is None   # kedaluwarsa → tidak dimuat
+    assert fn.prune_names() == 2
+    assert {r.ip for r in FlowIpName.query.all()} == {'1.1.1.1', '1.1.1.3'}
+
+
+def test_store_handles_many_entries_in_chunks(ctx):
+    from models import FlowIpName
+    fn._cache.clear()
+    n = fn._STORE_CHUNK * 2 + 5
+    fn._store({f'10.0.{i // 250}.{i % 250}': ('h.example.org', 'example.org', 'rdns') for i in range(n)})
+    assert FlowIpName.query.count() >= n and fn.lookup('10.0.0.1') == 'example.org'
+
+
 def test_settings_roundtrip_and_clamp(ctx):
     assert fc.get_settings()['flow_port'] == 2055 and fc.get_settings()['flow_enabled'] == 0
     fc.save_settings({'flow_enabled': 1, 'flow_port': 80, 'flow_local_nets': '10.0.0.0/8, bukan-ip, 172.16.5.0/24'})

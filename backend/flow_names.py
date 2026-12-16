@@ -144,28 +144,63 @@ def lookup(ip):
 
 
 def load_cache():
-    from models import FlowIpName
+    """Isi cache memori dari DB. Hanya kolom yang perlu dan hanya baris yang masih berlaku (disaring di SQL,
+    dialirkan per potongan) — dulu seluruh tabel (ratusan ribu baris) dimuat sebagai objek ORM tiap start."""
+    from sqlalchemy import and_, or_
+    from models import db, FlowIpName
     now = datetime.now(timezone.utc).replace(tzinfo=None)
+    fresh = or_(and_(FlowIpName.service != '', FlowIpName.resolved_at >= now - TTL_NAMED),
+                and_(or_(FlowIpName.service == '', FlowIpName.service.is_(None)), FlowIpName.resolved_at >= now - TTL_NONE))
+    q = db.session.query(FlowIpName.ip, FlowIpName.service).filter(fresh).execution_options(yield_per=5000)
+    loaded = {ip: (svc or OTHER) for ip, svc in q}
     with _cache_lock:
         _cache.clear()
-        for r in FlowIpName.query.all():
-            ttl = TTL_NAMED if r.service else TTL_NONE
-            if r.resolved_at and now - r.resolved_at < ttl:
-                _cache[r.ip] = r.service or OTHER
+        _cache.update(loaded)
+
+
+def prune_names(now=None):
+    """Buang baris yang sudah lewat masa berlaku (nama 7 hari, tak dikenal 1 hari). Mengembalikan jumlah baris."""
+    from sqlalchemy import and_, or_
+    from models import db, FlowIpName
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    expired = or_(FlowIpName.resolved_at.is_(None),
+                  and_(FlowIpName.service != '', FlowIpName.resolved_at < now - TTL_NAMED),
+                  and_(or_(FlowIpName.service == '', FlowIpName.service.is_(None)), FlowIpName.resolved_at < now - TTL_NONE))
+    n = FlowIpName.query.filter(expired).delete(synchronize_session=False)
+    db.session.commit()
+    return n
+
+
+_STORE_CHUNK = 400
 
 
 def _store(entries):
-    """entries = {ip: (name, service, source)} → DB + cache memori."""
+    """entries = {ip: (name, service, source)} → DB (upsert massal) + cache memori.
+    Nama dari DNS cache router tidak ditimpa hasil reverse DNS / "tak ada" selama masih berlaku."""
+    from sqlalchemy.dialects.sqlite import insert
     from models import db, FlowIpName
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    for ip, (name, svc, src) in entries.items():
-        row = db.session.get(FlowIpName, ip) or FlowIpName(ip=ip)
-        # nama dari DNS cache router tidak ditimpa oleh hasil reverse DNS / "tak ada"
-        if row.source == 'dns' and src != 'dns' and row.resolved_at and now - row.resolved_at < TTL_NAMED:
-            continue
-        row.name, row.service, row.source, row.resolved_at = (name or '')[:255], svc or '', src, now
-        db.session.add(row)
-        _cache[ip] = svc or OTHER
+    items = list(entries.items())
+    tbl = FlowIpName.__table__
+    for i in range(0, len(items), _STORE_CHUNK):
+        chunk = items[i:i + _STORE_CHUNK]
+        ips = [ip for ip, _ in chunk]
+        # baris dns yang masih berlaku dilindungi (satu query per potongan)
+        keep = {ip for (ip,) in db.session.query(FlowIpName.ip).filter(
+            FlowIpName.ip.in_(ips), FlowIpName.source == 'dns', FlowIpName.resolved_at >= now - TTL_NAMED)}
+        rows = [{'ip': ip, 'name': (name or '')[:255], 'service': svc or '', 'source': src, 'resolved_at': now}
+                for ip, (name, svc, src) in chunk]
+        ins = insert(tbl).values(rows)
+        ex = ins.excluded
+        stmt = ins.on_conflict_do_update(
+            index_elements=['ip'],
+            set_={'name': ex.name, 'service': ex.service, 'source': ex.source, 'resolved_at': ex.resolved_at},
+            where=~((tbl.c.source == 'dns') & (ex.source != 'dns') & (tbl.c.resolved_at >= now - TTL_NAMED)))
+        db.session.execute(stmt)
+        for ip, (name, svc, src) in chunk:
+            if src != 'dns' and ip in keep:
+                continue
+            _cache[ip] = svc or OTHER
     db.session.commit()
 
 
@@ -215,6 +250,8 @@ def refresh_dns_from_routers():
                                 dev.api_password, timeout=15) as cli:
                 rows = cli.read('ip/dns/cache', props='name,data,type')
             for ip, (name, svc) in dns_map_from_rows(rows).items():
+                if _cache.get(ip) == svc:
+                    continue  # sudah tercatat sama → jangan tulis ulang tiap siklus (DNS cache router bisa ratusan ribu IP)
                 learned[ip] = (name, svc, 'dns')
         except Exception as e:
             logger.info('flow dns cache %s: %s', dev.name, e)
@@ -266,9 +303,13 @@ def run_resolver(app, agg):
             logger.warning('flow cache load failed: %s', e)
         agg.resolve = lookup
         last_dns = 0.0
+        last_prune = 0.0
         while True:
             try:
                 cfg = flow_collector.get_settings()
+                if time.time() - last_prune >= 3600:
+                    last_prune = time.time()
+                    prune_names()
                 if cfg['flow_enabled']:
                     if time.time() - last_dns >= cfg['flow_dns_minutes'] * 60:
                         last_dns = time.time()
