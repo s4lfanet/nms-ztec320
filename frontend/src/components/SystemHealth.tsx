@@ -190,6 +190,8 @@ function ConnectionTestCard() {
   );
 }
 
+const rate = (bps: number) => bps >= 1048576 ? `${(bps / 1048576).toFixed(1)} MB/s` : `${Math.round(bps / 1024)} KB/s`;
+
 /** Pemakaian CPU/memori proses NMS per job latar (dasar keputusan migrasi bertahap ke Rust). */
 function ProcessCard({ proc }: { proc: ProcessStats }) {
   const { t } = useTranslation();
@@ -231,10 +233,25 @@ function ProcessCard({ proc }: { proc: ProcessStats }) {
             {proc.iowait_pct != null && <span className={cn('text-xs tabular-nums', proc.iowait_pct >= 10 ? 'text-warning' : 'text-tx3')}>{t('syshealth.procIowait', { p: proc.iowait_pct })}</span>}
           </div>
           <p className="mb-2 text-xs text-tx3">{t('syshealth.procTopHint')}</p>
+          {proc.cpu_breakdown && (
+            <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
+              {(['user', 'system', 'irq', 'steal', 'iowait'] as const).filter(k => proc.cpu_breakdown![k] != null).map(k => {
+                const v = proc.cpu_breakdown![k] as number;
+                const warn = (k === 'steal' && v >= 5) || (k === 'iowait' && v >= 10) || (k === 'irq' && v >= 15);
+                return <span key={k} className={warn ? 'text-warning font-medium' : 'text-tx2'}>{t(`syshealth.cpu_${k}`)} {v}%</span>;
+              })}
+            </div>
+          )}
+          {proc.disk && (
+            <p className={cn('mb-2 text-xs tabular-nums', (proc.disk.util_pct ?? 0) >= 70 ? 'text-warning font-medium' : 'text-tx2')}>
+              {t('syshealth.diskLine', { r: rate(proc.disk.read_bps), w: rate(proc.disk.write_bps) })}{proc.disk.util_pct != null ? ` · ${t('syshealth.diskBusy', { p: proc.disk.util_pct })}` : ''}
+            </p>
+          )}
           <div className="divide-y divide-line text-sm">
             {proc.top!.map(r => (
               <div key={r.name} className="flex items-center justify-between gap-3 py-1">
                 <span className="min-w-0 truncate font-mono text-xs">{r.name}{r.procs > 1 ? ` ×${r.procs}` : ''}</span>
+                {r.write_bps != null && r.write_bps >= 1024 && <span className="flex-shrink-0 text-xs tabular-nums text-warning">{t('syshealth.procWrite', { w: rate(r.write_bps) })}</span>}
                 <span className="flex-shrink-0 text-xs tabular-nums text-tx3">{mb(r.rss)}</span>
                 <strong className="w-14 flex-shrink-0 text-right tabular-nums">{r.cpu_pct}%</strong>
               </div>

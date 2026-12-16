@@ -3363,8 +3363,16 @@
     "procIdle": "Semua job latar sedang idle.",
     "procTotal": "{{s}} dtk CPU total",
     "procTop": "Proses teratas di server",
-    "procTopHint": "Semua proses di server ini (digabung per nama), bukan hanya NMS. Dipakai untuk mencari siapa yang memakai CPU.",
-    "procIowait": "menunggu disk {{p}}%"
+    "procTopHint": "Semua proses di server ini (digabung per nama), bukan hanya NMS. Baris CPU = rincian waktu CPU seluruh server; steal tinggi berarti host VPS yang memakai inti, tunggu disk tinggi berarti disk lambat.",
+    "procIowait": "menunggu disk {{p}}%",
+    "cpu_user": "user",
+    "cpu_system": "kernel",
+    "cpu_irq": "jaringan (softirq)",
+    "cpu_steal": "steal (host VPS)",
+    "cpu_iowait": "tunggu disk",
+    "diskLine": "Disk: baca {{r}} · tulis {{w}}",
+    "diskBusy": "sibuk {{p}}%",
+    "procWrite": "tulis {{w}}"
   },
   "flow": {
     "tab": "Trafik Aplikasi",
