@@ -20,7 +20,9 @@ pub async fn connect(cfg: &Config) -> Result<AnyPool, sqlx::Error> {
                 if is_sqlite {
                     // Flask juga menulis ke file yang sama: tunggu kunci, jangan langsung gagal.
                     // Mode jurnal (WAL) diatur oleh NMS, tidak diubah dari sini.
-                    sqlx::query("PRAGMA busy_timeout = 5000")
+                    // 15 dtk: transaksi tulis sync OLT di Flask bisa menahan kunci lebih dari 5 dtk
+                    // (log VPS: "database is locked" pada simpan Inform).
+                    sqlx::query("PRAGMA busy_timeout = 15000")
                         .execute(&mut *conn)
                         .await?;
                     // Batasi berkas -wal setelah checkpoint (64 MB). Tanpa ini WAL tetap sebesar
@@ -36,6 +38,14 @@ pub async fn connect(cfg: &Config) -> Result<AnyPool, sqlx::Error> {
         .connect_lazy(&cfg.database_url)?;
     tracing::info!(db = %redact_url(&cfg.database_url), max = cfg.db_max_connections, "pool database disiapkan");
     Ok(pool)
+}
+
+/// Kesalahan "database terkunci/sibuk" (SQLite code 5/6, Postgres deadlock/serialisasi).
+pub fn is_busy(e: &sqlx::Error) -> bool {
+    let m = e.to_string().to_lowercase();
+    m.contains("database is locked")
+        || m.contains("database table is locked")
+        || m.contains("deadlock")
 }
 
 /// `SELECT 1` dengan batas waktu; dipakai `/readyz`.

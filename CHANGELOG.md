@@ -2,6 +2,9 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan - Native ACS: Inform tidak hilang saat database sibuk
+- Waktu tunggu kunci database ACS dinaikkan (5 → 15 detik) dan simpan Inform dicoba ulang sekali, sehingga sync OLT yang berjalan bersamaan tidak membuat Inform modem gagal tersimpan (`database is locked`).
+
 ## Perbaikan - Native ACS: kredensial Connection Request dibaca otomatis
 - Kolom username/password Connection Request dihapus dari Pengaturan (tidak perlu diisi).
 - Saat modem Inform dan kredensial CR-nya belum dikenal, ACS mengantrekan pembacaan `ManagementServer.ConnectionRequestUsername/Password` sendiri (maks sekali per 15 menit per modem), tanpa menunggu "Ambil parameter".

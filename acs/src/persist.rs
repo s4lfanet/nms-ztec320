@@ -489,7 +489,13 @@ impl EventSink for DbEventSink {
 
     fn inform<'a>(&'a self, i: &'a Inform, peer: Option<IpAddr>) -> BoxFut<'a, ()> {
         Box::pin(async move {
-            match self.db.record_inform(i, peer).await {
+            let mut res = self.db.record_inform(i, peer).await;
+            // Terkunci oleh penulis lain (mis. sync OLT): coba sekali lagi setelah jeda singkat.
+            if matches!(&res, Err(e) if crate::db::is_busy(e)) {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                res = self.db.record_inform(i, peer).await;
+            }
+            match res {
                 Ok(id) => tracing::debug!(device = %i.device.key(), id, "inform tersimpan"),
                 Err(e) => {
                     self.failures
