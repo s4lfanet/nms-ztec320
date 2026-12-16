@@ -1,5 +1,6 @@
 """Shared sync helper — saves poll_olt results to DB.
 Used by app.py (manual sync, auto-sync after ONU action) and auto_sync.py (cronjob)."""
+import os
 import re
 import time
 import logging
@@ -10,6 +11,14 @@ from models import (db, OLT, ONU, OLTSyncStatus, OLTCard, OLTPort, OLTUplink,
                     Notification)
 
 logger = logging.getLogger(__name__)
+
+# Commit tiap N ONU saat menyimpan hasil sinkron (bawaan 100). Dulu tiap 10 ONU, dan tiap commit
+# meng-expire semua objek ONU sehingga akses atribut berikutnya memuat ulang baris satu per satu
+# (ribuan SELECT per OLT). Lihat docs/RUST_MIGRATION.md (ukuran skala).
+try:
+    SYNC_COMMIT_EVERY = max(10, int(os.environ.get('SYNC_COMMIT_EVERY', '100')))
+except ValueError:
+    SYNC_COMMIT_EVERY = 100
 
 # Vendor names that should not be stored as actual_type (they are vendor names, not model types)
 _VENDOR_NAMES = {'zte', 'huawei', 'fiberhome', 'alcatel-lucent', 'eci', 'unknown', 'all'}
@@ -535,7 +544,7 @@ def _save_sync_result(olt, result, sync, light=False):
         elif onu.status == 'offline': offline += 1
         else: other += 1
 
-        if i % 10 == 0:
+        if i % SYNC_COMMIT_EVERY == 0:
             db.session.commit()
 
     stale_count = 0
@@ -646,9 +655,13 @@ def save_sync_result(olt, result, sync, light=False):
     tidak berubah. Dipakai untuk melihat apakah waktu sync habis di jaringan
     (SNMP/CLI) atau di penulisan database."""
     t0 = time.perf_counter()
+    sess = db.session()
+    prev_expire = sess.expire_on_commit
+    sess.expire_on_commit = False       # tanpa ini tiap commit memaksa muat-ulang tiap objek ONU (N+1)
     try:
         return _save_sync_result(olt, result, sync, light=light)
     finally:
+        sess.expire_on_commit = prev_expire
         try:
             logger.info(
                 "[timing] save olt=%s mode=%s onus=%s db_secs=%.2f",
