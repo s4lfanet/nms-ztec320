@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { linkAcs } from '../lib/acsLink';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -158,8 +159,8 @@ function Devices() {
   const [sort, setSort] = useState('inform');
   const { data, isLoading, isFetching } = useQuery({ queryKey: ['acs-devices', filter, q, page, per, sort], queryFn: () => api.acsDevices({ filter, q, page, per_page: per, sort }), placeholderData: prev => prev });
   const link = useMutation({
-    mutationFn: ({ d, onu }: { d: number; onu: number }) => api.acsMapLink(d, onu),
-    onSuccess: () => { toast.success(t('acsn.linked')); qc.invalidateQueries({ queryKey: ['acs-devices'] }); },
+    mutationFn: ({ d, onu }: { d: number; onu: number }) => linkAcs(d, onu, t),
+    onSuccess: r => { if (r.success) { toast.success(t('acsn.linked')); qc.invalidateQueries({ queryKey: ['acs-devices'] }); } },
     onError: e => toast.error((e as Error).message),
   });
   const upgrade = useMutation({

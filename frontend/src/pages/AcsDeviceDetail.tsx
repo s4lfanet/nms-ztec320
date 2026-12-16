@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { linkAcs } from '../lib/acsLink';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -56,8 +57,8 @@ export function AcsDeviceDetail() {
     onError: e => toast.error((e as Error).message),
   });
   const link = useMutation({
-    mutationFn: (onuId: number) => api.acsMapLink(deviceId, onuId),
-    onSuccess: () => { toast.success(t('acsn.linked')); refresh(); },
+    mutationFn: (onuId: number) => linkAcs(deviceId, onuId, t),
+    onSuccess: r => { if (r.success) { toast.success(t('acsn.linked')); refresh(); } },
     onError: e => toast.error((e as Error).message),
   });
 

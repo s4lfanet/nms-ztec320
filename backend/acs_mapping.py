@@ -266,7 +266,7 @@ def manual_link(device_id, onu_id, by_user, replace=False):
         return by_dev
     others = [m for m in (by_dev, by_onu) if m is not None]
     if others and not replace:
-        raise MapConflict('ONU atau perangkat sudah tertaut; kirim replace=true untuk mengganti')
+        raise MapConflict('ONU atau perangkat sudah tertaut ke pasangan lain; ganti tautan lama?')
     for m in others:
         _history(m.onu_id, _device_key(m.device_id), 'replace', m.confidence, by_user, 'diganti tautan manual')
         db.session.delete(m)
