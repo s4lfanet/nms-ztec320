@@ -506,8 +506,6 @@ function ServiceCard() {
                   <option value="known_only">{t('acsm.enrol.known_only')}</option>
                 </select></label>
               {field('informs_per_min', t('acsm.rateLimit'), 'number', { min: 0, max: 100000 })}
-              {field('cr_username', t('acsm.svcCrUser'), 'text', { autoComplete: 'off' })}
-              {pwField('cr_password', data.settings.has_cr_password, t('acsm.svcCrPw'))}
             </div>
             {field('cr_allow_cidrs', t('acsm.svcCrCidrs'), 'text', { placeholder: '10.0.0.0/8, 100.64.0.0/10' })}
             <p className="text-xs text-tx3">{t('acsm.svcHint', { port: cur.cwmp_port })}</p>

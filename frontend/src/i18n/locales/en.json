@@ -3655,7 +3655,8 @@
     "cfgSentNow": "Change sent; the modem was asked to connect now (Connection Request).",
     "cr": {
       "not_configured": "Connection Request is disabled in the ACS service. The modem applies changes at its next Inform.",
-      "auth_failed": "the modem rejected the Connection Request credentials. Run Fetch parameters so the modem's credentials are read, or set modem-specific credentials (Configuration tab).",
+      "auth_failed": "the modem rejected the Connection Request credentials. If it uses credentials different from what it reports, set modem-specific credentials (Configuration tab).",
+      "cred_unknown": "the modem's Connection Request credentials have not been read yet. The ACS reads them automatically at the next Inform; then try again.",
       "unreachable": "modem is unreachable from the server (check routing/NAT to the modem address)",
       "http_error": "the modem returned an error to the Connection Request",
       "blocked": "modem address blocked by Connection Request policy",

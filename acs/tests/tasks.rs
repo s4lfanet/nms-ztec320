@@ -207,6 +207,14 @@ fn inform() -> String {
     r#"<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Header><cwmp:ID>1</cwmp:ID></soap:Header><soap:Body><cwmp:Inform><DeviceId><Manufacturer>Huawei</Manufacturer><OUI>00259E</OUI><ProductClass>EG8145V5</ProductClass><SerialNumber>HWTC00000001</SerialNumber></DeviceId><Event><EventStruct><EventCode>2 PERIODIC</EventCode><CommandKey></CommandKey></EventStruct></Event><MaxEnvelopes>1</MaxEnvelopes><CurrentTime>2026-12-11T00:00:00Z</CurrentTime><RetryCount>0</RetryCount><ParameterList/></cwmp:Inform></soap:Body></soap:Envelope>"#.to_string()
 }
 
+/// Inform dengan parameter TR-098 (seperti modem nyata) agar data model terdeteksi.
+fn inform_tr098() -> String {
+    inform().replace(
+        "<ParameterList/>",
+        r#"<ParameterList><ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.SoftwareVersion</Name><Value>V1</Value></ParameterValueStruct></ParameterList>"#,
+    )
+}
+
 fn soap(id: &str, body: &str) -> String {
     format!(
         r#"<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Header><cwmp:ID>{id}</cwmp:ID></soap:Header><soap:Body>{body}</soap:Body></soap:Envelope>"#
@@ -578,4 +586,40 @@ async fn known_only_suite(env: Env) {
 #[tokio::test]
 async fn known_only_sqlite() {
     known_only_suite(sqlite_env().await).await;
+}
+
+#[tokio::test]
+async fn inform_queues_cr_credential_probe_once() {
+    // Modem baru Inform tanpa kredensial CR dikenal → ACS membaca username & password-nya sendiri.
+    let env = sqlite_env().await;
+    let q = Arc::new(TaskQueue::new(env.pool.clone(), env.dialect, None));
+    let st = cwmp(&env, q.clone());
+    let (_, cookie, _) = post(&st, None, &inform_tr098()).await;
+    let (_, _, body) = post(&st, cookie.as_deref(), "").await;
+    assert!(
+        body.contains("ManagementServer.ConnectionRequestUsername")
+            || body.contains("ManagementServer.ConnectionRequestPassword"),
+        "{body}"
+    );
+    let n = int(
+        &raw(
+            &env.pool,
+            "SELECT COUNT(*) FROM acs_tasks WHERE created_by = 'acs-auto'",
+        )
+        .await,
+        0,
+    );
+    assert_eq!(n, 2);
+    // Inform berikutnya dalam 15 menit tidak mengantre ulang.
+    let (_, cookie, _) = post(&st, None, &inform_tr098()).await;
+    let _ = post(&st, cookie.as_deref(), "").await;
+    let n = int(
+        &raw(
+            &env.pool,
+            "SELECT COUNT(*) FROM acs_tasks WHERE created_by = 'acs-auto'",
+        )
+        .await,
+        0,
+    );
+    assert_eq!(n, 2);
 }

@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan - Native ACS: kredensial Connection Request dibaca otomatis
+- Kolom username/password Connection Request dihapus dari Pengaturan (tidak perlu diisi).
+- Saat modem Inform dan kredensial CR-nya belum dikenal, ACS mengantrekan pembacaan `ManagementServer.ConnectionRequestUsername/Password` sendiri (maks sekali per 15 menit per modem), tanpa menunggu "Ambil parameter".
+- Pesan galat Connection Request lebih jelas: belum terbaca, ditolak, atau modem menyembunyikan password-nya.
+
 ## Fitur - Native ACS: Connection Request memakai kredensial bawaan modem
 - Username/password Connection Request di Pengaturan tidak wajib lagi. Kosong = ACS memakai kredensial yang dilaporkan modem (`ManagementServer.ConnectionRequestUsername/Password`), seperti GenieACS.
 - Password modem hanya disimpan di memori layanan ACS (tidak ditulis ke DB) dan terisi ulang tiap modem melaporkannya (Inform / Ambil parameter).
