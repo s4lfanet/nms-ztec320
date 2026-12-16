@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: Connection Request lebih andal + alasan kegagalan
+- Kredensial Connection Request khusus per modem (kartu di tab Konfigurasi), dicoba sebelum kredensial global.
+- Toast kini menjelaskan MENGAPA perubahan harus menunggu Inform (belum dikonfigurasi, kredensial ditolak, modem tak terjangkau, dst.).
+- Aturan provisioning bawaan baru: Waktu (NTP).
+
 ## Fitur - Native ACS: provisioning otomatis (setara preset GenieACS)
 - Tab Provisioning: aturan yang menyetel modem otomatis saat online — ACS URL & Connection Request, akun user/super admin web per vendor, akses web remote. Mulai dari simulasi (dry-run) + pratinjau; mode Terapkan butuh konfirmasi.
 - Idempoten (membandingkan dengan parameter terbaca), rahasia terenkripsi & tak pernah ditampilkan, percobaan dibatasi, modem terkunci/stale dilewati. Aturan bawaan dibuat nonaktif dan tanpa password.

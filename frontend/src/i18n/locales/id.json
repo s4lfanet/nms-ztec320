@@ -3649,7 +3649,26 @@
       "acs": "Native ACS"
     },
     "sentNow": "Perintah dikirim; modem diminta segera terhubung (Connection Request).",
-    "cfgSentNow": "Perubahan dikirim; modem diminta segera terhubung (Connection Request)."
+    "cfgSentNow": "Perubahan dikirim; modem diminta segera terhubung (Connection Request).",
+    "cr": {
+      "not_configured": "Connection Request belum diatur (Native ACS → Pengaturan → Layanan: isi username/password). Modem baru berubah saat Inform berikutnya.",
+      "auth_failed": "modem menolak kredensial Connection Request. Isi kredensial khusus modem ini (tab Konfigurasi) atau jalankan aturan Provisioning \"ACS & Connection Request\".",
+      "unreachable": "modem tidak terjangkau dari server (cek rute/NAT ke alamat modem)",
+      "http_error": "modem membalas error saat Connection Request",
+      "blocked": "alamat modem diblokir kebijakan Connection Request",
+      "no_url": "modem belum melaporkan alamat Connection Request",
+      "unavailable": "layanan Native ACS tidak dapat dihubungi",
+      "throttled": "Connection Request baru saja dikirim"
+    },
+    "crTitle": "Kredensial Connection Request modem ini",
+    "crDesc": "Dicoba sebelum kredensial global. Berguna untuk modem yang masih memakai kredensial dari ACS lama. Password tidak pernah ditampilkan.",
+    "crUser": "Username",
+    "crPass": "Password",
+    "crPassKeep": "(kosong = pertahankan)",
+    "crSave": "Simpan",
+    "crRemove": "Hapus",
+    "crSaved": "Kredensial disimpan",
+    "crSet": "Tersimpan"
   },
   "acsm": {
     "title": "Native ACS",

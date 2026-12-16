@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, Link2, Link2Off, Power, RefreshCw, RotateCcw, Router, TriangleAlert } from 'lucide-react';
 import { api, type AcsAction } from '../../lib/api';
 import { timeAgo } from '../../lib/utils';
+import { crNotify } from '../../lib/acsCr';
 import { toast } from '../Toast';
 import { confirm } from '../ConfirmDialog';
 import { useHasPerm } from '../../hooks/useHasPerm';
@@ -38,7 +39,7 @@ export function AcsNativePanel({ onuId }: { onuId: number }) {
 
   const send = useMutation({
     mutationFn: ({ action, confirmWord }: { action: AcsAction; confirmWord?: string }) => api.onuAcsAction(onuId, action, confirmWord),
-    onSuccess: (r) => { if (r.delivery === 'connection_request') toast.success(t('acsn.sentNow')); else toast.info(t('acsn.queued')); setFactoryOpen(false); setWord(''); refresh(); },
+    onSuccess: (r) => { crNotify(r, t, 'acsn.sentNow', 'acsn.queued'); setFactoryOpen(false); setWord(''); refresh(); },
     onError: (e) => toast.error((e as Error).message),
   });
   const cancel = useMutation({

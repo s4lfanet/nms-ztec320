@@ -106,10 +106,11 @@ def profile(key):
         raise
 
 
-def connection_request(device_id, by=None):
+def connection_request(device_id, by=None, credentials=None):
     """Minta CPE segera membuka sesi. Hasil: {status, http_status, detail}; status `sent` bila diterima."""
     return _call('POST', f'/api/v1/devices/{int(device_id)}/connection-request',
-                 {'by': (by or '')[:100]} if by else {})
+                 dict(({'by': (by or '')[:100]} if by else {}),
+                      **({'credentials': credentials} if credentials else {})))
 
 
 def enrolment():

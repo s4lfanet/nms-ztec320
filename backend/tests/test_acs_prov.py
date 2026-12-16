@@ -126,7 +126,7 @@ def test_failed_after_max_attempts_same_definition(client):
 def test_api_seed_create_and_apply_requires_confirmation(client):
     login(client)
     r = client.post('/api/acs/provision/seed', headers=H)
-    assert r.json['created'] == 3
+    assert r.json['created'] == 4
     rules = client.get('/api/acs/provision/rules').json['rules']
     core = next(x for x in rules if x['builtin_key'] == 'acs_core')
     assert core['mode'] == 'dry_run' and core['enabled'] is False
@@ -198,3 +198,25 @@ def test_wifi_password_alias_merged_into_one_field(client):
         assert b + 'KeyPassphrase' not in names and b + 'PreSharedKey.1.PreSharedKey' not in names
         main = next(f for s in secs for f in s['fields'] if f['label'] == 'KeyPassphrase')
         assert main['also'] == [b + 'KeyPassphrase']
+
+
+def test_device_cr_credentials_stored_encrypted_and_sent_first(client, monkeypatch):
+    login(client)
+    with client.application.app_context():
+        d = _dev('A11', {})
+        db.session.commit()
+        did = d.id
+    r = client.put(f'/api/acs/devices/{did}/cr', headers=H, json={'username': 'modem1', 'password': 'pw-rahasia'})
+    assert r.status_code == 200 and r.json == {'success': True, 'username': 'modem1', 'has_password': True}
+    assert 'pw-rahasia' not in client.get(f'/api/acs/devices/{did}/cr').text
+    assert client.put(f'/api/acs/devices/{did}/cr', headers=H, json={'username': 'a"b', 'password': 'x'}).status_code == 400
+    with client.application.app_context():
+        from models import AcsDeviceCr
+        row = AcsDeviceCr.query.filter_by(device_id=did).one()
+        assert 'pw-rahasia' not in row._password_enc and row.password == 'pw-rahasia'
+        seen = {}
+        monkeypatch.setattr(acs_client, 'connection_request', lambda i, by=None, credentials=None: seen.update(c=credentials) or {'status': 'sent'})
+        import routes_acs
+        assert routes_acs._kick(db.session.get(AcsDevice, did), 'u')[0] == 'connection_request'
+        assert seen['c'] == [{'username': 'modem1', 'password': 'pw-rahasia'}]
+    assert client.delete(f'/api/acs/devices/{did}/cr', headers=H).json['has_password'] is False

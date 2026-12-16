@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Plus, Save, Trash2, Wifi } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingOverlay, Modal, Notice } from '../ui';
+import { crNotify } from '../../lib/acsCr';
 import { toast } from '../Toast';
 import { confirm } from '../ConfirmDialog';
 import { api, type AcsConfigField, type AcsConfigSection, type AcsHost } from '../../lib/api';
@@ -87,8 +88,8 @@ export function AcsConfigPanel({ deviceId, canManage, serviceReady }: { deviceId
   const [del, setDel] = useState<string | null>(null);
   const [word, setWord] = useState('');
   const canEdit = canManage && serviceReady && !!data?.can_edit;
-  const done = (r: { delivery: string }) => {
-    toast[r.delivery === 'connection_request' ? 'success' : 'info'](t(r.delivery === 'connection_request' ? 'acsn.sentNow' : 'acsn.queued'));
+  const done = (r: { delivery: string; connection_request?: { status: string; detail?: string } }) => {
+    crNotify(r, t, 'acsn.sentNow', 'acsn.queued');
     qc.invalidateQueries({ queryKey: ['acs-device', deviceId] });
     qc.invalidateQueries({ queryKey: ['acs-config', deviceId] });
   };
@@ -114,6 +115,7 @@ export function AcsConfigPanel({ deviceId, canManage, serviceReady }: { deviceId
             onDelete={obj => { setDel(obj); setWord(''); }} />
         ))}
       </div>
+      {canManage && <DeviceCrCard deviceId={deviceId} />}
       <Modal open={!!del} onClose={() => !apply.isPending && setDel(null)} size="sm" title={t('acsc.delTitle')}
         footer={<div className="flex gap-2 justify-end">
           <Button variant="secondary" onClick={() => setDel(null)} disabled={apply.isPending}>{t('common.cancel')}</Button>
@@ -159,5 +161,37 @@ export function AcsHostsPanel({ deviceId }: { deviceId: number }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Kredensial Connection Request khusus modem (dicoba sebelum yang global). Password tidak pernah ditampilkan. */
+function DeviceCrCard({ deviceId }: { deviceId: number }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const cr = useQuery({ queryKey: ['acs-device-cr', deviceId], queryFn: () => api.acsDeviceCr(deviceId) });
+  const [user, setUser] = useState<string | null>(null);
+  const [pass, setPass] = useState('');
+  const save = useMutation({
+    mutationFn: () => api.acsDeviceCrSave(deviceId, user ?? cr.data?.username ?? '', pass),
+    onSuccess: () => { toast.success(t('acsn.crSaved')); setUser(null); setPass(''); qc.invalidateQueries({ queryKey: ['acs-device-cr', deviceId] }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const remove = useMutation({
+    mutationFn: () => api.acsDeviceCrDelete(deviceId),
+    onSuccess: () => { setUser(null); setPass(''); qc.invalidateQueries({ queryKey: ['acs-device-cr', deviceId] }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  return (
+    <Card title={t('acsn.crTitle')}>
+      <p className="text-xs text-tx3 mb-2">{t('acsn.crDesc')}</p>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-sm"><span className="text-tx2 block mb-1">{t('acsn.crUser')}</span>
+          <input className="input" autoComplete="off" value={user ?? cr.data?.username ?? ''} onChange={e => setUser(e.target.value)} /></label>
+        <label className="text-sm"><span className="text-tx2 block mb-1">{t('acsn.crPass')}</span>
+          <input className="input" type="password" autoComplete="new-password" value={pass} placeholder={cr.data?.has_password ? t('acsn.crPassKeep') : ''} onChange={e => setPass(e.target.value)} /></label>
+        <Button loading={save.isPending} disabled={!(user ?? cr.data?.username) || (!pass && !cr.data?.has_password)} onClick={() => save.mutate()}>{t('acsn.crSave')}</Button>
+        {cr.data?.has_password && <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>{t('acsn.crRemove')}</Button>}
+      </div>
+    </Card>
   );
 }

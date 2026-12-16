@@ -11,7 +11,7 @@ from sqlalchemy import func
 
 import acs_provision as prov
 from helpers import log_action, permission_required, utc_iso
-from models import AcsDevice, AcsProvRule, AcsProvState, SystemConfig, db
+from models import AcsDevice, AcsDeviceCr, AcsProvRule, AcsProvState, SystemConfig, db
 
 bp = Blueprint('acs_prov', __name__)
 _VIEW = 'view_onus'
@@ -261,3 +261,40 @@ def settings():
     sv = prov.system_vars()
     return jsonify({'success': True, 'acs_url': sv['acs_url'], 'acs_user': sv['acs_user'],
                     'has_acs_pass': bool(sv['acs_pass']), 'cr_user': sv['cr_user'], 'has_cr_pass': bool(sv['cr_pass'])})
+
+
+@bp.route('/api/acs/devices/<int:device_id>/cr', methods=['GET', 'PUT', 'DELETE'])
+@login_required
+@permission_required(_VIEW)
+def device_cr(device_id):
+    """Kredensial Connection Request khusus modem ini (dicoba sebelum yang global). Password tidak pernah dikirim balik."""
+    if db.session.get(AcsDevice, device_id) is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    row = AcsDeviceCr.query.filter_by(device_id=device_id).first()
+    if request.method != 'GET':
+        if not (current_user.has_permission(_MANAGE) and _can_write()):
+            return jsonify({'success': False, 'message': 'butuh izin kelola ACS + configure_onu'}), 403
+        if request.method == 'DELETE':
+            if row:
+                db.session.delete(row)
+                db.session.commit()
+            log_action('acs_cr_delete', 'acs', target=str(device_id))
+            return jsonify({'success': True, 'username': '', 'has_password': False})
+        d = request.get_json(silent=True) or {}
+        user, pw = str(d.get('username') or '').strip(), d.get('password')
+        if not user or len(user) > 128 or re.search(r'[\x00-\x1f"\\\\]', user):
+            return jsonify({'success': False, 'message': 'username tidak valid'}), 400
+        if pw is not None and (len(str(pw)) > 128 or re.search(r'[\x00-\x1f"\\\\]', str(pw))):
+            return jsonify({'success': False, 'message': 'password tidak valid'}), 400
+        if row is None:
+            if not pw:
+                return jsonify({'success': False, 'message': 'password wajib diisi'}), 400
+            row = AcsDeviceCr(device_id=device_id, username=user)
+            db.session.add(row)
+        row.username = user
+        if pw:
+            row.password = str(pw)
+        row.updated_at, row.updated_by = datetime.now(timezone.utc).replace(tzinfo=None), _user()
+        db.session.commit()
+        log_action('acs_cr_set', 'acs', target=str(device_id), detail='kredensial Connection Request modem diperbarui')
+    return jsonify({'success': True, 'username': row.username if row else '', 'has_password': bool(row and row._password_enc)})

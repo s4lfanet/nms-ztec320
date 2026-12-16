@@ -18,7 +18,7 @@ import acs_state
 import onu_config
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
-from models import (AcsConfigChange, AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
+from models import (AcsConfigChange, AcsDeviceCr, AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
                     AcsParameter, AcsTask, ONU, db)
 
 bp = Blueprint('acs', __name__)
@@ -290,8 +290,10 @@ def _refresh_roots(d, root):
 def _kick(d, user):
     """Connection Request setelah tugas dibuat (best-effort). Gagal/mati → tugas tetap antre
     sampai Inform berikutnya. Return (delivery, info)."""
+    cr = AcsDeviceCr.query.filter_by(device_id=d.id).first()
+    creds = [{'username': cr.username, 'password': cr.password}] if cr and cr.username else None
     try:
-        r = acs_client.connection_request(d.id, by=user)
+        r = acs_client.connection_request(d.id, by=user, credentials=creds)
     except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
         return 'next_inform', {'status': 'unavailable', 'detail': str(e)}
     info = {'status': r.get('status'), 'detail': r.get('detail')}

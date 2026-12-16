@@ -264,7 +264,18 @@ impl ConnReq {
         url: Option<&str>,
         last_ip: Option<&str>,
     ) -> CrOutcome {
-        let out = self.send_inner(device_id, url, last_ip).await;
+        self.send_with(device_id, url, last_ip, &[]).await
+    }
+
+    /// Seperti `send`, tetapi mencoba `extra` (kredensial khusus perangkat) lebih dulu, lalu kredensial global.
+    pub async fn send_with(
+        &self,
+        device_id: i64,
+        url: Option<&str>,
+        last_ip: Option<&str>,
+        extra: &[(String, String)],
+    ) -> CrOutcome {
+        let out = self.send_inner(device_id, url, last_ip, extra).await;
         let m = match out.status {
             "sent" => &self.metrics.sent,
             "blocked" => &self.metrics.blocked,
@@ -280,6 +291,7 @@ impl ConnReq {
         device_id: i64,
         url: Option<&str>,
         last_ip: Option<&str>,
+        extra: &[(String, String)],
     ) -> CrOutcome {
         let Some(cfg) = &self.cfg else {
             return CrOutcome::new(
@@ -354,21 +366,34 @@ impl ConnReq {
             Err(e) => return CrOutcome::new("unreachable", None, e),
         };
         let resp = if first.status == 401 {
-            let Some(auth) = first
-                .challenge
-                .as_deref()
-                .and_then(|c| authorization(c, cfg, &u.path))
-            else {
-                return CrOutcome::new(
-                    "auth_failed",
-                    Some(401),
-                    "tantangan autentikasi CPE tidak didukung",
-                );
-            };
-            match request(cfg.timeout, target, &host_hdr, &u.path, Some(&auth)).await {
-                Ok(r) => r,
-                Err(e) => return CrOutcome::new("unreachable", None, e),
+            let challenge = first.challenge.clone();
+            let mut creds: Vec<(&str, &str)> = extra
+                .iter()
+                .map(|(u, p)| (u.as_str(), p.as_str()))
+                .collect();
+            creds.push((cfg.username.as_str(), cfg.password.as_str()));
+            let mut last: Option<HttpResp> = None;
+            for (cu, cp) in creds {
+                let Some(auth) = challenge
+                    .as_deref()
+                    .and_then(|c| authorization(c, cu, cp, &u.path))
+                else {
+                    return CrOutcome::new(
+                        "auth_failed",
+                        Some(401),
+                        "tantangan autentikasi CPE tidak didukung",
+                    );
+                };
+                match request(cfg.timeout, target, &host_hdr, &u.path, Some(&auth)).await {
+                    Ok(r) if r.status == 401 => last = Some(r),
+                    Ok(r) => {
+                        last = Some(r);
+                        break;
+                    }
+                    Err(e) => return CrOutcome::new("unreachable", None, e),
+                }
             }
+            last.unwrap_or(first)
         } else {
             first
         };
@@ -493,11 +518,11 @@ fn md5_hex(s: &str) -> String {
         .collect()
 }
 
-fn authorization(challenge: &str, cfg: &CrConfig, uri: &str) -> Option<String> {
+fn authorization(challenge: &str, user: &str, pass: &str, uri: &str) -> Option<String> {
     let (scheme, rest) = challenge.split_once(' ').unwrap_or((challenge, ""));
     if scheme.eq_ignore_ascii_case("basic") {
         use base64::Engine;
-        let raw = format!("{}:{}", cfg.username, cfg.password);
+        let raw = format!("{user}:{pass}");
         return Some(format!(
             "Basic {}",
             base64::engine::general_purpose::STANDARD.encode(raw)
@@ -517,13 +542,7 @@ fn authorization(challenge: &str, cfg: &CrConfig, uri: &str) -> Option<String> {
     let cnonce: String = (0..8)
         .map(|_| format!("{:02x}", rand::rng().random::<u8>()))
         .collect();
-    Some(digest_header(
-        &p,
-        &cfg.username,
-        &cfg.password,
-        uri,
-        &cnonce,
-    ))
+    Some(digest_header(&p, user, pass, uri, &cnonce))
 }
 
 fn digest_header(
@@ -722,6 +741,21 @@ mod tests {
         let out = cr.send(2, Some(&format!("http://{addr2}/")), None).await;
         assert_eq!(out.status, "auth_failed");
         assert_eq!(cr.metrics.sent.load(Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn device_credentials_are_tried_before_global() {
+        // CPE hanya menerima username "modem1"; kredensial global ("acs") salah.
+        let addr = fake_cpe("username=\"modem1\"").await;
+        let mut c = cfg();
+        c.allow_loopback = true;
+        c.min_interval = Duration::ZERO;
+        let cr = ConnReq::new(Some(c));
+        let url = format!("http://{addr}/cr");
+        assert_eq!(cr.send(1, Some(&url), None).await.status, "auth_failed");
+        let extra = vec![("modem1".to_string(), "pw".to_string())];
+        let out = cr.send_with(1, Some(&url), None, &extra).await;
+        assert_eq!(out.status, "sent", "{out:?}");
     }
 
     #[tokio::test]

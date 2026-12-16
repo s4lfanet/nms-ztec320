@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock, Pencil, TriangleAlert } from 'lucide-react';
 import { api, ApiError, type AcsConfigView } from '../../lib/api';
 import { timeAgo } from '../../lib/utils';
+import { crNotify } from '../../lib/acsCr';
 import { toast } from '../Toast';
 import { confirm } from '../ConfirmDialog';
 import { Badge, Button, Modal, Notice } from '../ui';
@@ -42,7 +43,7 @@ export function AcsConfigSection({ onuId, config, canEdit }: { onuId: number; co
     },
     onSuccess: (r) => {
       if (!r) return;
-      if (r.delivery === 'connection_request') toast.success(t('acsn.cfgSentNow')); else toast.info(t('acsn.cfgQueued'));
+      crNotify(r, t, 'acsn.cfgSentNow', 'acsn.cfgQueued');
       setEdit(null);
       qc.invalidateQueries({ queryKey: ['onu-acs', onuId] });
     },

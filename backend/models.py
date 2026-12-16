@@ -1694,6 +1694,26 @@ class AcsProvRule(db.Model):
     updated_by = db.Column(db.String(100), nullable=True)
 
 
+class AcsDeviceCr(db.Model):
+    """Kredensial Connection Request khusus satu modem (mis. masih memakai kredensial dari ACS lama).
+    Dicoba sebelum kredensial global. Password terenkripsi; tidak pernah dikirim ke UI."""
+    __tablename__ = 'acs_device_cr'
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, nullable=False, unique=True, index=True)
+    username = db.Column(db.String(128), nullable=False)
+    _password_enc = db.Column('password_enc', db.Text, nullable=False, default='')
+    updated_at = db.Column(db.DateTime, nullable=False)
+    updated_by = db.Column(db.String(100), nullable=True)
+
+    @property
+    def password(self):
+        return decrypt_field(self._password_enc) if self._password_enc else ''
+
+    @password.setter
+    def password(self, v):
+        self._password_enc = encrypt_field(v) if v else ''
+
+
 class AcsProvState(db.Model):
     """Status aturan per perangkat. Status: ok (sudah sesuai) | pending (tugas antre) | applied |
     dry_run (akan diubah) | failed (nilai tak berubah setelah beberapa percobaan) | blocked (variabel kosong)."""

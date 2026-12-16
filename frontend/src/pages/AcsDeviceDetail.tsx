@@ -6,6 +6,7 @@ import { ArrowLeft, Link2, Power, RefreshCw, RotateCcw, Router, TriangleAlert } 
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card, EmptyState, ErrorState, LoadingOverlay, Modal, Notice, Tabs } from '../components/ui';
+import { crNotify } from '../lib/acsCr';
 import { toast } from '../components/Toast';
 import { confirm } from '../components/ConfirmDialog';
 import { useHasPerm } from '../hooks/useHasPerm';
@@ -46,7 +47,7 @@ export function AcsDeviceDetail() {
 
   const send = useMutation({
     mutationFn: ({ action, confirmWord }: { action: AcsAction; confirmWord?: string }) => api.acsDeviceAction(deviceId, action, confirmWord),
-    onSuccess: r => { toast[r.delivery === 'connection_request' ? 'success' : 'info'](t(r.delivery === 'connection_request' ? 'acsn.sentNow' : 'acsn.queued')); setFactoryOpen(false); setWord(''); refresh(); },
+    onSuccess: r => { crNotify(r, t, 'acsn.sentNow', 'acsn.queued'); setFactoryOpen(false); setWord(''); refresh(); },
     onError: e => toast.error((e as Error).message),
   });
   const cancel = useMutation({

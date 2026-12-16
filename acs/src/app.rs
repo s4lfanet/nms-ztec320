@@ -459,6 +459,23 @@ async fn dismiss_enrolment(State(s): State<Shared>, Json(b): Json<ApproveBody>) 
 #[derive(serde::Deserialize, Default)]
 struct CrBody {
     by: Option<String>,
+    /// Kredensial khusus perangkat (dicoba sebelum kredensial global), maks 4.
+    #[serde(default)]
+    credentials: Vec<CrCred>,
+}
+
+#[derive(serde::Deserialize)]
+struct CrCred {
+    username: String,
+    password: String,
+}
+
+fn cred_ok(c: &CrCred) -> bool {
+    c.username.len() <= 128
+        && c.password.len() <= 128
+        && !format!("{}{}", c.username, c.password)
+            .chars()
+            .any(|ch| ch.is_control() || ch == '"' || ch == '\\')
 }
 
 async fn connection_request(
@@ -490,9 +507,23 @@ async fn connection_request(
     };
     let url: Option<String> = row.try_get(0).ok().flatten();
     let last_ip: Option<String> = row.try_get(1).ok().flatten();
-    let out = s.connreq.send(id, url.as_deref(), last_ip.as_deref()).await;
+    let (by, extra): (String, Vec<(String, String)>) = match body {
+        Some(Json(b)) => (
+            b.by.unwrap_or_default(),
+            b.credentials
+                .into_iter()
+                .filter(cred_ok)
+                .take(4)
+                .map(|c| (c.username, c.password))
+                .collect(),
+        ),
+        None => (String::new(), Vec::new()),
+    };
+    let out = s
+        .connreq
+        .send_with(id, url.as_deref(), last_ip.as_deref(), &extra)
+        .await;
     if !matches!(out.status, "throttled" | "not_configured") {
-        let by = body.and_then(|b| b.0.by).unwrap_or_default();
         let detail = format!(
             "{}{}",
             out.status,
