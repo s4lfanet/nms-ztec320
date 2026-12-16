@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom';
 import {
   Cpu, LockKeyhole, Shield, ArrowDownUp, ChevronsLeftRightEllipsis,
   X, Activity, Pause, Play, Wifi, WifiOff,
+  Zap,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useRackData } from '../../hooks/useRackData';
@@ -747,7 +748,7 @@ export default function ZteRackDiagram({ oltId, onPortClick, onMetrics }: RackDi
         </div>
         <div className="flex items-center gap-1">
           <div className="w-3.5 h-3.5 bg-warning rounded-full flex items-center justify-center border border-brd">
-            <span className="text-[6px] text-tx1 font-bold">⚡</span>
+            <Zap size={8} strokeWidth={2.5} className="text-tx1" aria-hidden="true" />
           </div>
           <span>Dying Gasp</span>
         </div>
