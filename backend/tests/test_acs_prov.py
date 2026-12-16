@@ -231,3 +231,18 @@ def test_reconcile_drops_link_to_deleted_onu(client):
         db.session.commit()
         acs_mapping.reconcile_all()
         assert AcsDeviceMap.query.filter_by(device_id=d.id).count() == 0
+
+
+def test_device_label_set_search_and_shown(client):
+    login(client)
+    with client.application.app_context():
+        d = _dev('A13', {})
+        db.session.commit()
+        did = d.id
+    assert client.put(f'/api/acs/devices/{did}/label', headers=H, json={'label': 'Rumah Pak Budi'}).json['label'] == 'Rumah Pak Budi'
+    assert client.get(f'/api/acs/devices/{did}').json['device']['label'] == 'Rumah Pak Budi'
+    lst = client.get('/api/acs/devices?q=budi').json['devices']
+    assert [x['id'] for x in lst] == [did] and lst[0]['label'] == 'Rumah Pak Budi'
+    assert client.put(f'/api/acs/devices/{did}/label', headers=H, json={'label': 'x\ny'}).status_code == 400
+    assert client.put(f'/api/acs/devices/{did}/label', headers=H, json={'label': ''}).json['label'] is None
+    assert client.get('/api/acs/devices?q=budi').json['devices'] == []

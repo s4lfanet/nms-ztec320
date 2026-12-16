@@ -228,6 +228,7 @@ function Devices() {
                 </div>
               ) : (
                 <div className="space-y-1">
+                  {d.label && <div className="font-medium text-tx1 truncate" title={d.label}>{d.label}</div>}
                   <span className="text-warning">{t(`acsm.cls.${d.classification ?? 'none'}`, d.classification ?? '')}</span>
                   {(d.candidates ?? []).map(c => (
                     <div key={c.onu_id} className="flex items-center justify-between gap-2">

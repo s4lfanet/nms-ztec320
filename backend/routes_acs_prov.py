@@ -11,7 +11,7 @@ from sqlalchemy import func
 
 import acs_provision as prov
 from helpers import log_action, permission_required, utc_iso
-from models import AcsDevice, AcsDeviceCr, AcsProvRule, AcsProvState, SystemConfig, db
+from models import AcsDevice, AcsDeviceCr, AcsDeviceLabel, AcsProvRule, AcsProvState, SystemConfig, db
 
 bp = Blueprint('acs_prov', __name__)
 _VIEW = 'view_onus'
@@ -298,3 +298,28 @@ def device_cr(device_id):
         db.session.commit()
         log_action('acs_cr_set', 'acs', target=str(device_id), detail='kredensial Connection Request modem diperbarui')
     return jsonify({'success': True, 'username': row.username if row else '', 'has_password': bool(row and row._password_enc)})
+
+
+@bp.route('/api/acs/devices/<int:device_id>/label', methods=['PUT'])
+@login_required
+@permission_required(_MANAGE)
+def device_label(device_id):
+    """Label modem (dipakai bila tidak tertaut ke ONU; kosong = hapus). Tidak mengubah apa pun di OLT/modem."""
+    if db.session.get(AcsDevice, device_id) is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    label = str((request.get_json(silent=True) or {}).get('label') or '').strip()
+    if len(label) > 100 or re.search(r'[\x00-\x1f]', label):
+        return jsonify({'success': False, 'message': 'label maks 100 karakter tanpa karakter kontrol'}), 400
+    row = AcsDeviceLabel.query.filter_by(device_id=device_id).first()
+    if not label:
+        if row:
+            db.session.delete(row)
+    else:
+        if row is None:
+            row = AcsDeviceLabel(device_id=device_id, label=label, updated_at=datetime.now(timezone.utc).replace(tzinfo=None))
+            db.session.add(row)
+        row.label, row.updated_by = label, _user()
+        row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.session.commit()
+    log_action('acs_label', 'acs', target=str(device_id), detail=label[:100])
+    return jsonify({'success': True, 'label': label or None})

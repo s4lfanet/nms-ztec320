@@ -18,7 +18,7 @@ import acs_state
 import onu_config
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
-from models import (AcsConfigChange, AcsDeviceCr, AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
+from models import (AcsConfigChange, AcsDeviceCr, AcsDeviceLabel, AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
                     AcsParameter, AcsTask, ONU, db)
 
 bp = Blueprint('acs', __name__)
@@ -143,7 +143,8 @@ def list_devices():
         like = f'%{term}%'
         q = q.filter(or_(AcsDevice.serial_number.ilike(like), AcsDevice.device_key.ilike(like),
                          AcsDevice.manufacturer.ilike(like), AcsDevice.model_name.ilike(like),
-                         AcsDevice.last_ip.ilike(like), ONU.name.ilike(like)))
+                         AcsDevice.last_ip.ilike(like), ONU.name.ilike(like),
+                         AcsDevice.id.in_(db.session.query(AcsDeviceLabel.device_id).filter(AcsDeviceLabel.label.ilike(like)))))
     total = q.count()
     order = {'model': (AcsDevice.model_name.asc(), AcsDevice.serial_number.asc()),
              'serial': (AcsDevice.serial_number.asc(),),
@@ -152,10 +153,13 @@ def list_devices():
     rows = q.order_by(*order).offset((page - 1) * per_page).limit(per_page).all()
     items = [_device_dict(d, m, o) for d, m, o in rows]
     sums = _summaries([d.id for d, _, _ in rows])
+    labels = dict(db.session.query(AcsDeviceLabel.device_id, AcsDeviceLabel.label).filter(
+        AcsDeviceLabel.device_id.in_([d.id for d, _, _ in rows])))
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     for (d, _, _), it in zip(rows, items):
         it['online'] = _is_online(d, now)
         it['summary'] = sums.get(d.id, {})
+        it['label'] = labels.get(d.id)
     # Klasifikasi & kandidat hanya untuk perangkat tanpa tautan di halaman ini.
     unmapped = [d for d, m, _ in rows if m is None]
     if unmapped:
@@ -228,6 +232,8 @@ def device_detail(device_id):
     dev = _device_dict(d, m, onu)
     dev['online'] = _is_online(d)
     dev['summary'] = _summaries([d.id]).get(d.id, {})
+    lb = AcsDeviceLabel.query.filter_by(device_id=d.id).first()
+    dev['label'] = lb.label if lb else None
     out = {'success': True, 'service_configured': acs_client.configured(), 'device': dev, 'candidates': []}
     out.update(_device_extras(d))
     if m is None:

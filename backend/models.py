@@ -1694,6 +1694,16 @@ class AcsProvRule(db.Model):
     updated_by = db.Column(db.String(100), nullable=True)
 
 
+class AcsDeviceLabel(db.Model):
+    """Label/nama modem di Native ACS — dipakai bila modem tidak tertaut ke ONU (bila tertaut, nama ONU yang dipakai)."""
+    __tablename__ = 'acs_device_label'
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, nullable=False, unique=True, index=True)
+    label = db.Column(db.String(100), nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False)
+    updated_by = db.Column(db.String(100), nullable=True)
+
+
 class AcsDeviceCr(db.Model):
     """Kredensial Connection Request khusus satu modem (mis. masih memakai kredensial dari ACS lama).
     Dicoba sebelum kredensial global. Password terenkripsi; tidak pernah dikirim ke UI."""

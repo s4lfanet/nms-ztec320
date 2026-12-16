@@ -4012,7 +4012,11 @@
     },
     "perPage": "Baris per halaman",
     "perPageN": "{{n}} / halaman",
-    "showing": "Menampilkan {{from}}–{{to}} dari {{total}} perangkat"
+    "showing": "Menampilkan {{from}}–{{to}} dari {{total}} perangkat",
+    "label": "Label / nama modem",
+    "labelHint": "Samakan dengan nama ONU di daftar ONU",
+    "labelSave": "Simpan label",
+    "labelSaved": "Label disimpan"
   },
   "acsc": {
     "on": "Aktif",

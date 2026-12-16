@@ -73,7 +73,7 @@ export function AcsDeviceDetail() {
   const map = d.map;
   const canSend = canManage && !map?.stale && data.service_configured;
   const busy = send.isPending;
-  const title = `${d.model_name || d.product_class || d.device_key}`;
+  const title = map?.onu_name || d.label || `${d.model_name || d.product_class || d.device_key}`;
 
   return (
     <PageContainer>
@@ -85,6 +85,7 @@ export function AcsDeviceDetail() {
           {map && <Link className="btn-secondary" to={`/dashboard/onus/${map.onu_id}`}>{t('acsd.openOnu')}: {map.onu_name || `ONU ${map.onu_id}`}</Link>}
         </div>} />
 
+      {canManage && !map && <LabelEditor deviceId={d.id} label={d.label ?? ''} />}
       {map?.stale && <Notice tone="warn" className="mb-3">{t('acsn.stale')}</Notice>}
       {!data.service_configured && <Notice tone="info" className="mb-3">{t('acsn.serviceMissing')}</Notice>}
 
@@ -171,5 +172,25 @@ export function AcsDeviceDetail() {
         </div>
       </Modal>
     </PageContainer>
+  );
+}
+
+/** Label modem — dipakai bila modem belum tertaut ke ONU (bila tertaut, nama ONU dari daftar ONU yang dipakai). */
+function LabelEditor({ deviceId, label }: { deviceId: number; label: string }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [val, setVal] = useState<string | null>(null);
+  const save = useMutation({
+    mutationFn: (v: string) => api.acsDeviceLabel(deviceId, v),
+    onSuccess: () => { toast.success(t('acsd.labelSaved')); setVal(null); qc.invalidateQueries({ queryKey: ['acs-device', deviceId] }); qc.invalidateQueries({ queryKey: ['acs-devices'] }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const cur = val ?? label;
+  return (
+    <div className="flex flex-wrap items-end gap-2 mb-3">
+      <label className="text-sm flex-1 min-w-[14rem] max-w-md"><span className="text-tx2 block mb-1">{t('acsd.label')}</span>
+        <input className="input w-full" maxLength={100} value={cur} placeholder={t('acsd.labelHint')} onChange={e => setVal(e.target.value)} /></label>
+      <Button loading={save.isPending} disabled={val === null || val === label} onClick={() => save.mutate(cur)}>{t('acsd.labelSave')}</Button>
+    </div>
   );
 }

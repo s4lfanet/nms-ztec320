@@ -4012,7 +4012,11 @@
     },
     "perPage": "Rows per page",
     "perPageN": "{{n}} / page",
-    "showing": "Showing {{from}}–{{to}} of {{total}} devices"
+    "showing": "Showing {{from}}–{{to}} of {{total}} devices",
+    "label": "Modem label / name",
+    "labelHint": "Match the ONU name in the ONU list",
+    "labelSave": "Save label",
+    "labelSaved": "Label saved"
   },
   "acsc": {
     "on": "On",
