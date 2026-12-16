@@ -20,7 +20,7 @@ const TASK_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
 };
 const FW_WORD = 'UPGRADE FIRMWARE';
 /** Kolom daftar perangkat (md ke atas); di HP kartu 2 kolom. */
-const DEV_COLS = 'md:grid-cols-[2rem_minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1fr)_4.5rem_4rem_minmax(0,1fr)_minmax(0,2.2fr)_auto] xl:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_4.5rem_4rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_5rem_minmax(0,1fr)_minmax(0,1.8fr)_auto]';
+const DEV_COLS = 'md:grid-cols-[2rem_minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1fr)_4.5rem_4rem_minmax(0,1fr)_minmax(0,2.2fr)_11rem] xl:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_4.5rem_4rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_5rem_minmax(0,1fr)_minmax(0,1.8fr)_11rem]';
 const PER_OPTIONS = [25, 50, 100, 200];
 
 function fmtUptime(sec?: number | null) {
