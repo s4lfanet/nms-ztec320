@@ -76,7 +76,7 @@ export interface FlowIfaces { success: boolean; exporters: { exporter: string; n
 
 // ---- Native ACS (Phase 8) ----
 export interface AcsMapInfo { onu_id: number; onu_name: string | null; onu_serial: string | null; confidence: string; reason: string | null; pinned: boolean; stale: boolean; linked_at: string | null; linked_by: string | null; checked_at: string | null }
-export interface AcsDeviceInfo { label?: string | null; id: number; device_key: string; manufacturer: string; oui: string; product_class: string; serial_number: string; mac_address: string | null; model_name: string | null; software_version: string | null; hardware_version: string | null; data_model: string | null; last_ip: string | null; inform_count: number; first_seen_at: string | null; last_inform_at: string | null; last_boot_at: string | null; profile: { key: string; version: number | null; status: string | null } | null; map: AcsMapInfo | null }
+export interface AcsDeviceInfo { tags?: string[]; label?: string | null; id: number; device_key: string; manufacturer: string; oui: string; product_class: string; serial_number: string; mac_address: string | null; model_name: string | null; software_version: string | null; hardware_version: string | null; data_model: string | null; last_ip: string | null; inform_count: number; first_seen_at: string | null; last_inform_at: string | null; last_boot_at: string | null; profile: { key: string; version: number | null; status: string | null } | null; map: AcsMapInfo | null }
 export interface AcsCandidate { device_id: number; device_key: string; confidence: string; reason: string }
 export interface AcsParam { path: string; value: string; type: string; secret: boolean; updated_at: string | null }
 export interface AcsEvent { code: string; command_key: string; detail: string | null; at: string | null }
@@ -95,6 +95,8 @@ export interface AcsSupervisorStatus { state: string; message: string; pid: numb
 export interface AcsServiceResponse { success: boolean; external: boolean; settings: AcsServiceSettings; supervisor: AcsSupervisorStatus }
 export interface AcsCrResult { status: string; detail?: string }
 export interface AcsPendingDevice { device_key: string; oui: string; product_class: string; serial_number: string; manufacturer: string; last_ip: string; first_seen: number; last_seen: number; attempts: number }
+export interface AcsFaultRow extends AcsTaskRow { device_id?: number; serial?: string; model?: string | null; name?: string | null }
+export interface AcsFaultGroup { fault_code: number | null; fault_string: string | null; count: number }
 export interface AcsTaskRow { id: number; device_key: string; rpc: string; status: string; attempts: number; fault_code: number | null; fault_string: string | null; created_by: string | null; created_at: string | null; finished_at: string | null; onu: { id: number; name: string } | null }
 export interface AcsOverview { service: AcsServiceInfo; devices: { total: number; inform_1h: number; inform_24h: number; silent_24h: number; mapped: number; unmapped: number; stale_map: number }; profiles: { key: string | null; status: string | null; count: number }[]; models: { manufacturer: string; product_class: string; count: number }[]; tasks_24h: Record<string, number>; recent_faults: AcsTaskRow[]; pending_changes: number }
 export interface AcsDeviceSummary { rx_dbm?: number | null; tx_dbm?: number | null; temp_c?: number | null; uptime_s?: number | null; clients_24?: number | null; clients_5?: number | null; lan_hosts?: number | null; wan_ip?: string; wan_status?: string; ssid_24?: string; ssid_5?: string; pppoe_user?: string }
@@ -245,7 +247,7 @@ export const api = {
   dnsAddDomain: (domain: string) => request<{ success: boolean }>('/api/dnsmon/domains', { method: 'POST', body: JSON.stringify({ domain }) }),
   dnsUpdateDomain: (id: number, enabled: boolean) => request<{ success: boolean }>(`/api/dnsmon/domains/${id}`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
   dnsDeleteDomain: (id: number) => request<{ success: boolean }>(`/api/dnsmon/domains/${id}`, { method: 'DELETE' }),
-  acsDevices: (p: { filter?: string; q?: string; page?: number; per_page?: number; sort?: string }) => request<{ success: boolean; total: number; page: number; per_page: number; devices: AcsListDevice[] }>(`/api/acs/devices?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`),
+  acsDevices: (p: { filter?: string; tag?: string; q?: string; page?: number; per_page?: number; sort?: string }) => request<{ success: boolean; total: number; page: number; per_page: number; devices: AcsListDevice[] }>(`/api/acs/devices?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`),
   acsTasks: (p: { status?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; tasks: AcsTaskRow[] }>(`/api/acs/tasks?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`),
   acsProfiles: () => request<{ success: boolean; reachable: boolean; message?: string; profiles: AcsProfileInfo[] }>('/api/acs/profiles'),
   acsSettings: () => request<{ success: boolean; service: AcsServiceInfo; map_minutes: number; autorefresh_hours: number; internal_url: string }>('/api/acs/settings'),
@@ -257,6 +259,11 @@ export const api = {
   acsSaveService: (body: Record<string, unknown>) => request<AcsServiceResponse>('/api/acs/service', { method: 'PUT', body: JSON.stringify(body) }),
   acsRestartService: () => request<{ success: boolean }>('/api/acs/service/restart', { method: 'POST' }),
   acsReconcile: () => request<{ success: boolean; stats: Record<string, number> }>('/api/acs/reconcile', { method: 'POST' }),
+  acsTags: () => request<{ success: boolean; tags: { tag: string; count: number }[] }>('/api/acs/tags'),
+  acsSetTags: (deviceId: number, tags: string[]) => request<{ success: boolean; tags: string[] }>(`/api/acs/devices/${deviceId}/tags`, { method: 'PUT', body: JSON.stringify({ tags }) }),
+  acsTagsBulk: (body: { device_ids: number[]; add?: string[]; remove?: string[] }) => request<{ success: boolean; devices: number; added: number; removed: number; skipped: number }>('/api/acs/tags/bulk', { method: 'POST', body: JSON.stringify(body) }),
+  acsFaults: (p: { acked?: boolean; code?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; groups: AcsFaultGroup[]; faults: AcsFaultRow[] }>(`/api/acs/faults?${new URLSearchParams(Object.entries({ acked: p.acked ? '1' : '', code: p.code ?? '', page: String(p.page ?? 1), per_page: String(p.per_page ?? 50) }).filter(([, v]) => v !== '') as [string, string][])}`),
+  acsFaultsAck: (body: { task_ids?: number[]; all?: boolean; code?: string }) => request<{ success: boolean; acked: number }>('/api/acs/faults/ack', { method: 'POST', body: JSON.stringify(body) }),
   acsFirmware: (deviceId: number, url: string, confirm: string) => request<{ success: boolean; task: { id: number } }>(`/api/acs/devices/${deviceId}/firmware`, { method: 'POST', body: JSON.stringify({ url, confirm }) }),
   onuAcsCancelTask: (id: number, taskId: number) => request<{ success: boolean; message?: string }>(`/api/onu/${id}/acs/tasks/${taskId}/cancel`, { method: 'POST' }),
   acsDevice: (id: number) => request<AcsDeviceDetail>(`/api/acs/devices/${id}`),

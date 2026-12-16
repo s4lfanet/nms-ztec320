@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: tag modem dan daftar fault
+- Tag per modem (mis. `vip`, `rumah`): ditambah/dihapus di halaman detail, tampil sebagai chip di daftar, bisa difilter, dan bisa diberikan massal ke modem yang tampil di halaman.
+- Tab baru **Fault**: daftar tugas yang gagal dengan kode dan pesan fault dari modem, diringkas per kode, bisa difilter dan ditandai sudah ditangani.
+
 ## Fitur - Native ACS: MAC modem tampil dan bisa dicari
 - Daftar dan detail modem Native ACS kini menampilkan MAC (selain serial).
 - Pencarian modem cocok serial atau MAC, dalam format apa pun (`aa:bb:cc`, `AA-BB-CC`, `aabb.ccdd`).

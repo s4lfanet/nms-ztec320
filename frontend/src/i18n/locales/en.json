@@ -3684,7 +3684,8 @@
       "tasks": "Tasks",
       "profiles": "Profiles",
       "settings": "Settings",
-      "provision": "Provisioning"
+      "provision": "Provisioning",
+      "faults": "Faults"
     },
     "svcNotConfigured": "The Native ACS service is not configured in NMS (ACS_INTERNAL_TOKEN). Existing data is still shown.",
     "svcDown": "The Native ACS service cannot be reached",
@@ -3821,7 +3822,30 @@
     "svcHideLog": "Hide log",
     "svcNoLog": "No log yet",
     "autoRefreshHours": "Fetch modem parameters automatically every (hours, 0 = off)",
-    "autoRefreshHint": "NMS asks every active modem to send its parameters (optical RX/TX, PPPoE, WiFi, LAN hosts, etc.) through a Get Parameters task, delivered at the modem's next Inform. Read-only: modem configuration is never changed."
+    "autoRefreshHint": "NMS asks every active modem to send its parameters (optical RX/TX, PPPoE, WiFi, LAN hosts, etc.) through a Get Parameters task, delivered at the modem's next Inform. Read-only: modem configuration is never changed.",
+    "tag": {
+      "filter": "Tag filter",
+      "all": "All tags",
+      "bulk": "Bulk tags",
+      "bulkTitle": "Tags for {{n}} modems on this page",
+      "add": "Add tags (comma separated)",
+      "remove": "Remove tags (comma separated)",
+      "bulkHint": "Applies only to the modems shown on this page.",
+      "apply": "Apply",
+      "bulkDone": "Added {{add}}, removed {{rem}}",
+      "edit": "Tags",
+      "placeholder": "add a tag then Enter",
+      "saved": "Tags saved"
+    },
+    "faults": {
+      "open": "Open",
+      "done": "Handled",
+      "none": "No faults.",
+      "ack": "Mark handled",
+      "ackAll": "Mark all handled ({{n}})",
+      "acked": "{{n}} faults marked handled",
+      "clearCode": "Code {{code}} ✕"
+    }
   },
   "ddm": {
     "title": "Down Detector & DNS",

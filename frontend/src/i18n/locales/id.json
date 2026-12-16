@@ -3684,7 +3684,8 @@
       "tasks": "Tugas",
       "profiles": "Profil",
       "settings": "Pengaturan",
-      "provision": "Provisioning"
+      "provision": "Provisioning",
+      "faults": "Fault"
     },
     "svcNotConfigured": "Layanan Native ACS belum dikonfigurasi di NMS (ACS_INTERNAL_TOKEN). Data yang sudah ada tetap tampil.",
     "svcDown": "Layanan Native ACS tidak dapat dihubungi",
@@ -3821,7 +3822,30 @@
     "svcHideLog": "Sembunyikan log",
     "svcNoLog": "Belum ada log",
     "autoRefreshHours": "Ambil parameter modem otomatis tiap (jam, 0 = mati)",
-    "autoRefreshHint": "NMS memerintahkan tiap modem yang aktif mengirim parameternya (RX/TX optik, PPPoE, WiFi, host LAN, dll.) lewat tugas Ambil Parameter, diterima modem saat Inform berikutnya. Hanya membaca, tidak mengubah konfigurasi modem."
+    "autoRefreshHint": "NMS memerintahkan tiap modem yang aktif mengirim parameternya (RX/TX optik, PPPoE, WiFi, host LAN, dll.) lewat tugas Ambil Parameter, diterima modem saat Inform berikutnya. Hanya membaca, tidak mengubah konfigurasi modem.",
+    "tag": {
+      "filter": "Filter tag",
+      "all": "Semua tag",
+      "bulk": "Tag massal",
+      "bulkTitle": "Tag untuk {{n}} modem di halaman ini",
+      "add": "Tambah tag (pisahkan koma)",
+      "remove": "Hapus tag (pisahkan koma)",
+      "bulkHint": "Berlaku untuk modem yang tampil di halaman ini saja.",
+      "apply": "Terapkan",
+      "bulkDone": "Ditambah {{add}}, dihapus {{rem}}",
+      "edit": "Tag",
+      "placeholder": "tambah tag lalu Enter",
+      "saved": "Tag disimpan"
+    },
+    "faults": {
+      "open": "Belum ditangani",
+      "done": "Sudah ditangani",
+      "none": "Tidak ada fault.",
+      "ack": "Tandai ditangani",
+      "ackAll": "Tandai semua ditangani ({{n}})",
+      "acked": "{{n}} fault ditandai ditangani",
+      "clearCode": "Kode {{code}} ✕"
+    }
   },
   "ddm": {
     "title": "Down Detector & DNS",

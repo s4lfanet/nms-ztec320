@@ -19,7 +19,7 @@ import acs_state
 import onu_config
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
-from models import (AcsConfigChange, AcsDeviceCr, AcsDeviceLabel, AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
+from models import (AcsConfigChange, AcsDeviceCr, AcsDeviceLabel, AcsDevice, AcsDeviceEvent, AcsDeviceTag, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
                     AcsParameter, AcsTask, ONU, db)
 
 bp = Blueprint('acs', __name__)
@@ -99,6 +99,16 @@ def _is_online(d, now=None):
     return (now - d.last_inform_at).total_seconds() <= ONLINE_WINDOW_S
 
 
+def device_tags(ids):
+    """{device_id: [tag, ...]} untuk daftar id (satu query)."""
+    out = {i: [] for i in ids}
+    if ids:
+        for did, tag in (db.session.query(AcsDeviceTag.device_id, AcsDeviceTag.tag)
+                         .filter(AcsDeviceTag.device_id.in_(ids)).order_by(AcsDeviceTag.tag)):
+            out[did].append(tag)
+    return out
+
+
 def _summaries(ids):
     """{device_id: ringkasan} dari nilai ternormalisasi (hanya yang valid). Satu query untuk semua."""
     out = {i: {} for i in ids}
@@ -140,6 +150,9 @@ def list_devices():
         cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=ONLINE_WINDOW_S)
         q = q.filter(AcsDevice.last_inform_at >= cutoff) if flt == 'online' else \
             q.filter(or_(AcsDevice.last_inform_at.is_(None), AcsDevice.last_inform_at < cutoff))
+    tag = (request.args.get('tag') or '').strip().lower()
+    if tag:
+        q = q.filter(AcsDevice.id.in_(db.session.query(AcsDeviceTag.device_id).filter(AcsDeviceTag.tag == tag)))
     term = (request.args.get('q') or '').strip()
     if term:
         like = f'%{term}%'
@@ -164,7 +177,9 @@ def list_devices():
     labels = dict(db.session.query(AcsDeviceLabel.device_id, AcsDeviceLabel.label).filter(
         AcsDeviceLabel.device_id.in_([d.id for d, _, _ in rows])))
     now = datetime.now(timezone.utc).replace(tzinfo=None)
+    tags = device_tags([d.id for d, _, _ in rows])
     for (d, _, _), it in zip(rows, items):
+        it['tags'] = tags.get(d.id, [])
         it['online'] = _is_online(d, now)
         it['summary'] = sums.get(d.id, {})
         it['label'] = labels.get(d.id)
@@ -242,6 +257,7 @@ def device_detail(device_id):
     dev['summary'] = _summaries([d.id]).get(d.id, {})
     lb = AcsDeviceLabel.query.filter_by(device_id=d.id).first()
     dev['label'] = lb.label if lb else None
+    dev['tags'] = device_tags([d.id])[d.id]
     out = {'success': True, 'service_configured': acs_client.configured(), 'device': dev, 'candidates': []}
     out.update(_device_extras(d))
     if m is None:

@@ -3,7 +3,7 @@ import { linkAcs } from '../lib/acsLink';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { HardDriveDownload, Link2, RefreshCw, Router, Search } from 'lucide-react';
+import { HardDriveDownload, Link2, RefreshCw, Router, Search, Tag } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Badge, Button, Card, EmptyState, LoadingOverlay, Modal, Notice, Tabs } from '../components/ui';
@@ -15,8 +15,8 @@ import { useHasPerm } from '../hooks/useHasPerm';
 import { AcsProvisionPanel } from '../components/acs/AcsProvisionPanel';
 import { OnlineDot, RxValue, useRxRanges } from '../components/acs/AcsParts';
 
-type TabKey = 'overview' | 'devices' | 'tasks' | 'profiles' | 'provision' | 'settings';
-const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'profiles', 'provision', 'settings'];
+type TabKey = 'overview' | 'devices' | 'tasks' | 'faults' | 'profiles' | 'provision' | 'settings';
+const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'faults', 'profiles', 'provision', 'settings'];
 const TASK_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'accent' | 'neutral'> = {
   queued: 'info', running: 'accent', completed: 'success', failed: 'danger', unknown: 'warning', expired: 'neutral', cancelled: 'neutral',
 };
@@ -55,6 +55,7 @@ export function AcsNative() {
       {tab === 'overview' && (ov.isLoading ? <LoadingOverlay /> : ov.data ? <Overview data={ov.data} /> : null)}
       {tab === 'devices' && <Devices />}
       {tab === 'tasks' && <Tasks />}
+      {tab === 'faults' && <Faults />}
       {tab === 'profiles' && <Profiles />}
       {tab === 'provision' && <AcsProvisionPanel />}
       {tab === 'settings' && <Settings />}
@@ -157,7 +158,15 @@ function Devices() {
   const [word, setWord] = useState('');
   const [per, setPer] = useState(50);
   const [sort, setSort] = useState('inform');
-  const { data, isLoading, isFetching } = useQuery({ queryKey: ['acs-devices', filter, q, page, per, sort], queryFn: () => api.acsDevices({ filter, q, page, per_page: per, sort }), placeholderData: prev => prev });
+  const [tag, setTag] = useState('');
+  const [bulk, setBulk] = useState<{ add: string; remove: string } | null>(null);
+  const tagsQ = useQuery({ queryKey: ['acs-tags'], queryFn: () => api.acsTags() });
+  const { data, isLoading, isFetching } = useQuery({ queryKey: ['acs-devices', filter, tag, q, page, per, sort], queryFn: () => api.acsDevices({ filter, tag, q, page, per_page: per, sort }), placeholderData: prev => prev });
+  const bulkTags = useMutation({
+    mutationFn: () => api.acsTagsBulk({ device_ids: (data?.devices ?? []).map(d => d.id), add: splitTags(bulk?.add), remove: splitTags(bulk?.remove) }),
+    onSuccess: r => { toast.success(t('acsm.tag.bulkDone', { add: r.added, rem: r.removed })); setBulk(null); qc.invalidateQueries({ queryKey: ['acs-devices'] }); qc.invalidateQueries({ queryKey: ['acs-tags'] }); },
+    onError: e => toast.error((e as Error).message),
+  });
   const link = useMutation({
     mutationFn: ({ d, onu }: { d: number; onu: number }) => linkAcs(d, onu, t),
     onSuccess: r => { if (r.success) { toast.success(t('acsn.linked')); qc.invalidateQueries({ queryKey: ['acs-devices'] }); } },
@@ -175,6 +184,12 @@ function Devices() {
         <select className="input-field w-auto" value={filter} onChange={e => { setFilter(e.target.value); setPage(1); }}>
           {['all', 'online', 'offline', 'mapped', 'unmapped', 'stale', 'manual'].map(f => <option key={f} value={f}>{t(`acsm.filter.${f}`)}</option>)}
         </select>
+        {(tagsQ.data?.tags.length ?? 0) > 0 && (
+          <select className="input-field w-auto" value={tag} onChange={e => { setTag(e.target.value); setPage(1); }} aria-label={t('acsm.tag.filter')}>
+            <option value="">{t('acsm.tag.all')}</option>
+            {tagsQ.data!.tags.map(x => <option key={x.tag} value={x.tag}>{x.tag} ({x.count})</option>)}
+          </select>
+        )}
         <select className="input-field w-auto" value={sort} onChange={e => { setSort(e.target.value); setPage(1); }} aria-label={t('acsd.sort')}>
           {['inform', 'model', 'serial', 'vendor'].map(k => <option key={k} value={k}>{t('acsd.sort')}: {t(`acsd.sortBy.${k}`)}</option>)}
         </select>
@@ -185,7 +200,23 @@ function Devices() {
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-tx3" />
           <input className="input-field pl-8" placeholder={t('acsm.searchDev')} value={q} onChange={e => { setQ(e.target.value); setPage(1); }} />
         </div>
+        {canManage && data && data.devices.length > 0 && (
+          <Button variant="secondary" icon={<Tag size={14} />} onClick={() => setBulk({ add: '', remove: '' })}>{t('acsm.tag.bulk')}</Button>
+        )}
       </div>
+      <Modal open={!!bulk} onClose={() => setBulk(null)} title={t('acsm.tag.bulkTitle', { n: data?.devices.length ?? 0 })}>
+        <div className="space-y-3 text-xs">
+          <label className="block"><span className="label-sm">{t('acsm.tag.add')}</span>
+            <input className="input-field" value={bulk?.add ?? ''} onChange={e => setBulk(b => b && { ...b, add: e.target.value })} placeholder="vip, rumah" /></label>
+          <label className="block"><span className="label-sm">{t('acsm.tag.remove')}</span>
+            <input className="input-field" value={bulk?.remove ?? ''} onChange={e => setBulk(b => b && { ...b, remove: e.target.value })} /></label>
+          <p className="text-tx3">{t('acsm.tag.bulkHint')}</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setBulk(null)}>{t('common.cancel')}</Button>
+            <Button loading={bulkTags.isPending} disabled={splitTags(bulk?.add).length + splitTags(bulk?.remove).length === 0} onClick={() => bulkTags.mutate()}>{t('acsm.tag.apply')}</Button>
+          </div>
+        </div>
+      </Modal>
       {isLoading ? <LoadingOverlay /> : !data || data.devices.length === 0 ? (
         <EmptyState icon={Router} title={t('acsm.noDevices')} description={t('acsm.noDevicesDesc')} />
       ) : (
@@ -210,6 +241,9 @@ function Devices() {
                 <div className="min-w-0">
                   <Link className="font-medium text-accent truncate block" to={`/dashboard/acs/devices/${d.id}`}>{d.model_name || d.product_class}</Link>
                   <div className="text-tx3 truncate">{d.manufacturer} · <span className="font-mono">{d.serial_number}</span>{d.mac_address ? <> · <span className="font-mono">{d.mac_address}</span></> : null}{d.profile ? ` · ${d.profile.key}` : ''}</div>
+                  {(d.tags?.length ?? 0) > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-0.5">{d.tags!.map(x => <button key={x} type="button" onClick={() => { setTag(x); setPage(1); }} className="rounded px-1.5 py-px text-[10px] bg-accent/10 text-accent hover:bg-accent/20">{x}</button>)}</div>
+                  )}
                 </div>
               </div>
               <div className="hidden xl:block text-tx3 truncate" title={d.software_version ?? ''}>{d.software_version || '—'}</div>
@@ -275,6 +309,75 @@ function Devices() {
             <input className="input-field" value={word} onChange={e => setWord(e.target.value)} autoComplete="off" /></label>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+/** "a, b" -> ['a','b'] (huruf kecil, unik). */
+function splitTags(v?: string): string[] {
+  return [...new Set((v ?? '').split(/[,\n]/).map(x => x.trim().toLowerCase()).filter(Boolean))];
+}
+
+function Faults() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const canManage = useHasPerm()('genieacs_manage');
+  const [acked, setAcked] = useState(false);
+  const [code, setCode] = useState('');
+  const [page, setPage] = useState(1);
+  const per = 50;
+  const { data, isLoading } = useQuery({ queryKey: ['acs-faults', acked, code, page], queryFn: () => api.acsFaults({ acked, code, page, per_page: per }), refetchInterval: 30_000 });
+  const ack = useMutation({
+    mutationFn: (body: { task_ids?: number[]; all?: boolean; code?: string }) => api.acsFaultsAck(body),
+    onSuccess: r => { toast.success(t('acsm.faults.acked', { n: r.acked })); qc.invalidateQueries({ queryKey: ['acs-faults'] }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const pages = data ? Math.max(1, Math.ceil(data.total / per)) : 1;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="input-field w-auto" value={acked ? '1' : '0'} onChange={e => { setAcked(e.target.value === '1'); setPage(1); }}>
+          <option value="0">{t('acsm.faults.open')}</option>
+          <option value="1">{t('acsm.faults.done')}</option>
+        </select>
+        {code && <Button variant="secondary" onClick={() => { setCode(''); setPage(1); }}>{t('acsm.faults.clearCode', { code })}</Button>}
+        {canManage && !acked && (data?.total ?? 0) > 0 && (
+          <Button variant="secondary" loading={ack.isPending} onClick={() => ack.mutate({ all: true, code })}>{t('acsm.faults.ackAll', { n: data?.total ?? 0 })}</Button>
+        )}
+      </div>
+      {isLoading ? <LoadingOverlay /> : !data || data.total === 0 ? <p className="text-xs text-tx3">{t('acsm.faults.none')}</p> : (
+        <>
+          {!code && data.groups.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {data.groups.map(g => (
+                <button key={String(g.fault_code)} type="button" onClick={() => { setCode(String(g.fault_code ?? '')); setPage(1); }}
+                  className="rounded bg-glass px-2.5 py-1.5 text-xs text-left hover:bg-glass-hover" title={g.fault_string ?? ''}>
+                  <span className="font-mono text-danger">{g.fault_code ?? '—'}</span> <span className="text-tx2">{g.fault_string || ''}</span> <Badge variant="neutral">{g.count}</Badge>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="space-y-1.5">
+            {data.faults.map(f => (
+              <div key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded bg-glass px-3 py-2 text-xs">
+                <div className="min-w-0 flex-1">
+                  {f.device_id ? <Link className="font-medium text-accent" to={`/dashboard/acs/devices/${f.device_id}`}>{f.name || f.model || f.serial || f.device_key}</Link> : <span>{f.device_key}</span>}
+                  <div className="text-tx3 truncate">{f.rpc} · <span className="font-mono">{f.serial}</span> · {f.finished_at ? timeAgo(f.finished_at) : '—'}</div>
+                </div>
+                <div className="min-w-0 sm:max-w-[40%]"><span className="font-mono text-danger">{f.fault_code ?? '—'}</span> <span className="text-tx2">{f.fault_string}</span></div>
+                {canManage && !acked && <Button variant="ghost" onClick={() => ack.mutate({ task_ids: [f.id] })}>{t('acsm.faults.ack')}</Button>}
+              </div>
+            ))}
+          </div>
+          {pages > 1 && (
+            <div className="flex items-center justify-between text-xs">
+              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{t('acsm.prev')}</Button>
+              <span className="text-tx3">{t('acsm.page', { p: page, n: pages, total: data.total })}</span>
+              <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(p => p + 1)}>{t('acsm.next')}</Button>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
