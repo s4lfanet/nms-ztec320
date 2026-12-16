@@ -235,8 +235,9 @@ def build_env(cfg, db_url, token, base_env=None):
     if cfg.get('acs_cr_username') and cfg.get('acs_cr_password'):
         env['ACS_CR_USERNAME'] = cfg['acs_cr_username']
         env['ACS_CR_PASSWORD'] = cfg['acs_cr_password']
-        if cfg.get('acs_cr_allow_cidrs'):
-            env['ACS_CR_ALLOW_CIDRS'] = cfg['acs_cr_allow_cidrs']
+    # Kredensial global opsional: bila kosong, ACS memakai kredensial Connection Request milik modem.
+    if cfg.get('acs_cr_allow_cidrs'):
+        env['ACS_CR_ALLOW_CIDRS'] = cfg['acs_cr_allow_cidrs']
     return env
 
 

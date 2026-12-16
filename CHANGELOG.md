@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: Connection Request memakai kredensial bawaan modem
+- Username/password Connection Request di Pengaturan tidak wajib lagi. Kosong = ACS memakai kredensial yang dilaporkan modem (`ManagementServer.ConnectionRequestUsername/Password`), seperti GenieACS.
+- Password modem hanya disimpan di memori layanan ACS (tidak ditulis ke DB) dan terisi ulang tiap modem melaporkannya (Inform / Ambil parameter).
+- Urutan percobaan: kredensial khusus modem, kredensial bawaan modem, lalu kredensial global (bila diisi).
+- Tes yang gagal di main diperbaiki (persist profil ZTE v2, fake Connection Request).
+
 ## Fitur - Native ACS: Connection Request lebih andal + alasan kegagalan
 - Kredensial Connection Request khusus per modem (kartu di tab Konfigurasi), dicoba sebelum kredensial global.
 - Toast kini menjelaskan MENGAPA perubahan harus menunggu Inform (belum dikonfigurasi, kredensial ditolak, modem tak terjangkau, dst.).

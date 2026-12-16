@@ -29,7 +29,7 @@ def test_reboot_sends_connection_request(client, monkeypatch):
     _fake_task(monkeypatch)
     calls = []
 
-    def cr(device_id, by=None):
+    def cr(device_id, by=None, credentials=None):
         calls.append((device_id, by))
         return {'status': 'sent', 'http_status': 204, 'detail': 'ok'}
     monkeypatch.setattr(acs_client, 'connection_request', cr)

@@ -3654,8 +3654,8 @@
     "sentNow": "Command sent; the modem was asked to connect now (Connection Request).",
     "cfgSentNow": "Change sent; the modem was asked to connect now (Connection Request).",
     "cr": {
-      "not_configured": "Connection Request is not configured (Native ACS → Settings → Service: set username/password). The modem applies it at its next Inform.",
-      "auth_failed": "the modem rejected the Connection Request credentials. Set per-modem credentials (Configuration tab) or run the \"ACS & Connection Request\" provisioning rule.",
+      "not_configured": "Connection Request is disabled in the ACS service. The modem applies changes at its next Inform.",
+      "auth_failed": "the modem rejected the Connection Request credentials. Run Fetch parameters so the modem's credentials are read, or set modem-specific credentials (Configuration tab).",
       "unreachable": "modem is unreachable from the server (check routing/NAT to the modem address)",
       "http_error": "the modem returned an error to the Connection Request",
       "blocked": "modem address blocked by Connection Request policy",
@@ -3664,7 +3664,7 @@
       "throttled": "a Connection Request was just sent"
     },
     "crTitle": "Connection Request credentials for this modem",
-    "crDesc": "Tried before the global credentials. Useful for modems still using credentials from the old ACS. The password is never shown.",
+    "crDesc": "Optional. Empty = use the modem's own credentials. Fill only if this modem uses different credentials than it reports. The password is never shown.",
     "crUser": "Username",
     "crPass": "Password",
     "crPassKeep": "(empty = keep current)",
@@ -3810,6 +3810,7 @@
     "svcCrUser": "Connection Request username",
     "svcCrPw": "Connection Request password",
     "svcCrCidrs": "Connection Request target networks (CIDR, empty = anything the policy allows)",
+    "svcCrHint": "Connection Request username/password are optional. Empty = use the modem's own credentials, read automatically from the modem (like GenieACS). Fill them only if every modem shares the same credentials.",
     "pwKeep": "(saved — leave empty to keep)",
     "svcHint": "ACS URL in the modem TR-069 profile: http://<server IP>:{{port}}/ — open this port in the firewall only for the modem management network. Changes apply immediately (the service restarts automatically).",
     "svcSaved": "Service settings saved",

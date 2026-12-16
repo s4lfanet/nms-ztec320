@@ -375,6 +375,7 @@ pub(crate) async fn upsert_params(
          WHERE acs_parameters.value <> excluded.value OR acs_parameters.xsd_type <> excluded.xsd_type \
            OR acs_parameters.secret <> excluded.secret",
     );
+    crate::connreq::learn_from_params(device_id, params);
     for p in params {
         if p.name.is_empty() || p.name.len() > 256 {
             continue;
