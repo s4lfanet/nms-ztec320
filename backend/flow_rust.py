@@ -35,14 +35,9 @@ MAX_QUEUE = 200
 
 
 def flowparse_tree(root=_acs.REPO_ROOT):
-    """Hash tree git folder `flowparse/` (12 karakter) — kunci rilis biner; None tanpa git."""
-    try:
-        r = subprocess.run(['git', 'rev-parse', 'HEAD:flowparse'], cwd=root, capture_output=True, text=True, timeout=10,
-                           check=False)
-        h = r.stdout.strip()
-        return h[:12] if r.returncode == 0 and re.fullmatch(r'[0-9a-f]{40,64}', h) else None
-    except (OSError, subprocess.SubprocessError):
-        return None
+    """Hash tree git folder `flowparse/` (12 karakter) — kunci rilis biner; None tanpa git.
+    Memakai `acs_supervisor.git_tree` (PATH diperluas; unit systemd hanya memberi PATH venv)."""
+    return _acs.git_tree('flowparse', root)
 
 
 def resolve_binary(bin_dir, tree):

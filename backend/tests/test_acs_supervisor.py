@@ -2,6 +2,8 @@
 import hashlib
 import io
 import os
+import re
+import shutil
 import socket
 import sys
 import time
@@ -214,3 +216,82 @@ def test_supervisor_lifecycle_with_real_binary(client, monkeypatch):
             assert any('pool database disiapkan' in line or 'CWMP' in line for line in s.status()['log_tail'])
         finally:
             s.shutdown()
+
+
+# ── versi folder dari git: PATH layanan systemd hanya berisi venv ────────────
+
+def _git_repo(tmp_path):
+    import subprocess as sp
+    git = shutil.which('git')
+    if not git:
+        pytest.skip('git tidak terpasang')
+    repo = tmp_path / 'repo'
+    (repo / 'acs').mkdir(parents=True)
+    (repo / 'acs' / 'a.txt').write_text('x')
+    for cmd in (['init', '-q'], ['add', '.'], ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'x']):
+        sp.run([git, *cmd], cwd=repo, check=True, capture_output=True)
+    want = sp.run([git, 'rev-parse', 'HEAD:acs'], cwd=repo, capture_output=True, text=True).stdout.strip()[:12]
+    return repo, git, want
+
+
+def test_git_tree_works_when_git_is_not_on_service_path(tmp_path, monkeypatch):
+    """Insiden VPS: unit systemd memberi PATH=<venv>/bin saja → `git` tidak ketemu → acs_tree() None →
+    biner tidak pernah diunduh, tanpa error. Lokasi git umum kini ikut dicari."""
+    repo, git, want = _git_repo(tmp_path)
+    empty = tmp_path / 'venv-bin'
+    empty.mkdir()
+    monkeypatch.setenv('PATH', str(empty))                       # persis PATH layanan: tanpa git
+    monkeypatch.setattr(sup, '_EXTRA_PATHS', [])
+    assert sup.git_tree('acs', str(repo)) is None                # gejala lama
+    assert sup.acs_tree(str(repo)) is None
+    monkeypatch.setattr(sup, '_EXTRA_PATHS', [os.path.dirname(git)])
+    assert sup.git_tree('acs', str(repo)) == want and len(want) == 12      # setelah perbaikan
+    assert sup.acs_tree(str(repo)) == want
+    assert sup.git_tree('tidak-ada', str(repo)) is None          # folder tak ada di repo
+    assert sup.git_tree('acs', str(tmp_path)) is None            # bukan repo git
+
+
+def test_flowparse_tree_shares_the_same_path_fix(tmp_path, monkeypatch):
+    import flow_rust
+    repo, git, _ = _git_repo(tmp_path)
+    (repo / 'flowparse').mkdir()
+    (repo / 'flowparse' / 'b.txt').write_text('y')
+    import subprocess as sp
+    sp.run([git, 'add', '.'], cwd=repo, check=True, capture_output=True)
+    sp.run([git, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'f'], cwd=repo, check=True,
+           capture_output=True)
+    empty = tmp_path / 'venv-bin'
+    empty.mkdir()
+    monkeypatch.setenv('PATH', str(empty))
+    monkeypatch.setattr(sup, '_EXTRA_PATHS', [os.path.dirname(git)])
+    assert re.fullmatch(r'[0-9a-f]{12}', flow_rust.flowparse_tree(str(repo)) or '')
+
+
+def test_status_explains_missing_git_instead_of_generic_no_binary(client, monkeypatch):
+    """Tanpa tree tidak ada tag rilis → pesan harus menyebut penyebabnya, bukan 'biner belum tersedia'."""
+    monkeypatch.delenv('ACS_INTERNAL_TOKEN', raising=False)
+    monkeypatch.delenv('ACS_BINARY', raising=False)
+    monkeypatch.setattr(sup, 'acs_tree', lambda root=None: None)
+    monkeypatch.setattr(sup, 'resolve_binary', lambda bin_dir, tree: (None, 'biner belum tersedia'))
+    s = sup.Supervisor()
+    with app.app_context():
+        sup.save({'acs_enabled': '1'})
+        s.tick(app)
+    assert s.state == 'no_binary'
+    assert 'git' in s.message and 'acs/' in s.message and s.message != 'biner belum tersedia'
+
+
+def test_status_shows_download_error_when_tree_is_known(client, monkeypatch):
+    monkeypatch.delenv('ACS_INTERNAL_TOKEN', raising=False)
+    monkeypatch.delenv('ACS_BINARY', raising=False)
+    monkeypatch.setattr(sup, 'acs_tree', lambda root=None: 'abcdefabcdef')
+    monkeypatch.setattr(sup, 'resolve_binary', lambda bin_dir, tree: (None, 'biner belum tersedia'))
+
+    def boom(*a, **k):
+        raise RuntimeError('rilis acs-abcdefabcdef belum tersedia (CI mungkin masih membangun)')
+    monkeypatch.setattr(sup, 'download', boom)
+    s = sup.Supervisor()
+    with app.app_context():
+        sup.save({'acs_enabled': '1'})
+        s.tick(app)
+    assert s.state == 'no_binary' and 'CI mungkin masih membangun' in s.message

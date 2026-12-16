@@ -20,6 +20,7 @@ import os
 import platform
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import threading
@@ -245,15 +246,33 @@ def _bind_host(ip):
 
 # ------------------------------------------------------------------ biner
 
-def acs_tree(root=REPO_ROOT):
-    """Hash tree git folder `acs/` (12 karakter) — kunci rilis biner; None tanpa git."""
+# Unit systemd NMS memberi proses `PATH=<venv>/bin` SAJA, jadi `git` (di /usr/bin) tidak ketemu dan versi
+# folder tidak terbaca → biner tidak pernah diunduh, tanpa error apa pun. Sama seperti routes_system._VPS_PATH.
+_EXTRA_PATHS = ['/usr/local/bin', '/usr/bin', '/bin', '/snap/bin']
+
+
+def git_tree(folder, root=REPO_ROOT):
+    """Hash tree git `HEAD:<folder>` (12 karakter) — kunci rilis biner; None bila git/repo tidak tersedia.
+
+    PATH diperluas dengan lokasi git umum (lihat `_EXTRA_PATHS`) agar tetap jalan di bawah systemd."""
+    env = os.environ.copy()
+    env['PATH'] = os.pathsep.join(p for p in [env.get('PATH', ''), *_EXTRA_PATHS] if p)
+    # Resolusi eksplisit: Windows mencari executable lewat PATH proses induk, bukan `env`.
+    git = shutil.which('git', path=env['PATH'])
+    if not git:
+        return None
     try:
-        r = subprocess.run(['git', 'rev-parse', 'HEAD:acs'], cwd=root, capture_output=True, text=True, timeout=10,
-                           check=False)
+        r = subprocess.run([git, 'rev-parse', f'HEAD:{folder}'], cwd=root, capture_output=True, text=True,
+                           timeout=10, check=False, env=env)
         h = r.stdout.strip()
         return h[:12] if r.returncode == 0 and re.fullmatch(r'[0-9a-f]{40,64}', h) else None
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def acs_tree(root=REPO_ROOT):
+    """Hash tree git folder `acs/` (12 karakter) — kunci rilis biner; None tanpa git."""
+    return git_tree('acs', root)
 
 
 def _bundled_candidates():
@@ -409,6 +428,10 @@ class Supervisor:
                 logger.warning(f'[acs] {e}')
         if not path:
             self._stop('biner tidak ada')
+            if not self.tree and not self.dl_error:
+                # Tanpa tree tidak ada tag rilis yang bisa diunduh — jangan menyamar sebagai "biner belum tersedia".
+                src = ('versi folder acs/ tidak terbaca (git tidak ditemukan atau folder bukan repo git), '
+                       'jadi biner rilis tidak bisa dipilih — set ACS_BINARY atau pasang git')
             self.state, self.message = 'no_binary', self.dl_error or src
             return
         self.binary, self.source = path, src

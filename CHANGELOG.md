@@ -68,6 +68,11 @@ Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
 ## [Unreleased]
 
+### 2026-12-16 — Native ACS tidak pernah mengunduh biner di VPS (PATH systemd tanpa git)
+- **Gejala:** Pengaturan Native ACS menampilkan "Biner belum ada" / "biner belum tersedia" dan "ACS_INTERNAL_TOKEN belum dikonfigurasi", padahal konfigurasi sudah diisi dan rilis biner `acs-<hash>` ada di GitHub (CI sukses).
+- **Penyebab:** unit systemd NMS memberi proses `PATH=<venv>/bin` saja. Supervisor menentukan tag rilis dengan `git rev-parse HEAD:acs`; `git` (di `/usr/bin`) tidak ketemu → versi `None` → unduhan tidak pernah dicoba, tanpa error dan tanpa log (folder `instance/acs-bin` tidak pernah dibuat). Halaman Update Sistem selamat karena `routes_system._run_cmd` memperluas PATH.
+- **Perbaikan:** `acs_supervisor.git_tree()` memperluas PATH dengan lokasi git umum dan meresolusi `git` secara eksplisit; dipakai `acs_tree()` dan `flow_rust.flowparse_tree()` (mesin NetFlow Rust punya cacat yang sama dan juga tidak bisa mengunduh `flowd`). Bila versi folder tetap tak terbaca, status kini menyebut penyebabnya (bukan lagi "biner belum tersedia"). Tes: `tests/test_acs_supervisor.py` (+4).
+
 ### 2026-12-16 — Native ACS: profil modem berbasis data nyata GenieACS (672 modem)
 - Survei baca-saja GenieACS produksi (`192.168.54.254`): 672 modem, 20 model, semua TR-098. Parameter optik/suhu/WiFi/WAN per model dan **satuan nilai** dibuktikan terhadap dBm hitungan operator (672 perangkat) dan RX ONU yang diukur OLT (214 ONU: 100% selisih ≤ 2 dB). Laporan: `docs/acs/GENIEACS_PARAMETER_SURVEY.md`; skrip ulang: `tools/acs-survey/`.
 - **Profil dikoreksi:** `huawei`/`zte`/`ctcom` menebak suhu di `…Temperature` padahal path-nya `…TransceiverTemperature` (suhu tidak pernah terbaca); `fiberhome` sebelumnya tanpa parameter optik; semua memakai `auto_dbm` yang bisa salah diam-diam (EPON mentah `280` tampil +2,8 dBm, benar −15,53). Kini satuan pasti: Huawei dBm bulat, ZTE GPON/FiberHome dBm desimal, EPON CMCC/CT-COM/CU 0,1 µW + suhu 1/256 °C.
