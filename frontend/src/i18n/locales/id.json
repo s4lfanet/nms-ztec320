@@ -3788,7 +3788,9 @@
     "svcCancel": "Batal",
     "svcShowLog": "Lihat log",
     "svcHideLog": "Sembunyikan log",
-    "svcNoLog": "Belum ada log"
+    "svcNoLog": "Belum ada log",
+    "autoRefreshHours": "Ambil parameter modem otomatis tiap (jam, 0 = mati)",
+    "autoRefreshHint": "NMS memerintahkan tiap modem yang aktif mengirim parameternya (RX/TX optik, PPPoE, WiFi, host LAN, dll.) lewat tugas Ambil Parameter, diterima modem saat Inform berikutnya. Hanya membaca, tidak mengubah konfigurasi modem."
   },
   "ddm": {
     "title": "Down Detector & DNS",

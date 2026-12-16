@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur — Native ACS: pengambilan parameter modem otomatis (RX/TX, PPPoE, WiFi, host LAN)
+- Penyebab RX/TX, username PPPoE, dll. kosong di Native ACS: layanan hanya menyimpan data Inform (±9 parameter) dan tidak ada yang memerintahkan modem mengirim sisanya (GenieACS memakai preset untuk ini). NMS kini membuat tugas Ambil Parameter (`GetParameterValues`, memakai daftar `refresh` profil vendor) untuk tiap modem aktif, pertama kali segera, lalu berkala (bawaan tiap 6 jam; gagal/kedaluwarsa diulang 1 jam). Maks 25 tugas per siklus 5 menit; tanpa Connection Request — modem mengambilnya saat Inform berikutnya. Hanya membaca, tidak mengubah konfigurasi modem.
+- Pengaturan baru di Native ACS → Pengaturan: interval (jam, 0 = mati). Alat survei baru `tools/acs-survey/acs_tree.py` (pohon path per model dari GenieACS, tanpa membaca nilai).
+
 ## Perbaikan — Performa: cache nama IP Trafik Aplikasi (CPU & RAM lonjakan saat start)
 - Tabel `flow_ip_names` bisa mencapai ratusan ribu baris (di produksi 519 ribu) dan dimuat seluruhnya sebagai objek ORM tiap NMS start, membuat thread `flow-resolver` memakai CPU tinggi dan menambah ratusan MB RAM. Kini hanya kolom yang perlu dan hanya baris yang masih berlaku yang dimuat (disaring di SQL, dialirkan).
 - Baris kedaluwarsa dipangkas tiap jam sesuai masa berlaku cache (nama 7 hari, tak dikenal 1 hari; sebelumnya 14 hari).

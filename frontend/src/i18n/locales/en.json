@@ -3788,7 +3788,9 @@
     "svcCancel": "Cancel",
     "svcShowLog": "Show log",
     "svcHideLog": "Hide log",
-    "svcNoLog": "No log yet"
+    "svcNoLog": "No log yet",
+    "autoRefreshHours": "Fetch modem parameters automatically every (hours, 0 = off)",
+    "autoRefreshHint": "NMS asks every active modem to send its parameters (optical RX/TX, PPPoE, WiFi, LAN hosts, etc.) through a Get Parameters task, delivered at the modem's next Inform. Read-only: modem configuration is never changed."
   },
   "ddm": {
     "title": "Down Detector & DNS",

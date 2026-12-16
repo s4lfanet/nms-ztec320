@@ -10,6 +10,7 @@ from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
+import acs_autorefresh
 import acs_client
 from helpers import log_action, permission_required, super_admin_required, utc_iso
 from models import (AcsConfigChange, AcsDevice, AcsDeviceMap, AcsTask, ONU, SystemConfig, db)
@@ -136,6 +137,7 @@ def profiles():
 def get_settings():
     return jsonify({'success': True, 'service': _service(),
                     'map_minutes': _cfg_int(*MAP_MINUTES),
+                    'autorefresh_hours': acs_autorefresh.hours(),
                     'internal_url': acs_client.base_url()})
 
 
@@ -144,19 +146,29 @@ def get_settings():
 @super_admin_required
 def put_settings():
     data = request.get_json(silent=True) or {}
-    try:
-        v = int(data.get('map_minutes'))
-    except (TypeError, ValueError):
-        return jsonify({'success': False, 'message': 'map_minutes harus angka'}), 400
-    v = max(MAP_MINUTES[2], min(MAP_MINUTES[3], v))
-    row = SystemConfig.query.filter_by(key=MAP_MINUTES[0]).first()
-    if row is None:
-        row = SystemConfig(key=MAP_MINUTES[0])
-        db.session.add(row)
-    row.value = str(v)
+    changes = {}
+    if 'map_minutes' in data or 'autorefresh_hours' not in data:
+        try:
+            v = int(data.get('map_minutes'))
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'map_minutes harus angka'}), 400
+        changes[MAP_MINUTES[0]] = max(MAP_MINUTES[2], min(MAP_MINUTES[3], v))
+    if 'autorefresh_hours' in data:
+        try:
+            h = int(data.get('autorefresh_hours'))
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'autorefresh_hours harus angka'}), 400
+        lo, hi = acs_autorefresh.SETTING[2], acs_autorefresh.SETTING[3]
+        changes[acs_autorefresh.SETTING[0]] = max(lo, min(hi, h))
+    for key, val in changes.items():
+        row = SystemConfig.query.filter_by(key=key).first()
+        if row is None:
+            row = SystemConfig(key=key)
+            db.session.add(row)
+        row.value = str(val)
     db.session.commit()
-    log_action('acs_settings', 'acs', target='Native ACS', detail=f'map_minutes={v}')
-    return jsonify({'success': True, 'map_minutes': v})
+    log_action('acs_settings', 'acs', target='Native ACS', detail=', '.join(f'{k}={v}' for k, v in changes.items()))
+    return jsonify({'success': True, 'map_minutes': _cfg_int(*MAP_MINUTES), 'autorefresh_hours': acs_autorefresh.hours()})
 
 
 _URL_OK = re.compile(r'^[\x21-\x7e]+$')

@@ -299,9 +299,10 @@ function Settings() {
   const isAdmin = hasPerm('super_admin');
   const { data, isLoading } = useQuery({ queryKey: ['acs-settings'], queryFn: api.acsSettings });
   const [mins, setMins] = useState<number | null>(null);
+  const [hrs, setHrs] = useState<number | null>(null);
   const save = useMutation({
-    mutationFn: () => api.acsSaveSettings(mins ?? data!.map_minutes),
-    onSuccess: r => { toast.success(t('acsm.saved')); setMins(r.map_minutes); qc.invalidateQueries({ queryKey: ['acs-settings'] }); },
+    mutationFn: () => api.acsSaveSettings(mins ?? data!.map_minutes, hrs ?? data!.autorefresh_hours),
+    onSuccess: r => { toast.success(t('acsm.saved')); setMins(r.map_minutes); setHrs(r.autorefresh_hours); qc.invalidateQueries({ queryKey: ['acs-settings'] }); },
     onError: e => toast.error((e as Error).message),
   });
   const rec = useMutation({
@@ -337,10 +338,13 @@ function Settings() {
         <div className="flex flex-wrap items-end gap-2 text-sm">
           <label className="block"><span className="label-sm">{t('acsm.mapMinutes')}</span>
             <input className="input-field w-32" type="number" min={0} max={1440} disabled={!isAdmin} value={mins ?? data.map_minutes} onChange={e => setMins(Number(e.target.value))} /></label>
+          <label className="block"><span className="label-sm">{t('acsm.autoRefreshHours')}</span>
+            <input className="input-field w-32" type="number" min={0} max={168} disabled={!isAdmin} value={hrs ?? data.autorefresh_hours ?? 6} onChange={e => setHrs(Number(e.target.value))} /></label>
           {isAdmin && <Button loading={save.isPending} onClick={() => save.mutate()}>{t('acsm.save')}</Button>}
           {hasPerm('genieacs_manage') && <Button variant="secondary" icon={<RefreshCw size={14} />} loading={rec.isPending} onClick={() => rec.mutate()}>{t('acsm.reconcileNow')}</Button>}
         </div>
         <p className="text-xs text-tx3 mt-2">{t('acsm.mapHint')}</p>
+        <p className="text-xs text-tx3 mt-1">{t('acsm.autoRefreshHint')}</p>
       </Card>
     </div>
   );
