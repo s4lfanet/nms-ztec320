@@ -3523,6 +3523,7 @@
     "model": "Model",
     "vendor": "Vendor",
     "serial": "Serial",
+    "mac": "MAC",
     "software": "Firmware",
     "status": "Status",
     "lastInform": "Inform terakhir",
@@ -3714,7 +3715,7 @@
       "online": "Online",
       "offline": "Offline"
     },
-    "searchDev": "Cari serial, model, IP, nama ONU…",
+    "searchDev": "Cari serial, MAC, model, IP, nama ONU…",
     "noDevices": "Belum ada perangkat",
     "noDevicesDesc": "Perangkat muncul setelah modem mengirim Inform ke Native ACS.",
     "never": "belum pernah",

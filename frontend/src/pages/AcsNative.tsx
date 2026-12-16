@@ -209,7 +209,7 @@ function Devices() {
                 <OnlineDot online={d.online} />
                 <div className="min-w-0">
                   <Link className="font-medium text-accent truncate block" to={`/dashboard/acs/devices/${d.id}`}>{d.model_name || d.product_class}</Link>
-                  <div className="text-tx3 truncate">{d.manufacturer} · <span className="font-mono">{d.serial_number}</span>{d.profile ? ` · ${d.profile.key}` : ''}</div>
+                  <div className="text-tx3 truncate">{d.manufacturer} · <span className="font-mono">{d.serial_number}</span>{d.mac_address ? <> · <span className="font-mono">{d.mac_address}</span></> : null}{d.profile ? ` · ${d.profile.key}` : ''}</div>
                 </div>
               </div>
               <div className="hidden xl:block text-tx3 truncate" title={d.software_version ?? ''}>{d.software_version || '—'}</div>

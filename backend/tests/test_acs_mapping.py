@@ -549,3 +549,19 @@ def test_state_stale_uses_reported_inform_interval(client):
         db.session.commit()
         st = acs_state.device_state(did, now=now)
         assert st['inform_interval'] == 86400 and st['items'][0]['stale'] is False
+
+
+def test_device_list_shows_and_searches_mac(client):
+    with app.app_context():
+        d = device('MACSN0001')
+        d.mac_address = 'AA:BB:CC:DD:EE:FF'
+        device('MACSN0002')
+        db.session.commit()
+    login(client)
+    for term in ('aa:bb:cc', 'AABB.CCDD', 'aa-bb-cc-dd-ee-ff', 'ddeeff'):
+        r = client.get('/api/acs/devices', query_string={'q': term}).get_json()
+        assert [x['serial_number'] for x in r['devices']] == ['MACSN0001'], term
+        assert r['devices'][0]['mac_address'] == 'AA:BB:CC:DD:EE:FF'
+    # Serial tetap bisa dicari, dan MAC kosong tampil sebagai null.
+    r = client.get('/api/acs/devices', query_string={'q': 'MACSN0002'}).get_json()
+    assert [x['mac_address'] for x in r['devices']] == [None]

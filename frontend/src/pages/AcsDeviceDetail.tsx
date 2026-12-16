@@ -110,6 +110,7 @@ export function AcsDeviceDetail() {
               [t('acsn.model'), d.model_name || d.product_class || '-'],
               [t('acsn.vendor'), d.manufacturer || '-'],
               [t('acsn.serial'), d.serial_number],
+              [t('acsn.mac'), d.mac_address || '-'],
               ['OUI', d.oui || '-'],
               [t('acsn.software'), d.software_version || '-'],
               [t('acsd.hardware'), d.hardware_version || '-'],

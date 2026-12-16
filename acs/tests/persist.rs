@@ -106,6 +106,10 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
                     (SW, "V9.0"),
                     (CRURL, "http://10.20.30.40:7547/x"),
                     (PSK, wifi_value.as_str()),
+                    (
+                        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.MACAddress",
+                        "aa:bb:cc:dd:ee:ff",
+                    ),
                 ],
             ),
             peer,
@@ -115,6 +119,13 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
     assert_eq!(
         scalar_i64(&pool, "SELECT COUNT(*) FROM acs_devices").await,
         1
+    );
+    // MAC modem disimpan ternormalisasi (kolom acs_devices.mac_address).
+    assert_eq!(
+        scalar_str(&pool, "SELECT mac_address FROM acs_devices")
+            .await
+            .as_deref(),
+        Some("AA:BB:CC:DD:EE:FF")
     );
     assert_eq!(
         scalar_str(&pool, "SELECT device_key FROM acs_devices")
@@ -175,7 +186,7 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
     );
     assert_eq!(
         scalar_i64(&pool, "SELECT COUNT(*) FROM acs_parameters").await,
-        3
+        4
     );
     // Nilai rahasia tidak disimpan.
     assert_eq!(
