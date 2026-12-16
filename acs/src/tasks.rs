@@ -600,6 +600,7 @@ impl TaskQueue {
         upsert_params(&mut tx, self.d, device_id, params).await?;
         crate::persist::store_state(&mut tx, self.d, device_id, params).await?;
         tx.commit().await?;
+        crate::persist::store_mac(&self.pool, self.d, device_id, params).await;
         Ok(params.len())
     }
 

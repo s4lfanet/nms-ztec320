@@ -5,9 +5,10 @@ meneruskan perintah ONU ke antrean tugas layanan ACS lewat `acs_client`.
 """
 from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 import hashlib
+import re
 import json
 from datetime import datetime, timedelta, timezone
 import time
@@ -42,6 +43,7 @@ def _device_dict(d, m=None, onu=None):
         'oui': d.oui,
         'product_class': d.product_class,
         'serial_number': d.serial_number,
+        'mac_address': d.mac_address,
         'model_name': d.model_name,
         'software_version': d.software_version,
         'hardware_version': d.hardware_version,
@@ -141,7 +143,13 @@ def list_devices():
     term = (request.args.get('q') or '').strip()
     if term:
         like = f'%{term}%'
-        q = q.filter(or_(AcsDevice.serial_number.ilike(like), AcsDevice.device_key.ilike(like),
+        # MAC: cocokkan tanpa pemisah, jadi "aabb.ccdd", "AA-BB-CC" dan "aa:bb:cc" sama saja.
+        mac_cond = []
+        if re.fullmatch(r'[0-9A-Fa-f:.\- ]+', term):
+            hexterm = re.sub(r'[^0-9a-f]', '', term.lower())
+            if len(hexterm) >= 4:
+                mac_cond.append(func.replace(func.lower(AcsDevice.mac_address), ':', '').like(f'%{hexterm}%'))
+        q = q.filter(or_(*mac_cond, AcsDevice.serial_number.ilike(like), AcsDevice.device_key.ilike(like),
                          AcsDevice.manufacturer.ilike(like), AcsDevice.model_name.ilike(like),
                          AcsDevice.last_ip.ilike(like), ONU.name.ilike(like),
                          AcsDevice.id.in_(db.session.query(AcsDeviceLabel.device_id).filter(AcsDeviceLabel.label.ilike(like)))))

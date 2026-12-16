@@ -456,6 +456,7 @@ def migrate_schema():
     add_col('acs_devices', 'profile_key', 'VARCHAR(64)')
     add_col('acs_devices', 'profile_version', 'INTEGER')
     add_col('acs_devices', 'profile_status', 'VARCHAR(24)')
+    add_col('acs_devices', 'mac_address', 'VARCHAR(17)')
     add_col('snmp_devices', 'group_name', 'VARCHAR(100)', "''")
     add_col('snmp_ports', 'mtu', 'INTEGER')
     add_col('snmp_ports', 'duplex', 'VARCHAR(8)')

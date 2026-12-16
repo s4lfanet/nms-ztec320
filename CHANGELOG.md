@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: MAC modem tampil dan bisa dicari
+- Daftar dan detail modem Native ACS kini menampilkan MAC (selain serial).
+- Pencarian modem cocok serial atau MAC, dalam format apa pun (`aa:bb:cc`, `AA-BB-CC`, `aabb.ccdd`).
+- MAC terisi otomatis saat modem Inform atau "Ambil parameter"; modem lama terisi pada pembacaan berikutnya.
+
 ## Keamanan - Native ACS: pengerasan hasil audit
 - Parameter bernama `pwd`, `token`, dan `community` kini diperlakukan rahasia (disamarkan dan dienkripsi di antrean tugas).
 - Antrean tugas dibatasi 50 tugas aktif per modem; kelebihannya ditolak dengan pesan jelas (HTTP 429).

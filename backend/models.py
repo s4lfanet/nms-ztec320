@@ -1463,10 +1463,13 @@ class AcsDevice(db.Model):
     profile_key = db.Column(db.String(64), nullable=True)
     profile_version = db.Column(db.Integer, nullable=True)
     profile_status = db.Column(db.String(24), nullable=True)
+    # MAC modem (WAN, format AA:BB:CC:DD:EE:FF), diisi layanan ACS dari parameter MACAddress.
+    mac_address = db.Column(db.String(17), nullable=True)
 
     __table_args__ = (
         db.UniqueConstraint('device_key', name='uq_acs_devices_key'),
         db.Index('ix_acs_devices_serial', 'serial_number'),
+        db.Index('ix_acs_devices_mac', 'mac_address'),
         db.Index('ix_acs_devices_last_inform', 'last_inform_at'),
     )
 

@@ -110,6 +110,72 @@ pub fn is_secret_path(path: &str) -> bool {
         || leaf.ends_with("secret")
 }
 
+/// MAC modem dari parameter `...MACAddress`, dinormalkan `AA:BB:CC:DD:EE:FF`.
+/// Urutan prioritas: WAN PPP, WAN IP, Ethernet.Link / Ethernet.Interface (TR-181), lalu LAN.
+/// Nol semua / broadcast ditolak. `None` bila tidak ada yang valid.
+pub fn pick_mac(params: &[ParamValue]) -> Option<String> {
+    fn rank(name: &str) -> Option<u8> {
+        if !name.ends_with(".MACAddress") {
+            return None;
+        }
+        Some(if name.contains(".WANPPPConnection.") {
+            0
+        } else if name.contains(".WANIPConnection.") {
+            1
+        } else if name.starts_with("Device.Ethernet.Link.") {
+            2
+        } else if name.starts_with("Device.Ethernet.Interface.") {
+            3
+        } else if name.contains(".LANEthernetInterfaceConfig.") {
+            4
+        } else {
+            return None;
+        })
+    }
+    fn normalize(v: &str) -> Option<String> {
+        let hex: String = v
+            .chars()
+            .filter(|c| !matches!(c, ':' | '-' | '.' | ' '))
+            .collect();
+        if hex.len() != 12 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        let up = hex.to_ascii_uppercase();
+        if up == "000000000000" || up == "FFFFFFFFFFFF" {
+            return None;
+        }
+        Some(
+            up.as_bytes()
+                .chunks(2)
+                .map(|c| std::str::from_utf8(c).unwrap_or("00"))
+                .collect::<Vec<_>>()
+                .join(":"),
+        )
+    }
+    params
+        .iter()
+        .filter_map(|p| Some((rank(&p.name)?, normalize(&p.value)?)))
+        .min_by_key(|(r, _)| *r)
+        .map(|(_, m)| m)
+}
+
+/// Simpan MAC ke `acs_devices.mac_address` (hanya bila berubah). Sengaja di luar transaksi Inform
+/// dan tidak pernah gagal: kolom ditambah NMS saat start, dan Inform tidak boleh gagal karenanya.
+pub(crate) async fn store_mac(pool: &AnyPool, d: Dialect, device_id: i64, params: &[ParamValue]) {
+    let Some(mac) = pick_mac(params) else { return };
+    let sql = d.sql(
+        "UPDATE acs_devices SET mac_address = $1 WHERE id = $2 AND (mac_address IS NULL OR mac_address <> $1)",
+    );
+    if let Err(e) = sqlx::query(AssertSqlSafe(sql))
+        .bind(mac)
+        .bind(device_id)
+        .execute(pool)
+        .await
+    {
+        tracing::warn!(device_id, error = %e, "gagal menyimpan MAC modem");
+    }
+}
+
 fn data_model(params: &[ParamValue]) -> Option<&'static str> {
     params.iter().find_map(|p| {
         if p.name.starts_with("InternetGatewayDevice.") {
@@ -232,6 +298,7 @@ impl DbSink {
         )
         .await?;
         tx.commit().await?;
+        store_mac(&self.pool, d, id, &i.params).await;
         Ok(id)
     }
 
@@ -581,5 +648,66 @@ mod tests {
         );
         assert_eq!(Dialect::from_url("postgres://x"), Dialect::Postgres);
         assert_eq!(Dialect::from_url("sqlite:///x.db?mode=rw"), Dialect::Sqlite);
+    }
+}
+
+#[cfg(test)]
+mod mac_tests {
+    use super::*;
+
+    fn pv(n: &str, v: &str) -> ParamValue {
+        ParamValue {
+            name: n.into(),
+            value: v.into(),
+            xsd_type: "string".into(),
+        }
+    }
+
+    #[test]
+    fn picks_wan_ppp_first_and_normalizes() {
+        let p = [
+            pv(
+                "InternetGatewayDevice.LANDevice.1.LANEthernetInterfaceConfig.1.MACAddress",
+                "11:11:11:11:11:11",
+            ),
+            pv(
+                "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANIPConnection.1.MACAddress",
+                "22-22-22-22-22-22",
+            ),
+            pv(
+                "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.MACAddress",
+                "aabb.ccdd.eeff",
+            ),
+        ];
+        assert_eq!(pick_mac(&p).as_deref(), Some("AA:BB:CC:DD:EE:FF"));
+    }
+
+    #[test]
+    fn rejects_invalid_and_unknown_paths() {
+        assert_eq!(
+            pick_mac(&[pv("A.WANPPPConnection.1.MACAddress", "00:00:00:00:00:00")]),
+            None
+        );
+        assert_eq!(
+            pick_mac(&[pv("A.WANPPPConnection.1.MACAddress", "xyz")]),
+            None
+        );
+        assert_eq!(
+            pick_mac(&[pv("A.WLANConfiguration.1.MACAddress", "AA:BB:CC:DD:EE:FF")]),
+            None
+        );
+        assert_eq!(pick_mac(&[]), None);
+    }
+
+    #[test]
+    fn tr181_ethernet_link_beats_interface() {
+        let p = [
+            pv(
+                "Device.Ethernet.Interface.1.MACAddress",
+                "AA:AA:AA:AA:AA:01",
+            ),
+            pv("Device.Ethernet.Link.1.MACAddress", "AA:AA:AA:AA:AA:02"),
+        ];
+        assert_eq!(pick_mac(&p).as_deref(), Some("AA:AA:AA:AA:AA:02"));
     }
 }

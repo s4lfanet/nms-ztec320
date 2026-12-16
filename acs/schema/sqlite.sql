@@ -21,11 +21,14 @@ CREATE TABLE acs_devices (
 	profile_key VARCHAR(64), 
 	profile_version INTEGER, 
 	profile_status VARCHAR(24), 
+	mac_address VARCHAR(17), 
 	PRIMARY KEY (id), 
 	CONSTRAINT uq_acs_devices_key UNIQUE (device_key)
 );
 
 CREATE INDEX ix_acs_devices_last_inform ON acs_devices (last_inform_at);
+
+CREATE INDEX ix_acs_devices_mac ON acs_devices (mac_address);
 
 CREATE INDEX ix_acs_devices_serial ON acs_devices (serial_number);
 

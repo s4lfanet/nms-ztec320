@@ -3523,6 +3523,7 @@
     "model": "Model",
     "vendor": "Vendor",
     "serial": "Serial",
+    "mac": "MAC",
     "software": "Firmware",
     "status": "Status",
     "lastInform": "Last Inform",
@@ -3714,7 +3715,7 @@
       "online": "Online",
       "offline": "Offline"
     },
-    "searchDev": "Search serial, model, IP, ONU name…",
+    "searchDev": "Search serial, MAC, model, IP, ONU name…",
     "noDevices": "No devices yet",
     "noDevicesDesc": "Devices appear once a modem sends an Inform to Native ACS.",
     "never": "never",
