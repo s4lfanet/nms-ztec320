@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { Pin, PinOff, X } from 'lucide-react';
 import { api, type AcsDeviceSummary, type AcsEvent, type AcsParam, type AcsStateItem, type AcsTaskInfo, type RxColorRange } from '../../lib/api';
 import { cn, timeAgo } from '../../lib/utils';
 import { Badge, Button } from '../ui';
@@ -191,7 +191,7 @@ export const PARAM_GROUPS = ['all', ...Object.keys(GROUPS)] as const;
 const PARAM_SHOWN = 300;
 
 /** Penjelajah parameter TR-069: saring per kelompok (WAN/WLAN/LAN/Optik/Perangkat) + cari. Rahasia selalu disamarkan server. */
-export function ParamBrowser({ params, truncated }: { params: AcsParam[]; truncated?: boolean }) {
+export function ParamBrowser({ params, truncated, pins, onPin }: { params: AcsParam[]; truncated?: boolean; pins?: string[]; onPin?: (path: string, pinned: boolean) => void }) {
   const { t } = useTranslation();
   const [group, setGroup] = useState<(typeof PARAM_GROUPS)[number]>('all');
   const [filter, setFilter] = useState('');
@@ -215,7 +215,15 @@ export function ParamBrowser({ params, truncated }: { params: AcsParam[]; trunca
         <div className="max-h-[32rem] overflow-y-auto divide-y divide-line rounded border border-line">
           {rows.slice(0, PARAM_SHOWN).map(p => (
             <div key={p.path} className="px-2 py-1 text-xs md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-3">
-              <div className="font-mono text-tx3 break-all">{p.path}</div>
+              <div className="font-mono text-tx3 break-all">
+                {onPin && !p.secret && (
+                  <button type="button" className="mr-1 align-middle text-tx3 hover:text-accent" title={pins?.includes(p.path) ? t('acsd.unpin') : t('acsd.pin')}
+                    aria-label={`${pins?.includes(p.path) ? t('acsd.unpin') : t('acsd.pin')} ${p.path}`} onClick={() => onPin(p.path, !pins?.includes(p.path))}>
+                    {pins?.includes(p.path) ? <PinOff size={12} /> : <Pin size={12} />}
+                  </button>
+                )}
+                {p.path}
+              </div>
               <div className="break-all">{p.secret ? <span className="text-tx3">{t('acsn.secret')}</span> : (p.value || <span className="text-tx3">—</span>)}</div>
             </div>
           ))}

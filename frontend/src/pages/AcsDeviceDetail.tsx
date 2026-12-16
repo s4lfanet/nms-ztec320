@@ -44,6 +44,13 @@ export function AcsDeviceDetail() {
     retry: false,
     refetchInterval: q => (q.state.data?.tasks?.some(x => ACTIVE.has(x.status)) ? 10_000 : 60_000),
   });
+  const pinsQ = useQuery({ queryKey: ['acs-pins'], queryFn: api.acsPins });
+  const pins = pinsQ.data?.pins ?? [];
+  const savePins = useMutation({
+    mutationFn: (next: string[]) => api.acsSavePins(next),
+    onSuccess: () => { toast.success(t('acsd.pinsSaved')); qc.invalidateQueries({ queryKey: ['acs-pins'] }); qc.invalidateQueries({ queryKey: ['acs-device', deviceId] }); },
+    onError: e => toast.error((e as Error).message),
+  });
   const refresh = () => { qc.invalidateQueries({ queryKey: ['acs-device', deviceId] }); qc.invalidateQueries({ queryKey: ['acs-devices'] }); };
 
   const send = useMutation({
@@ -152,13 +159,26 @@ export function AcsDeviceDetail() {
               <StateList items={data.state.items} oltRx={data.olt?.onu_rx_power ?? null} />
             </details>
           )}
+          {(data.pinned?.length ?? 0) > 0 && (
+            <div className="rounded border border-line p-3">
+              <div className="text-xs text-tx3 mb-2">{t('acsd.pinned')}</div>
+              <div className="space-y-1 text-xs">
+                {data.pinned!.map(x => (
+                  <div key={x.path} className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-glass">
+                    <span className="font-mono text-tx3 break-all" title={x.path}>{x.path.split('.').slice(-2).join('.')}</span>
+                    <span className="font-mono shrink-0">{x.known ? (x.value || '—') : <span className="text-tx3">{t('acsd.pinUnknown')}</span>}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="text-[11px] text-tx3">{t('acsn.source')}</p>
         </div>
       )}
 
       {tab === 'config' && <AcsConfigPanel deviceId={deviceId} canManage={canManage && !map?.stale} serviceReady={data.service_configured} />}
       {tab === 'hosts' && <Card title={t('acsd.tab.hosts')}><AcsHostsPanel deviceId={deviceId} /></Card>}
-      {tab === 'params' && <Card title={t('acsn.params', { n: data.params.length })}><ParamBrowser params={data.params} truncated={data.params_truncated} /></Card>}
+      {tab === 'params' && <Card title={t('acsn.params', { n: data.params.length })}><ParamBrowser params={data.params} truncated={data.params_truncated} pins={pins} onPin={canManage ? (path, on) => savePins.mutate(on ? [...pins, path] : pins.filter(x => x !== path)) : undefined} /></Card>}
       {tab === 'tasks' && <Card><TaskList tasks={data.tasks} canCancel={canManage && data.service_configured} onCancel={id2 => cancel.mutate(id2)} /></Card>}
       {tab === 'events' && <Card title={t('acsn.events', { n: data.events.length })}><EventList events={data.events} /></Card>}
 

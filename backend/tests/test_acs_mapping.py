@@ -4,7 +4,7 @@ import os
 import secrets
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -610,3 +610,40 @@ def test_tags_and_faults_flow(client):
     assert client.get('/api/acs/faults').status_code == 403
     assert client.post('/api/acs/faults/ack', headers=H, json={'all': True}).status_code == 403
     assert client.put(f'/api/acs/devices/{i1}/tags', headers=H, json={'tags': []}).status_code == 403
+
+
+def test_pinned_params_and_silent_report(client):
+    from models import AcsParameter
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    with app.app_context():
+        d1 = device('PINSN0001')
+        d1.last_inform_at = now - timedelta(days=2)
+        d2 = device('PINSN0002')
+        d2.last_inform_at = now - timedelta(days=10)
+        d3 = device('PINSN0003')
+        d3.last_inform_at = None
+        rx = 'InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.RXPower'
+        db.session.add(AcsParameter(device_id=d1.id, path=rx, value='-21.5', xsd_type='string', secret=False, updated_at=now))
+        db.session.commit()
+        i1 = d1.id
+    login(client)
+    # Pin: validasi (rahasia, awalan, lebih dari batas) lalu simpan berurutan.
+    for bad in (['InternetGatewayDevice.'], ['A.B.KeyPassphrase'], ['bad path'], [f'A.B.C{n}' for n in range(21)]):
+        assert client.put('/api/acs/pins', headers=H, json={'pins': bad}).status_code == 400, bad
+    assert client.put('/api/acs/pins', headers=H, json={'pins': 'x'}).status_code == 400
+    r = client.put('/api/acs/pins', headers=H, json={'pins': [rx, 'InternetGatewayDevice.DeviceInfo.UpTime', rx]}).get_json()
+    assert r['pins'] == [rx, 'InternetGatewayDevice.DeviceInfo.UpTime']
+    assert client.get('/api/acs/pins').get_json()['pins'] == r['pins']
+    pinned = client.get(f'/api/acs/devices/{i1}').get_json()['pinned']
+    assert pinned[0] == {'path': rx, 'value': '-21.5', 'secret': False, 'known': True, 'updated_at': pinned[0]['updated_at']}
+    assert pinned[1]['known'] is False and pinned[1]['value'] is None
+    # Laporan modem diam: kumulatif per ambang hari, termasuk yang belum pernah Inform.
+    rep = client.get('/api/acs/silent').get_json()
+    assert rep['total'] == 3 and rep['never'] == 1
+    assert {b['days']: b['count'] for b in rep['buckets']} == {1: 3, 3: 2, 7: 2, 30: 1}
+    got = client.get('/api/acs/devices', query_string={'filter': 'silent', 'days': '7'}).get_json()['devices']
+    assert sorted(x['serial_number'] for x in got) == ['PINSN0002', 'PINSN0003']
+    assert client.get('/api/acs/devices', query_string={'filter': 'silent', 'days': 'x'}).status_code == 400
+    # Izin: tamu tidak boleh mengubah pin.
+    login(client, 'tamu', GUEST_PW)
+    assert client.put('/api/acs/pins', headers=H, json={'pins': []}).status_code == 403

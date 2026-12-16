@@ -46,14 +46,15 @@ export function AcsNative() {
     const q = new URLSearchParams(window.location.search).get('tab') as TabKey | null;
     return q && TABS.includes(q) ? q : 'overview';
   });
+  const [preset, setPreset] = useState<{ filter: string; days: number } | undefined>();
   const ov = useQuery({ queryKey: ['acs-overview'], queryFn: api.acsOverview, refetchInterval: 30_000 });
   return (
     <PageContainer>
       <PageHeader title={t('acsm.title')} description={t('acsm.desc')} icon={<Router size={20} />}
         live={{ updatedAt: ov.dataUpdatedAt, fetching: ov.isFetching }} />
       <Tabs tabs={TABS.map(k => ({ key: k, label: t(`acsm.tab.${k}`) }))} active={tab} onChange={k => setTab(k as TabKey)} mobileGrid={3} className="mb-4" />
-      {tab === 'overview' && (ov.isLoading ? <LoadingOverlay /> : ov.data ? <Overview data={ov.data} /> : null)}
-      {tab === 'devices' && <Devices />}
+      {tab === 'overview' && (ov.isLoading ? <LoadingOverlay /> : ov.data ? <Overview data={ov.data} onSilent={days => { setPreset({ filter: 'silent', days }); setTab('devices'); }} /> : null)}
+      {tab === 'devices' && <Devices preset={preset} />}
       {tab === 'tasks' && <Tasks />}
       {tab === 'faults' && <Faults />}
       {tab === 'files' && <Files />}
@@ -87,9 +88,10 @@ function Stat({ label, value, tone }: { label: string; value: number | string; t
   );
 }
 
-function Overview({ data }: { data: AcsOverview }) {
+function Overview({ data, onSilent }: { data: AcsOverview; onSilent: (days: number) => void }) {
   const { t } = useTranslation();
   const d = data.devices;
+  const silent = useQuery({ queryKey: ['acs-silent'], queryFn: api.acsSilent, refetchInterval: 60_000 });
   return (
     <div className="space-y-4">
       <ServiceNotice s={data.service} />
@@ -103,6 +105,20 @@ function Overview({ data }: { data: AcsOverview }) {
         <Stat label={t('acsm.tasksFailed24h')} value={(data.tasks_24h.failed ?? 0) + (data.tasks_24h.unknown ?? 0)} tone={data.tasks_24h.failed ? 'text-danger' : ''} />
         <Stat label={t('acsm.pendingChanges')} value={data.pending_changes} />
       </div>
+      {(silent.data?.buckets.some(b => b.count > 0) ?? false) && (
+        <Card title={t('acsm.silent.title')}>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {silent.data!.buckets.map(b => (
+              <button key={b.days} type="button" disabled={b.count === 0} onClick={() => onSilent(b.days)}
+                className="rounded bg-glass px-3 py-2 text-left text-xs hover:bg-glass-hover disabled:opacity-50 disabled:hover:bg-glass">
+                <div className="text-tx3">{t('acsm.silent.over', { n: b.days })}</div>
+                <div className={`text-lg font-semibold ${b.count ? 'text-warning' : ''}`}>{b.count}</div>
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-tx3 mt-2">{t('acsm.silent.hint', { n: silent.data!.never })}</p>
+        </Card>
+      )}
       <div className="grid md:grid-cols-2 gap-4">
         <Card title={t('acsm.byProfile')}>
           {data.profiles.length === 0 ? <p className="text-xs text-tx3">{t('acsm.none')}</p> : data.profiles.map(p => (
@@ -144,14 +160,15 @@ function TaskRows({ rows }: { rows: AcsTaskRow[] }) {
   );
 }
 
-function Devices() {
+function Devices({ preset }: { preset?: { filter: string; days: number } }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const hasPerm = useHasPerm();
   const canManage = hasPerm('genieacs_manage');
   const canFw = canManage && hasPerm('configure_onu');
   const rx = useRxRanges();
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(preset?.filter ?? 'all');
+  const [days, setDays] = useState(preset?.days ?? 7);
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [fw, setFw] = useState<AcsListDevice | null>(null);
@@ -165,7 +182,7 @@ function Devices() {
   const [tag, setTag] = useState('');
   const [bulk, setBulk] = useState<{ add: string; remove: string } | null>(null);
   const tagsQ = useQuery({ queryKey: ['acs-tags'], queryFn: () => api.acsTags() });
-  const { data, isLoading, isFetching } = useQuery({ queryKey: ['acs-devices', filter, tag, q, page, per, sort], queryFn: () => api.acsDevices({ filter, tag, q, page, per_page: per, sort }), placeholderData: prev => prev });
+  const { data, isLoading, isFetching } = useQuery({ queryKey: ['acs-devices', filter, days, tag, q, page, per, sort], queryFn: () => api.acsDevices({ filter, days: filter === 'silent' ? days : undefined, tag, q, page, per_page: per, sort }), placeholderData: prev => prev });
   const bulkTags = useMutation({
     mutationFn: () => api.acsTagsBulk({ device_ids: (data?.devices ?? []).map(d => d.id), add: splitTags(bulk?.add), remove: splitTags(bulk?.remove) }),
     onSuccess: r => { toast.success(t('acsm.tag.bulkDone', { add: r.added, rem: r.removed })); setBulk(null); qc.invalidateQueries({ queryKey: ['acs-devices'] }); qc.invalidateQueries({ queryKey: ['acs-tags'] }); },
@@ -186,8 +203,13 @@ function Devices() {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <select className="input-field w-auto" value={filter} onChange={e => { setFilter(e.target.value); setPage(1); }}>
-          {['all', 'online', 'offline', 'mapped', 'unmapped', 'stale', 'manual'].map(f => <option key={f} value={f}>{t(`acsm.filter.${f}`)}</option>)}
+          {['all', 'online', 'offline', 'silent', 'mapped', 'unmapped', 'stale', 'manual'].map(f => <option key={f} value={f}>{t(`acsm.filter.${f}`)}</option>)}
         </select>
+        {filter === 'silent' && (
+          <select className="input-field w-auto" value={days} onChange={e => { setDays(Number(e.target.value)); setPage(1); }} aria-label={t('acsm.silent.days')}>
+            {[1, 3, 7, 30].map(n => <option key={n} value={n}>{t('acsm.silent.over', { n })}</option>)}
+          </select>
+        )}
         {(tagsQ.data?.tags.length ?? 0) > 0 && (
           <select className="input-field w-auto" value={tag} onChange={e => { setTag(e.target.value); setPage(1); }} aria-label={t('acsm.tag.filter')}>
             <option value="">{t('acsm.tag.all')}</option>
