@@ -156,6 +156,13 @@ def reconcile_all(by_user=None):
     idx = OnuIndex()
     devices = AcsDevice.query.all()
     params = _params_by_device([d.id for d in devices])
+    # Tautan ke ONU yang sudah dihapus (mis. register ulang/hapus lewat sinkron) → lepaskan, jangan dibiarkan menggantung.
+    live = {i for (i,) in db.session.query(ONU.id)}
+    for m in AcsDeviceMap.query.all():
+        if m.onu_id not in live:
+            _history(m.onu_id, _device_key(m.device_id), 'unlink', m.confidence, by_user, 'ONU sudah dihapus')
+            db.session.delete(m)
+    db.session.flush()
     maps = {m.device_id: m for m in AcsDeviceMap.query.all()}
     onu_taken = {m.onu_id: m for m in maps.values()}
     now = _now()

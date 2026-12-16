@@ -220,3 +220,14 @@ def test_device_cr_credentials_stored_encrypted_and_sent_first(client, monkeypat
         assert routes_acs._kick(db.session.get(AcsDevice, did), 'u')[0] == 'connection_request'
         assert seen['c'] == [{'username': 'modem1', 'password': 'pw-rahasia'}]
     assert client.delete(f'/api/acs/devices/{did}/cr', headers=H).json['has_password'] is False
+
+
+def test_reconcile_drops_link_to_deleted_onu(client):
+    import acs_mapping
+    from models import AcsDeviceMap
+    with client.application.app_context():
+        d = _dev('A12', {})
+        db.session.add(AcsDeviceMap(device_id=d.id, onu_id=424242, confidence='high', reason='x', linked_at=_now(), checked_at=_now()))
+        db.session.commit()
+        acs_mapping.reconcile_all()
+        assert AcsDeviceMap.query.filter_by(device_id=d.id).count() == 0
