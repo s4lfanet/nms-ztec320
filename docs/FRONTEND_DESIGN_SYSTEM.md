@@ -3,15 +3,18 @@
 Sumber kebenaran: `frontend/src/noc.css` (dimuat terakhir di `main.tsx`). Lapisan `glass.css` dan `aurora.css` serta toggle "gaya" sudah dihapus.
 
 ## Warna
+Nilai aktif ada di `noc.css` (token Linear). Jangan menulis hex di komponen; pakai token/kelas Tailwind (`text-tx1`, `bg-surface`, `border-brd`, `text-accent`).
+
 | Token | Gelap | Terang |
 |---|---|---|
-| `--bg-primary` (latar aplikasi) | #0D1117 | #F5F7FA |
-| `--bg-surface` / `--bg-card` | #151B23 | #FFFFFF |
-| `--bg-glass` (permukaan sekunder) | #1C2430 | #F0F3F7 |
-| `--bg-elevated` | #222C38 | #FFFFFF |
-| `--border-color` | #2B3645 | #DDE3EA |
-| `--text-1 / -2 / -3` | #E6EDF3 / #A3AFBF / #8491A3 | #17212E / #526174 / #6A788B |
-| `--color-accent` | #60A5FA | #2563EB |
+| `--bg-primary` (latar aplikasi) | #010102 | #E9EDF2 |
+| `--bg-surface` / `--bg-card` | #0F1011 | #F6F8FA |
+| `--bg-glass` (permukaan sekunder) | #141516 | #EAEEF3 |
+| `--border-color` | #23252A | #D3DAE3 |
+| `--text-1 / -2 / -3` | #F7F8F8 / #D0D6E0 / #8A8F98 | #17212E / #526174 / #566477 |
+| `--color-accent` | #5E6AD2 (teks aksen #828FFF) | #4F5BC4 |
+
+Ilustrasi login (`auth.css`) memakai token yang sama, jadi ikut tema; jangan mengunci warna di panel itu.
 
 Status (satu arti per warna; teks/ikon wajib menyertai warna): online hijau, offline/LOS merah, DyingGasp/warning amber, sinkron biru, tidak diketahui abu. Varian terang digelapkan agar kontras ≥ 4,5:1.
 

@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @source not "../dist";
 
-/* ─── Salfanet NMS Theme — Optical Carbon & Carrier Cyan ─── */
+/* ─── Salfanet NMS: token dasar. Nilai yang berlaku ada di noc.css (dimuat terakhir);
+   :root dan html.light di bawah adalah cadangan lama. ─── */
 /* Grounded in telecom hardware & optical test instrumentation (OTDR / NOC):
    #090B0E carbon chassis — neutral dark base without purple/navy cast
    #11151C instrument panel — solid, low-glare card surface
@@ -140,28 +141,6 @@ a.surface-card:hover,
   .surface-card { transition: none; }
 }
 
-/* Subtle accent highlight */
-.glow-accent {
-  box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.28);
-}
-
-/* ─── App background — clean carbon chassis with subtle top ambient light ─── */
-.app-mesh-bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  background: var(--bg-primary);
-}
-.app-mesh-bg::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(960px 340px at 50% -6%, rgba(14, 165, 233, 0.045), transparent 70%);
-}
-
 /* ─── Icon badge — restrained structural container for icons ─── */
 .icon-badge {
   --ib-rgb: 14, 165, 233;
@@ -270,72 +249,6 @@ html:not(.light) .map-tiles-dark {
   .stagger-in { animation-duration: 0.01ms; animation-delay: 0ms; opacity: 1; }
 }
 
-/* ─── Auth page: slow-drifting background blobs + fine dot grid ─── */
-@keyframes drift {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(3%, -4%) scale(1.06); }
-}
-.auth-blob {
-  animation: drift 14s ease-in-out infinite;
-}
-.auth-blob-slow {
-  animation: drift 20s ease-in-out infinite reverse;
-}
-.auth-dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .auth-blob, .auth-blob-slow { animation: none; }
-}
-
-/* ─── Auth page: scrolling marquee of capabilities (bottom of hero panel) ─── */
-@keyframes marquee {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.auth-marquee {
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-}
-.auth-marquee-track {
-  display: flex;
-  gap: 2.5rem;
-  width: max-content;
-  animation: marquee 28s linear infinite;
-}
-.auth-marquee:hover .auth-marquee-track { animation-play-state: paused; }
-.auth-marquee-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  color: var(--text-3);
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  .auth-marquee-track { animation: none; }
-}
-
-/* ─── Auth page: signal broadcast rings (decorative, echoes network domain) ─── */
-@keyframes signalPing {
-  0% { transform: scale(0.6); opacity: 0.55; }
-  100% { transform: scale(1); opacity: 0; }
-}
-.signal-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  border: 1px solid rgba(129, 140, 248, 0.5);
-  animation: signalPing 3.2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .signal-ring { animation: none; opacity: 0; }
-}
-
 /* ─── Success checkmark pop (smooth post-login confirmation) ─── */
 @keyframes checkPop {
   0% { transform: scale(0.4); opacity: 0; }
@@ -343,16 +256,6 @@ html:not(.light) .map-tiles-dark {
   100% { transform: scale(1); opacity: 1; }
 }
 .animate-check-pop { animation: checkPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-@keyframes checkDraw {
-  from { stroke-dashoffset: 24; }
-  to { stroke-dashoffset: 0; }
-}
-.animate-check-draw {
-  stroke-dasharray: 24;
-  stroke-dashoffset: 24;
-  animation: checkDraw 0.35s 0.15s ease-out forwards;
-}
-
 /* ─── Mobile Bottom Navigation ─── */
 .bottom-nav-item {
   -webkit-tap-highlight-color: transparent;
@@ -681,22 +584,10 @@ html.light .btn-primary {
 html.light .btn-primary:hover {
   color: #FFFFFF;
 }
-html.light .glow-accent {
-  box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.22);
-}
 /* Light theme: drop the heavy dark-mode card shadow — hairline borders
    carry the separation on white surfaces. */
 html.light .surface-card {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-}
-/* Ambient top highlight + auth dot-grid were tuned for a dark canvas —
-   re-tint them so they stay visible (but subtle) on paper. */
-html.light .app-mesh-bg::before {
-  background-image:
-    radial-gradient(960px 340px at 50% -6%, rgba(2, 132, 199, 0.06), transparent 70%);
-}
-html.light .auth-dot-grid {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
 }
 /* Light map basemap: plain OSM tiles, no invert filter (see
    html:not(.light) .map-tiles-dark above). Marker cluster icons keep

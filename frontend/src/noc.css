@@ -180,7 +180,6 @@ header.sticky { border-bottom: 1px solid var(--border-color); }
 .modal-content, .modal-panel { border-radius: var(--radius-lg); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }
 
 /* ─── Latar dekoratif dimatikan ─── */
-.app-mesh-bg { display: none; }
 
 /* ─── Gerak: singkat dan hormat reduced-motion ─── */
 *, ::before, ::after { transition-duration: var(--motion-base); }
