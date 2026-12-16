@@ -11,6 +11,7 @@ import { api, type AcsListDevice, type AcsOverview, type AcsServiceInfo, type Ac
 import { confirm } from '../components/ConfirmDialog';
 import { timeAgo } from '../lib/utils';
 import { useHasPerm } from '../hooks/useHasPerm';
+import { OnlineDot, RxValue, useRxRanges } from '../components/acs/AcsParts';
 
 type TabKey = 'overview' | 'devices' | 'tasks' | 'profiles' | 'settings';
 const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'profiles', 'settings'];
@@ -18,6 +19,8 @@ const TASK_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
   queued: 'info', running: 'accent', completed: 'success', failed: 'danger', unknown: 'warning', expired: 'neutral', cancelled: 'neutral',
 };
 const FW_WORD = 'UPGRADE FIRMWARE';
+/** Kolom daftar perangkat (md ke atas); di HP kartu 2 kolom. */
+const DEV_COLS = 'md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1fr)_4.5rem_4rem_minmax(0,1fr)_minmax(0,2.2fr)_auto]';
 
 /** Menu Native ACS (Phase 11). Semua angka dari DB/layanan; tidak ada data tiruan. */
 export function AcsNative() {
@@ -127,6 +130,7 @@ function Devices() {
   const hasPerm = useHasPerm();
   const canManage = hasPerm('genieacs_manage');
   const canFw = canManage && hasPerm('configure_onu');
+  const rx = useRxRanges();
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -150,7 +154,7 @@ function Devices() {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <select className="input-field w-auto" value={filter} onChange={e => { setFilter(e.target.value); setPage(1); }}>
-          {['all', 'mapped', 'unmapped', 'stale', 'manual'].map(f => <option key={f} value={f}>{t(`acsm.filter.${f}`)}</option>)}
+          {['all', 'online', 'offline', 'mapped', 'unmapped', 'stale', 'manual'].map(f => <option key={f} value={f}>{t(`acsm.filter.${f}`)}</option>)}
         </select>
         <div className="relative flex-1 min-w-[12rem]">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-tx3" />
@@ -161,23 +165,36 @@ function Devices() {
         <EmptyState icon={Router} title={t('acsm.noDevices')} description={t('acsm.noDevicesDesc')} />
       ) : (
         <div className="space-y-1.5">
-          {data.devices.map(d => (
-            <div key={d.id} className="text-xs px-3 py-2 rounded bg-glass">
-              <div className="flex items-start justify-between gap-2">
+          <div className={`hidden md:grid ${DEV_COLS} gap-x-3 px-3 text-[11px] font-bold text-tx3`}>
+            <span>{t('acsd.col.device')}</span><span>{t('acsd.col.ip')}</span><span>{t('acsd.col.rx')}</span>
+            <span>{t('acsd.col.temp')}</span><span>{t('acsd.col.clients')}</span><span>{t('acsd.col.inform')}</span>
+            <span>{t('acsd.col.onu')}</span><span />
+          </div>
+          {data.devices.map(d => {
+            const sm = d.summary ?? {};
+            const clients = sm.clients_24 != null || sm.clients_5 != null ? (sm.clients_24 ?? 0) + (sm.clients_5 ?? 0) : null;
+            return (
+            <div key={d.id} className={`grid grid-cols-2 ${DEV_COLS} gap-x-3 gap-y-1 items-center text-xs px-3 py-2 rounded bg-glass`}>
+              <div className="col-span-2 md:col-span-1 flex items-center gap-2 min-w-0">
+                <OnlineDot online={d.online} />
                 <div className="min-w-0">
-                  <div className="font-medium truncate">{d.model_name || d.product_class} · <span className="font-mono">{d.serial_number}</span></div>
-                  <div className="text-tx3 truncate">{d.manufacturer} · {d.software_version || '-'} · {d.last_inform_at ? timeAgo(d.last_inform_at) : t('acsm.never')}
-                    {d.profile ? ` · ${d.profile.key} (${t(`acsn.pst.${d.profile.status}`, d.profile.status ?? '')})` : ''}</div>
+                  <Link className="font-medium text-accent truncate block" to={`/dashboard/acs/devices/${d.id}`}>{d.model_name || d.product_class}</Link>
+                  <div className="text-tx3 truncate">{d.manufacturer} · <span className="font-mono">{d.serial_number}</span>{d.profile ? ` · ${d.profile.key}` : ''}</div>
                 </div>
-                {canFw && <Button variant="ghost" icon={<HardDriveDownload size={13} />} onClick={() => { setFw(d); setUrl(''); setWord(''); }}>{t('acsm.firmware')}</Button>}
               </div>
+              <div className="font-mono truncate" title={t('acsd.col.ip')}>{sm.wan_ip || d.last_ip || '—'}</div>
+              <div title={t('acsd.col.rx')}><RxValue value={sm.rx_dbm} ranges={rx} /></div>
+              <div title={t('acsd.col.temp')}>{sm.temp_c != null ? `${sm.temp_c} °C` : '—'}</div>
+              <div title={t('acsd.col.clients')}>{clients ?? '—'}</div>
+              <div className="text-tx3 truncate" title={t('acsd.col.inform')}>{d.last_inform_at ? timeAgo(d.last_inform_at) : t('acsm.never')}</div>
+              <div className="col-span-2 md:col-span-1 min-w-0">
               {d.map ? (
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <Link className="text-accent" to={`/dashboard/onus/${d.map.onu_id}`}>{d.map.onu_name || `ONU ${d.map.onu_id}`}</Link>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Link className="text-accent truncate" to={`/dashboard/onus/${d.map.onu_id}`}>{d.map.onu_name || `ONU ${d.map.onu_id}`}</Link>
                   <Badge variant={d.map.stale ? 'danger' : 'success'}>{d.map.stale ? t('acsm.staleMapOne') : t(`acsn.conf.${d.map.confidence}`, d.map.confidence)}</Badge>
                 </div>
               ) : (
-                <div className="mt-1 space-y-1">
+                <div className="space-y-1">
                   <span className="text-warning">{t(`acsm.cls.${d.classification ?? 'none'}`, d.classification ?? '')}</span>
                   {(d.candidates ?? []).map(c => (
                     <div key={c.onu_id} className="flex items-center justify-between gap-2">
@@ -187,8 +204,14 @@ function Devices() {
                   ))}
                 </div>
               )}
+              </div>
+              <div className="col-span-2 md:col-span-1 flex items-center justify-end gap-1">
+                <Link className="btn-secondary" to={`/dashboard/acs/devices/${d.id}`}>{t('acsd.detail')}</Link>
+                {canFw && <Button variant="ghost" icon={<HardDriveDownload size={13} />} onClick={() => { setFw(d); setUrl(''); setWord(''); }}>{t('acsm.firmware')}</Button>}
+              </div>
             </div>
-          ))}
+            );
+          })}
           {pages > 1 && (
             <div className="flex items-center justify-between text-xs pt-1">
               <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{t('acsm.prev')}</Button>

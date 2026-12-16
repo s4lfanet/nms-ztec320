@@ -97,7 +97,9 @@ export interface AcsCrResult { status: string; detail?: string }
 export interface AcsPendingDevice { device_key: string; oui: string; product_class: string; serial_number: string; manufacturer: string; last_ip: string; first_seen: number; last_seen: number; attempts: number }
 export interface AcsTaskRow { id: number; device_key: string; rpc: string; status: string; attempts: number; fault_code: number | null; fault_string: string | null; created_by: string | null; created_at: string | null; finished_at: string | null; onu: { id: number; name: string } | null }
 export interface AcsOverview { service: AcsServiceInfo; devices: { total: number; inform_1h: number; inform_24h: number; silent_24h: number; mapped: number; unmapped: number; stale_map: number }; profiles: { key: string | null; status: string | null; count: number }[]; models: { manufacturer: string; product_class: string; count: number }[]; tasks_24h: Record<string, number>; recent_faults: AcsTaskRow[]; pending_changes: number }
-export interface AcsListDevice extends AcsDeviceInfo { classification?: string; candidates?: { onu_id: number; onu_name: string | null; confidence: string; reason: string }[] }
+export interface AcsDeviceSummary { rx_dbm?: number | null; tx_dbm?: number | null; temp_c?: number | null; uptime_s?: number | null; clients_24?: number | null; clients_5?: number | null; lan_hosts?: number | null; wan_ip?: string; wan_status?: string; ssid_24?: string; ssid_5?: string; pppoe_user?: string }
+export interface AcsDeviceDetail { success: boolean; service_configured: boolean; device: AcsListDevice; candidates: AcsCandidate[]; params: AcsParam[]; params_truncated?: boolean; events: AcsEvent[]; tasks: AcsTaskInfo[]; state: { items: AcsStateItem[]; inform_interval: number | null; stale_after_seconds: number }; olt?: { onu_rx_power: number | null; status: string; last_seen: string | null }; classification?: string; onu_candidates?: { onu_id: number; onu_name: string | null; confidence: string; reason: string }[] }
+export interface AcsListDevice extends AcsDeviceInfo { online?: boolean; summary?: AcsDeviceSummary; classification?: string; candidates?: { onu_id: number; onu_name: string | null; confidence: string; reason: string }[] }
 export interface AcsProfileInfo { key: string; version?: number; vendor?: string; status?: string; data_model?: string; generic?: boolean; domains?: string[]; refresh?: string[]; notes?: string; sources?: string[]; devices: number }
 
 export const api = {
@@ -248,6 +250,9 @@ export const api = {
   acsReconcile: () => request<{ success: boolean; stats: Record<string, number> }>('/api/acs/reconcile', { method: 'POST' }),
   acsFirmware: (deviceId: number, url: string, confirm: string) => request<{ success: boolean; task: { id: number } }>(`/api/acs/devices/${deviceId}/firmware`, { method: 'POST', body: JSON.stringify({ url, confirm }) }),
   onuAcsCancelTask: (id: number, taskId: number) => request<{ success: boolean; message?: string }>(`/api/onu/${id}/acs/tasks/${taskId}/cancel`, { method: 'POST' }),
+  acsDevice: (id: number) => request<AcsDeviceDetail>(`/api/acs/devices/${id}`),
+  acsDeviceAction: (id: number, action: AcsAction, confirm?: string) => request<{ success: boolean; task: { id: number; status: string }; delivery: string; connection_request?: AcsCrResult }>(`/api/acs/devices/${id}/action`, { method: 'POST', body: JSON.stringify(confirm ? { action, confirm } : { action }) }),
+  acsDeviceCancelTask: (id: number, taskId: number) => request<{ success: boolean }>(`/api/acs/devices/${id}/tasks/${taskId}/cancel`, { method: 'POST' }),
   acsMapLink: (device_id: number, onu_id: number, replace = false) => request<{ success: boolean; message?: string }>('/api/acs/map', { method: 'POST', body: JSON.stringify({ device_id, onu_id, replace }) }),
   acsMapUnlink: (onu_id: number) => request<{ success: boolean; message?: string }>(`/api/acs/map/${onu_id}`, { method: 'DELETE' }),
   onuTr069Refresh: (id: number) => request<{ success: boolean; message: string; queued?: boolean }>(`/api/onu/${id}/tr069/refresh`, { method: 'POST' }),

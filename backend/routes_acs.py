@@ -8,7 +8,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import or_
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import time
 
 import acs_client
@@ -16,12 +16,16 @@ import acs_state
 import onu_config
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
-from models import AcsConfigChange, AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsMapHistory, AcsParameter, AcsTask, ONU, db
+from models import (AcsConfigChange, AcsDevice, AcsDeviceEvent, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
+                    AcsParameter, AcsTask, ONU, db)
 
 bp = Blueprint('acs', __name__)
 _VIEW = 'view_onus'
 _MANAGE = 'genieacs_manage'
-FILTERS = ('all', 'mapped', 'unmapped', 'stale', 'manual')
+FILTERS = ('all', 'mapped', 'unmapped', 'stale', 'manual', 'online', 'offline')
+# Perangkat dianggap online bila Inform terakhirnya lebih baru dari jendela ini (satu aturan
+# untuk penanda di daftar, penyaring, dan halaman detail).
+ONLINE_WINDOW_S = 7200
 
 
 def _user():
@@ -66,6 +70,45 @@ def _map_dict(m, onu=None):
     }
 
 
+_SUMMARY_DOMAINS = {
+    'optical.rx_power': ('rx_dbm', True), 'optical.tx_power': ('tx_dbm', True),
+    'optical.temperature': ('temp_c', True), 'device.uptime': ('uptime_s', True),
+    'wifi.clients_24': ('clients_24', True), 'wifi.clients_5': ('clients_5', True),
+    'lan.hosts': ('lan_hosts', True),
+    'wan.ip': ('wan_ip', False), 'wan.status': ('wan_status', False),
+    'wifi.ssid_24': ('ssid_24', False), 'wifi.ssid_5': ('ssid_5', False),
+    'wan.pppoe_username': ('pppoe_user', False),
+}
+
+
+def _num(v):
+    try:
+        return float(str(v).strip().split()[0])
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+def _is_online(d, now=None):
+    if not d.last_inform_at:
+        return False
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    return (now - d.last_inform_at).total_seconds() <= ONLINE_WINDOW_S
+
+
+def _summaries(ids):
+    """{device_id: ringkasan} dari nilai ternormalisasi (hanya yang valid). Satu query untuk semua."""
+    out = {i: {} for i in ids}
+    if not ids:
+        return out
+    rows = AcsDeviceState.query.filter(AcsDeviceState.device_id.in_(ids),
+                                       AcsDeviceState.valid.is_(True),
+                                       AcsDeviceState.domain.in_(list(_SUMMARY_DOMAINS))).all()
+    for r in rows:
+        key, numeric = _SUMMARY_DOMAINS[r.domain]
+        out[r.device_id][key] = _num(r.value) if numeric else r.value
+    return out
+
+
 @bp.route('/api/acs/devices', methods=['GET'])
 @login_required
 @permission_required(_VIEW)
@@ -89,6 +132,10 @@ def list_devices():
         q = q.filter(AcsDeviceMap.stale.is_(True))
     elif flt == 'manual':
         q = q.filter(AcsDeviceMap.pinned.is_(True))
+    elif flt in ('online', 'offline'):
+        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=ONLINE_WINDOW_S)
+        q = q.filter(AcsDevice.last_inform_at >= cutoff) if flt == 'online' else \
+            q.filter(or_(AcsDevice.last_inform_at.is_(None), AcsDevice.last_inform_at < cutoff))
     term = (request.args.get('q') or '').strip()
     if term:
         like = f'%{term}%'
@@ -98,6 +145,11 @@ def list_devices():
     total = q.count()
     rows = q.order_by(AcsDevice.last_inform_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
     items = [_device_dict(d, m, o) for d, m, o in rows]
+    sums = _summaries([d.id for d, _, _ in rows])
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    for (d, _, _), it in zip(rows, items):
+        it['online'] = _is_online(d, now)
+        it['summary'] = sums.get(d.id, {})
     # Klasifikasi & kandidat hanya untuk perangkat tanpa tautan di halaman ini.
     unmapped = [d for d, m, _ in rows if m is None]
     if unmapped:
@@ -140,6 +192,49 @@ def _task_dict(t):
     }
 
 
+def _device_extras(d):
+    """Parameter, peristiwa, tugas, dan nilai ternormalisasi satu perangkat (dipakai panel ONU & halaman perangkat)."""
+    params = AcsParameter.query.filter_by(device_id=d.id).order_by(AcsParameter.path).limit(PARAM_LIMIT).all()
+    ev = AcsDeviceEvent.query.filter_by(device_id=d.id).order_by(AcsDeviceEvent.id.desc()).limit(20).all()
+    tasks = AcsTask.query.filter_by(device_key=d.device_key).order_by(AcsTask.id.desc()).limit(TASK_LIMIT).all()
+    return {
+        'params': [{'path': p.path, 'value': '***' if p.secret else p.value, 'type': p.xsd_type,
+                    'secret': bool(p.secret), 'updated_at': utc_iso(p.updated_at)} for p in params],
+        'params_truncated': len(params) >= PARAM_LIMIT,
+        'events': [{'code': e.code, 'command_key': e.command_key, 'detail': e.detail, 'at': utc_iso(e.at)} for e in ev],
+        'tasks': [_task_dict(t) for t in tasks],
+        'state': acs_state.device_state(d.id),
+    }
+
+
+@bp.route('/api/acs/devices/<int:device_id>', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def device_detail(device_id):
+    """Halaman perangkat Native ACS yang berdiri sendiri — tidak butuh ONU tertaut."""
+    d = db.session.get(AcsDevice, device_id)
+    if d is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    m = AcsDeviceMap.query.filter_by(device_id=d.id).first()
+    onu = db.session.get(ONU, m.onu_id) if m else None
+    dev = _device_dict(d, m, onu)
+    dev['online'] = _is_online(d)
+    dev['summary'] = _summaries([d.id]).get(d.id, {})
+    out = {'success': True, 'service_configured': acs_client.configured(), 'device': dev, 'candidates': []}
+    out.update(_device_extras(d))
+    if m is None:
+        idx = acs_mapping.OnuIndex()
+        params = acs_mapping._params_by_device([d.id])
+        cls, _, cands = acs_mapping.evaluate(acs_mapping.device_evidence(d, params.get(d.id, [])), idx)
+        names = dict(db.session.query(ONU.id, ONU.name))
+        out['classification'] = cls
+        out['onu_candidates'] = [dict(c, onu_name=names.get(c['onu_id'])) for c in cands[:5]]
+    else:
+        out['olt'] = {'onu_rx_power': onu.onu_rx_power if onu.status == 'online' else None,
+                      'status': onu.status, 'last_seen': utc_iso(onu.last_seen)}
+    return jsonify(out)
+
+
 @bp.route('/api/onu/<int:onu_id>/acs', methods=['GET'])
 @login_required
 @permission_required(_VIEW)
@@ -159,15 +254,7 @@ def onu_acs(onu_id):
         return jsonify(out)
     d = db.session.get(AcsDevice, m.device_id)
     out['device'] = _device_dict(d, m, onu)
-    params = AcsParameter.query.filter_by(device_id=d.id).order_by(AcsParameter.path).limit(PARAM_LIMIT).all()
-    out['params'] = [{'path': p.path, 'value': '***' if p.secret else p.value, 'type': p.xsd_type,
-                      'secret': bool(p.secret), 'updated_at': utc_iso(p.updated_at)} for p in params]
-    out['params_truncated'] = len(params) >= PARAM_LIMIT
-    ev = AcsDeviceEvent.query.filter_by(device_id=d.id).order_by(AcsDeviceEvent.id.desc()).limit(20).all()
-    out['events'] = [{'code': e.code, 'command_key': e.command_key, 'detail': e.detail, 'at': utc_iso(e.at)} for e in ev]
-    tasks = AcsTask.query.filter_by(device_key=d.device_key).order_by(AcsTask.id.desc()).limit(TASK_LIMIT).all()
-    out['tasks'] = [_task_dict(t) for t in tasks]
-    out['state'] = acs_state.device_state(d.id)
+    out.update(_device_extras(d))
     out['config'] = _config_view(onu_id, d)
     # Pembanding dari OLT — sumber berbeda, ditampilkan terpisah (tidak menimpa nilai ACS).
     out['olt'] = {'onu_rx_power': onu.onu_rx_power if onu.status == 'online' else None,
@@ -203,6 +290,35 @@ def _kick(d, user):
     return ('connection_request' if r.get('status') == 'sent' else 'next_inform'), info
 
 
+def _dispatch_action(d, action, user, scope, target):
+    """Buat tugas ACS (refresh/reboot/factory_reset) lalu Connection Request. `scope` membuat kunci idempoten."""
+    if action == 'refresh':
+        root = {'tr098': 'InternetGatewayDevice.', 'tr181': 'Device.'}.get(d.data_model or '')
+        if not root:
+            return jsonify({'success': False, 'message': 'data model perangkat belum diketahui'}), 409
+        try:
+            names = _refresh_roots(d, root)
+        except acs_client.AcsUnavailable as e:
+            return jsonify({'success': False, 'message': str(e)}), 503
+        req = {'rpc': 'GetParameterValues', 'names': names}
+    elif action == 'reboot':
+        req = {'rpc': 'Reboot', 'command_key': f'nms-{int(time.time())}'}
+    else:
+        req = {'rpc': 'FactoryReset'}
+    # Klik ganda dalam menit yang sama tidak membuat tugas kedua.
+    idem = f'{scope}-{action}-{int(time.time() // 60)}'
+    try:
+        task = acs_client.create_task(d.device_key, req, created_by=user, idempotency_key=idem)
+    except acs_client.AcsUnavailable as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    except acs_client.AcsRejected as e:
+        return jsonify({'success': False, 'message': str(e)}), 400
+    log_action(f'acs_{action}', 'acs', target=target,
+               detail=f'{d.device_key} tugas #{task.get("id")}')
+    delivery, cr = _kick(d, user)
+    return jsonify({'success': True, 'task': task, 'delivery': delivery, 'connection_request': cr})
+
+
 @bp.route('/api/onu/<int:onu_id>/acs/action', methods=['POST'])
 @login_required
 @permission_required(_MANAGE)
@@ -223,31 +339,7 @@ def onu_acs_action(onu_id):
         db.session.commit()
         if lk:
             return onu_config.locked_response(lk)
-    if action == 'refresh':
-        root = {'tr098': 'InternetGatewayDevice.', 'tr181': 'Device.'}.get(d.data_model or '')
-        if not root:
-            return jsonify({'success': False, 'message': 'data model perangkat belum diketahui'}), 409
-        try:
-            names = _refresh_roots(d, root)
-        except acs_client.AcsUnavailable as e:
-            return jsonify({'success': False, 'message': str(e)}), 503
-        req = {'rpc': 'GetParameterValues', 'names': names}
-    elif action == 'reboot':
-        req = {'rpc': 'Reboot', 'command_key': f'nms-{int(time.time())}'}
-    else:
-        req = {'rpc': 'FactoryReset'}
-    # Klik ganda dalam menit yang sama tidak membuat tugas kedua.
-    idem = f'onu{onu_id}-{action}-{int(time.time() // 60)}'
-    try:
-        task = acs_client.create_task(d.device_key, req, created_by=user, idempotency_key=idem)
-    except acs_client.AcsUnavailable as e:
-        return jsonify({'success': False, 'message': str(e)}), 503
-    except acs_client.AcsRejected as e:
-        return jsonify({'success': False, 'message': str(e)}), 400
-    log_action(f'acs_{action}', 'acs', target=f'ONU {onu_id} ({onu_name(onu_id)})',
-               detail=f'{d.device_key} tugas #{task.get("id")}')
-    delivery, cr = _kick(d, user)
-    return jsonify({'success': True, 'task': task, 'delivery': delivery, 'connection_request': cr})
+    return _dispatch_action(d, action, user, f'onu{onu_id}', f'ONU {onu_id} ({onu_name(onu_id)})')
 
 
 @bp.route('/api/onu/<int:onu_id>/acs/tasks/<int:task_id>/cancel', methods=['POST'])
@@ -268,6 +360,50 @@ def onu_acs_cancel(onu_id, task_id):
         code = 409 if e.status == 409 else 400
         return jsonify({'success': False, 'message': str(e)}), code
     log_action('acs_task_cancel', 'acs', target=f'ONU {onu_id}', detail=f'tugas #{task_id}')
+    return jsonify({'success': True, 'task': task})
+
+
+@bp.route('/api/acs/devices/<int:device_id>/action', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def device_action(device_id):
+    data = request.get_json(silent=True) or {}
+    action = data.get('action')
+    if action not in ACTIONS:
+        return jsonify({'success': False, 'message': f'aksi harus salah satu: {", ".join(ACTIONS)}'}), 400
+    if action == 'factory_reset' and data.get('confirm') != FACTORY_CONFIRM:
+        return jsonify({'success': False, 'message': f'factory reset butuh konfirmasi "{FACTORY_CONFIRM}"'}), 400
+    d = db.session.get(AcsDevice, device_id)
+    if d is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    m = AcsDeviceMap.query.filter_by(device_id=d.id).first()
+    if m is not None:
+        if m.stale:
+            return jsonify({'success': False, 'message': 'tautan ACS basi (bukti tidak lagi cocok) — tinjau tautan sebelum mengirim perintah'}), 409
+        if action != 'refresh':  # kunci konfigurasi ONU berlaku juga dari halaman perangkat
+            onu_config.resolve_pending(m.onu_id)
+            lk = onu_config.current_lock(m.onu_id)
+            db.session.commit()
+            if lk:
+                return onu_config.locked_response(lk)
+    return _dispatch_action(d, action, _user() or 'nms', f'dev{d.id}', f'ACS {d.device_key}')
+
+
+@bp.route('/api/acs/devices/<int:device_id>/tasks/<int:task_id>/cancel', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def device_cancel_task(device_id, task_id):
+    d = db.session.get(AcsDevice, device_id)
+    t = db.session.get(AcsTask, task_id)
+    if d is None or t is None or t.device_key != d.device_key:
+        return jsonify({'success': False, 'message': 'tugas tidak ditemukan untuk perangkat ini'}), 404
+    try:
+        task = acs_client.cancel_task(task_id, by=_user())
+    except acs_client.AcsUnavailable as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    except acs_client.AcsRejected as e:
+        return jsonify({'success': False, 'message': str(e)}), (409 if e.status == 409 else 400)
+    log_action('acs_task_cancel', 'acs', target=f'ACS {d.device_key}', detail=f'tugas #{task_id}')
     return jsonify({'success': True, 'task': task})
 
 

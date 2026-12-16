@@ -1,0 +1,171 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, Link2, Power, RefreshCw, RotateCcw, Router, TriangleAlert } from 'lucide-react';
+import { PageContainer } from '../components/layout/PageContainer';
+import { PageHeader } from '../components/layout/PageHeader';
+import { Button, Card, EmptyState, ErrorState, LoadingOverlay, Modal, Notice, Tabs } from '../components/ui';
+import { toast } from '../components/Toast';
+import { confirm } from '../components/ConfirmDialog';
+import { useHasPerm } from '../hooks/useHasPerm';
+import { api, type AcsAction } from '../lib/api';
+import { timeAgo } from '../lib/utils';
+import { EventList, OnlineDot, ParamBrowser, Rows, StateList, SummaryTiles, TaskList, useRxRanges } from '../components/acs/AcsParts';
+
+type TabKey = 'summary' | 'params' | 'tasks' | 'events';
+const TABS: TabKey[] = ['summary', 'params', 'tasks', 'events'];
+const ACTIVE = new Set(['queued', 'running']);
+const FACTORY_WORD = 'FACTORY RESET';
+
+/** Halaman perangkat Native ACS yang berdiri sendiri (tidak butuh ONU tertaut); bila tertaut, ada tautan ke detail ONU. */
+export function AcsDeviceDetail() {
+  const { t } = useTranslation();
+  const { id } = useParams();
+  const deviceId = Number(id);
+  const qc = useQueryClient();
+  const hasPerm = useHasPerm();
+  const canManage = hasPerm('genieacs_manage');
+  const ranges = useRxRanges();
+  const [tab, setTab] = useState<TabKey>(() => {
+    const q = new URLSearchParams(window.location.search).get('tab') as TabKey | null;
+    return q && TABS.includes(q) ? q : 'summary';
+  });
+  const [factoryOpen, setFactoryOpen] = useState(false);
+  const [word, setWord] = useState('');
+
+  const { data, isLoading, error, dataUpdatedAt, isFetching } = useQuery({
+    queryKey: ['acs-device', deviceId],
+    queryFn: () => api.acsDevice(deviceId),
+    enabled: Number.isFinite(deviceId),
+    retry: false,
+    refetchInterval: q => (q.state.data?.tasks?.some(x => ACTIVE.has(x.status)) ? 10_000 : 60_000),
+  });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ['acs-device', deviceId] }); qc.invalidateQueries({ queryKey: ['acs-devices'] }); };
+
+  const send = useMutation({
+    mutationFn: ({ action, confirmWord }: { action: AcsAction; confirmWord?: string }) => api.acsDeviceAction(deviceId, action, confirmWord),
+    onSuccess: r => { toast[r.delivery === 'connection_request' ? 'success' : 'info'](t(r.delivery === 'connection_request' ? 'acsn.sentNow' : 'acsn.queued')); setFactoryOpen(false); setWord(''); refresh(); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const cancel = useMutation({
+    mutationFn: (taskId: number) => api.acsDeviceCancelTask(deviceId, taskId),
+    onSuccess: () => { toast.success(t('acsn.cancelled')); refresh(); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const link = useMutation({
+    mutationFn: (onuId: number) => api.acsMapLink(deviceId, onuId),
+    onSuccess: () => { toast.success(t('acsn.linked')); refresh(); },
+    onError: e => toast.error((e as Error).message),
+  });
+
+  const back = <Link to="/dashboard/acs?tab=devices" className="inline-flex items-center gap-1 text-xs text-accent mb-3"><ArrowLeft size={14} />{t('acsd.back')}</Link>;
+  if (isLoading) return <PageContainer>{back}<LoadingOverlay /></PageContainer>;
+  if (error || !data) {
+    const notFound = /tidak ditemukan|404/i.test((error as Error | null)?.message ?? '');
+    return <PageContainer>{back}{notFound ? <EmptyState icon={Router} title={t('acsd.notFound')} /> : <ErrorState message={(error as Error)?.message} />}</PageContainer>;
+  }
+
+  const d = data.device;
+  const s = d.summary ?? {};
+  const map = d.map;
+  const canSend = canManage && !map?.stale && data.service_configured;
+  const busy = send.isPending;
+  const title = `${d.model_name || d.product_class || d.device_key}`;
+
+  return (
+    <PageContainer>
+      {back}
+      <PageHeader title={title} description={`${d.manufacturer} · ${d.serial_number}`} icon={<Router size={20} />}
+        live={{ updatedAt: dataUpdatedAt, fetching: isFetching }}
+        action={<div className="flex flex-wrap items-center gap-2">
+          <OnlineDot online={d.online} withLabel />
+          {map && <Link className="btn-secondary" to={`/dashboard/onus/${map.onu_id}`}>{t('acsd.openOnu')}: {map.onu_name || `ONU ${map.onu_id}`}</Link>}
+        </div>} />
+
+      {map?.stale && <Notice tone="warn" className="mb-3">{t('acsn.stale')}</Notice>}
+      {!data.service_configured && <Notice tone="info" className="mb-3">{t('acsn.serviceMissing')}</Notice>}
+
+      {canManage && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          <Button variant="secondary" icon={<RefreshCw size={14} />} disabled={!canSend || busy} onClick={() => send.mutate({ action: 'refresh' })}>{t('acsn.refresh')}</Button>
+          <Button variant="secondary" icon={<Power size={14} />} disabled={!canSend || busy}
+            onClick={() => confirm({ title: t('acsn.rebootTitle'), message: t('acsn.rebootMsg'), confirmLabel: t('acsn.reboot'), variant: 'danger' }).then(ok => ok && send.mutate({ action: 'reboot' }))}>{t('acsn.reboot')}</Button>
+          <Button variant="danger" icon={<RotateCcw size={14} />} disabled={!canSend || busy} onClick={() => setFactoryOpen(true)}>{t('acsn.factory')}</Button>
+          {canSend && <p className="basis-full text-[11px] text-tx3">{t('acsn.deliveryHint')}</p>}
+        </div>
+      )}
+
+      <Tabs tabs={TABS.map(k => ({ key: k, label: t(`acsd.tab.${k}`) }))} active={tab} onChange={k => setTab(k as TabKey)} mobileGrid={4} className="mb-4" />
+
+      {tab === 'summary' && (
+        <div className="space-y-4">
+          <SummaryTiles s={s} ranges={ranges} oltRx={data.olt?.onu_rx_power ?? null} />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <Rows label={t('acsn.device')} rows={[
+              [t('acsn.model'), d.model_name || d.product_class || '-'],
+              [t('acsn.vendor'), d.manufacturer || '-'],
+              [t('acsn.serial'), d.serial_number],
+              ['OUI', d.oui || '-'],
+              [t('acsn.software'), d.software_version || '-'],
+              [t('acsd.hardware'), d.hardware_version || '-'],
+            ]} />
+            <Rows label={t('acsn.status')} rows={[
+              [t('acsn.lastInform'), d.last_inform_at ? timeAgo(d.last_inform_at) : '-'],
+              [t('acsn.lastBoot'), d.last_boot_at ? timeAgo(d.last_boot_at) : '-'],
+              [t('acsd.firstSeen'), d.first_seen_at ? timeAgo(d.first_seen_at) : '-'],
+              [t('acsd.informCount'), String(d.inform_count)],
+              [t('acsn.dataModel'), d.data_model === 'tr181' ? 'TR-181' : d.data_model === 'tr098' ? 'TR-098' : '-'],
+              [t('acsn.ip'), d.last_ip || '-'],
+              [t('acsn.profile'), d.profile ? `${d.profile.key} v${d.profile.version ?? '?'} · ${t(`acsn.pst.${d.profile.status}`, d.profile.status ?? '')}` : '-'],
+            ]} />
+            <Rows label={t('acsn.mapping')} rows={map ? [
+              ['ONU', map.onu_name || `ONU ${map.onu_id}`],
+              [t('acsn.confidence'), t(`acsn.conf.${map.confidence}`, map.confidence)],
+              [t('acsn.reason'), map.reason || '-'],
+              [t('acsn.linkedBy'), map.linked_by || t('acsn.auto')],
+            ] : [[t('acsn.mapping'), t('acsd.unlinked')]]} />
+          </div>
+
+          {!map && (data.onu_candidates?.length ?? 0) > 0 && (
+            <Card title={t('acsn.candidatesHint')}>
+              <div className="space-y-1.5">
+                {data.onu_candidates!.map(c => (
+                  <div key={c.onu_id} className="flex items-center justify-between gap-2 text-xs px-2 py-1.5 rounded bg-glass">
+                    <span className="truncate">{c.onu_name || `ONU ${c.onu_id}`} · {t(`acsn.conf.${c.confidence}`, c.confidence)} · {c.reason}</span>
+                    {canManage && <Button variant="ghost" icon={<Link2 size={13} />} loading={link.isPending} onClick={() => link.mutate(c.onu_id)}>{t('acsn.link')}</Button>}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {data.state.items.length > 0 && (
+            <details open className="rounded border border-line p-3">
+              <summary className="text-xs text-tx3 cursor-pointer mb-2">{t('acsd.readings')}</summary>
+              <StateList items={data.state.items} oltRx={data.olt?.onu_rx_power ?? null} />
+            </details>
+          )}
+          <p className="text-[11px] text-tx3">{t('acsn.source')}</p>
+        </div>
+      )}
+
+      {tab === 'params' && <Card title={t('acsn.params', { n: data.params.length })}><ParamBrowser params={data.params} truncated={data.params_truncated} /></Card>}
+      {tab === 'tasks' && <Card><TaskList tasks={data.tasks} canCancel={canManage && data.service_configured} onCancel={id2 => cancel.mutate(id2)} /></Card>}
+      {tab === 'events' && <Card title={t('acsn.events', { n: data.events.length })}><EventList events={data.events} /></Card>}
+
+      <Modal open={factoryOpen} onClose={() => !busy && setFactoryOpen(false)} title={t('acsn.factoryTitle')}
+        icon={<TriangleAlert size={18} className="text-danger" />} size="sm"
+        footer={<div className="flex gap-2 justify-end">
+          <Button variant="secondary" onClick={() => setFactoryOpen(false)} disabled={busy}>{t('common.cancel')}</Button>
+          <Button variant="danger" loading={busy} disabled={word !== FACTORY_WORD} onClick={() => send.mutate({ action: 'factory_reset', confirmWord: word })}>{t('acsn.factory')}</Button>
+        </div>}>
+        <div className="space-y-3 text-sm">
+          <p className="text-tx2">{t('acsn.factoryWarn')}</p>
+          <label className="block"><span className="label-sm">{t('acsn.factoryType', { word: FACTORY_WORD })}</span>
+            <input className="input-field" value={word} onChange={e => setWord(e.target.value)} autoComplete="off" /></label>
+        </div>
+      </Modal>
+    </PageContainer>
+  );
+}

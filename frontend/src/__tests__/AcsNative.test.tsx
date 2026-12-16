@@ -57,6 +57,16 @@ describe('Halaman Native ACS', () => {
     await waitFor(() => expect(m.acsFirmware).toHaveBeenCalledWith(5, 'https://fw/x.bin', 'UPGRADE FIRMWARE'));
   });
 
+  it('daftar perangkat menampilkan status, RX dan tautan ke halaman detail', async () => {
+    m.acsDevices.mockResolvedValue({ success: true, total: 1, page: 1, per_page: 50, devices: [{ ...device, online: true, map: null, classification: 'none', candidates: [], summary: { rx_dbm: -18.25, temp_c: 39, clients_24: 2, clients_5: 1, wan_ip: '10.9.9.9' } }] });
+    renderIt();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Perangkat' }));
+    expect(await screen.findByText('-18.25 dBm')).toBeTruthy();
+    expect(screen.getByText('39 °C')).toBeTruthy();
+    expect(screen.getByText('10.9.9.9')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Detail' }).getAttribute('href')).toBe('/dashboard/acs/devices/5');
+  });
+
   it('pengaturan: daftar tunggu known_only bisa disetujui dan didaftarkan lebih dulu', async () => {
     m.acsSettings.mockResolvedValue({ success: true, map_minutes: 10, internal_url: 'http://127.0.0.1:7549',
       service: { configured: true, reachable: true, status: { version: '0.1', uptime_seconds: 1, database: 'ok', schema: 'ok',

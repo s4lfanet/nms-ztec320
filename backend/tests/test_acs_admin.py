@@ -119,3 +119,72 @@ def test_firmware_validation_lock_and_request(client, monkeypatch):
     req = calls[-1][1]
     assert req['rpc'] == 'Download' and req['url'] == url and req['file_type'] == '1 Firmware Upgrade Image'
     assert client.post('/api/acs/devices/99999/firmware', headers=H, json={'url': url, 'confirm': 'UPGRADE FIRMWARE'}).status_code == 404
+
+
+# ---- Halaman perangkat Native ACS (daftar bergaya GenieACS + detail mandiri) ----
+
+def _state(did, domain, value, unit='', valid=True):
+    from models import AcsDeviceState
+    db.session.add(AcsDeviceState(device_id=did, domain=domain, raw_path='X', raw_value=str(value), value=str(value),
+                                  unit=unit, encoding='string', valid=valid, updated_at=_now()))
+
+
+def test_device_list_has_summary_online_flag_and_status_filters(client):
+    with app.app_context():
+        _, d1, d2 = _seed()
+        _state(d1, 'optical.rx_power', '-21.5', 'dBm')
+        _state(d1, 'optical.temperature', '41.2', 'C')
+        _state(d1, 'wifi.clients_24', '3')
+        _state(d1, 'wan.ip', '10.9.9.9')
+        _state(d1, 'optical.tx_power', 'abc', valid=False)  # tidak valid → tidak masuk ringkasan
+        db.session.commit()
+    login(client)
+    r = client.get('/api/acs/devices').get_json()
+    by = {d['id']: d for d in r['devices']}
+    assert by[d1]['online'] is True and by[d2]['online'] is False
+    assert by[d1]['summary'] == {'rx_dbm': -21.5, 'temp_c': 41.2, 'clients_24': 3.0, 'wan_ip': '10.9.9.9'}
+    assert by[d2]['summary'] == {}
+    assert [d['id'] for d in client.get('/api/acs/devices?filter=online').get_json()['devices']] == [d1]
+    assert [d['id'] for d in client.get('/api/acs/devices?filter=offline').get_json()['devices']] == [d2]
+
+
+def test_device_detail_standalone_for_mapped_and_unmapped(client):
+    with app.app_context():
+        oid, d1, d2 = _seed()
+        _state(d1, 'optical.rx_power', '-19.0', 'dBm')
+        db.session.commit()
+    login(client)
+    r = client.get(f'/api/acs/devices/{d1}').get_json()
+    assert r['device']['id'] == d1 and r['device']['online'] is True
+    assert r['device']['map']['onu_id'] == oid and r['device']['summary']['rx_dbm'] == -19.0
+    assert r['state']['items'][0]['domain'] == 'optical.rx_power'
+    assert 'params' in r and 'tasks' in r and 'events' in r and 'olt' in r
+    assert all('payload' not in t for t in r['tasks'])
+    r2 = client.get(f'/api/acs/devices/{d2}').get_json()
+    assert r2['device']['map'] is None and r2['device']['online'] is False and 'olt' not in r2
+    assert 'onu_candidates' in r2
+    assert client.get('/api/acs/devices/999999').status_code == 404
+
+
+def test_device_action_and_cancel_work_without_onu_link(client, monkeypatch):
+    calls = []
+
+    def fake_create(device_key, request, created_by=None, idempotency_key=None, priority=0):
+        calls.append((device_key, request, idempotency_key))
+        return {'id': 7, 'status': 'queued'}
+    monkeypatch.setattr(acs_client, 'create_task', fake_create)
+    monkeypatch.setattr(acs_client, 'connection_request', lambda *a, **k: {'status': 'sent'})
+    monkeypatch.setattr(acs_client, 'cancel_task', lambda tid, by=None: {'id': tid, 'status': 'cancelled'})
+    with app.app_context():
+        _, d1, d2 = _seed()
+        key2 = db.session.get(__import__('models').AcsDevice, d2).device_key
+    login(client)
+    r = client.post(f'/api/acs/devices/{d2}/action', json={'action': 'reboot'}, headers=H)  # d2 tanpa tautan ONU
+    assert r.status_code == 200 and r.get_json()['delivery'] == 'connection_request'
+    assert calls[-1][0] == key2 and calls[-1][1]['rpc'] == 'Reboot' and calls[-1][2].startswith(f'dev{d2}-reboot-')
+    assert client.post(f'/api/acs/devices/{d2}/action', json={'action': 'factory_reset'}, headers=H).status_code == 400
+    assert client.post(f'/api/acs/devices/{d2}/action', json={'action': 'nope'}, headers=H).status_code == 400
+    assert client.post('/api/acs/devices/999999/action', json={'action': 'reboot'}, headers=H).status_code == 404
+    # tugas milik perangkat lain tidak bisa dibatalkan lewat perangkat ini (tugas #1 milik d1)
+    assert client.post(f'/api/acs/devices/{d2}/tasks/1/cancel', headers=H).status_code == 404
+    assert client.post(f'/api/acs/devices/{d2}/tasks/4/cancel', headers=H).status_code == 200

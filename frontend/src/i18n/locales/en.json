@@ -3681,7 +3681,9 @@
       "mapped": "Linked",
       "unmapped": "Not linked",
       "stale": "Stale link",
-      "manual": "Manual link"
+      "manual": "Manual link",
+      "online": "Online",
+      "offline": "Offline"
     },
     "searchDev": "Search serial, model, IP, ONU name…",
     "noDevices": "No devices yet",
@@ -3920,5 +3922,55 @@
     "desc_wan_ip": "WAN IP profiles for ONUs",
     "desc_speed": "TCONT and traffic (speed) profiles",
     "desc_system": "System info and OLT cards"
+  },
+  "acsd": {
+    "back": "Back to devices",
+    "notFound": "Device not found",
+    "online": "Online",
+    "offline": "Offline",
+    "openOnu": "Open ONU",
+    "openAcs": "Open in Native ACS",
+    "detail": "Details",
+    "unlinked": "Not linked to an ONU",
+    "hardware": "Hardware version",
+    "firstSeen": "First seen",
+    "informCount": "Inform count",
+    "readings": "Values read from the modem",
+    "noEvents": "No events yet.",
+    "paramCount": "Showing {{shown}} of {{total}} parameters",
+    "rx": "Optical RX",
+    "tx": "Optical TX",
+    "temp": "Temperature",
+    "uptime": "Uptime",
+    "wifiClients": "WiFi clients",
+    "lanHosts": "LAN hosts",
+    "wanIp": "WAN IP",
+    "pppoe": "PPPoE account",
+    "durDH": "{{d}} d {{h}} h",
+    "durHM": "{{h}} h {{m}} m",
+    "durM": "{{m}} m",
+    "tab": {
+      "summary": "Summary",
+      "params": "Parameters",
+      "tasks": "Tasks",
+      "events": "Events"
+    },
+    "group": {
+      "all": "All",
+      "wan": "WAN",
+      "wlan": "WLAN",
+      "lan": "LAN",
+      "optical": "Optical",
+      "device": "Device"
+    },
+    "col": {
+      "device": "Device",
+      "ip": "IP",
+      "rx": "RX",
+      "temp": "Temp",
+      "clients": "Clients",
+      "inform": "Last inform",
+      "onu": "ONU"
+    }
   }
 }

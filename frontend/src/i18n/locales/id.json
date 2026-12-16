@@ -3681,7 +3681,9 @@
       "mapped": "Tertaut",
       "unmapped": "Belum tertaut",
       "stale": "Tautan basi",
-      "manual": "Tautan manual"
+      "manual": "Tautan manual",
+      "online": "Online",
+      "offline": "Offline"
     },
     "searchDev": "Cari serial, model, IP, nama ONU…",
     "noDevices": "Belum ada perangkat",
@@ -3920,5 +3922,55 @@
     "desc_wan_ip": "Profil IP WAN untuk ONU",
     "desc_speed": "Profil TCONT dan traffic (kecepatan)",
     "desc_system": "Info sistem dan kartu OLT"
+  },
+  "acsd": {
+    "back": "Kembali ke daftar perangkat",
+    "notFound": "Perangkat tidak ditemukan",
+    "online": "Online",
+    "offline": "Offline",
+    "openOnu": "Buka ONU",
+    "openAcs": "Buka di Native ACS",
+    "detail": "Detail",
+    "unlinked": "Belum tertaut ke ONU",
+    "hardware": "Versi hardware",
+    "firstSeen": "Pertama terlihat",
+    "informCount": "Jumlah Inform",
+    "readings": "Nilai terbaca dari modem",
+    "noEvents": "Belum ada peristiwa.",
+    "paramCount": "Menampilkan {{shown}} dari {{total}} parameter",
+    "rx": "RX optik",
+    "tx": "TX optik",
+    "temp": "Suhu",
+    "uptime": "Uptime",
+    "wifiClients": "Klien WiFi",
+    "lanHosts": "Host LAN",
+    "wanIp": "IP WAN",
+    "pppoe": "Akun PPPoE",
+    "durDH": "{{d}} hr {{h}} jam",
+    "durHM": "{{h}} jam {{m}} mnt",
+    "durM": "{{m}} mnt",
+    "tab": {
+      "summary": "Ringkasan",
+      "params": "Parameter",
+      "tasks": "Tugas",
+      "events": "Peristiwa"
+    },
+    "group": {
+      "all": "Semua",
+      "wan": "WAN",
+      "wlan": "WLAN",
+      "lan": "LAN",
+      "optical": "Optik",
+      "device": "Perangkat"
+    },
+    "col": {
+      "device": "Perangkat",
+      "ip": "IP",
+      "rx": "RX",
+      "temp": "Suhu",
+      "clients": "Klien",
+      "inform": "Inform terakhir",
+      "onu": "ONU"
+    }
   }
 }

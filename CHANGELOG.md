@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur — Native ACS: tampilan perangkat didesain ulang (daftar + halaman detail mandiri)
+- Daftar perangkat kini berupa baris ringkas bergaya dashboard ACS: titik online/offline, model & serial, IP WAN, RX optik berwarna (rentang yang sama dengan Semua ONU), suhu, jumlah klien WiFi, Inform terakhir, dan tautan ke ONU. Filter baru Online/Offline (online = Inform dalam 2 jam terakhir).
+- Halaman detail perangkat mandiri `/dashboard/acs/devices/:id` (tab Ringkasan, Parameter, Tugas, Peristiwa): berjalan walau belum ada ONU tertaut; kandidat ONU bisa ditautkan dari sini. Parameter dapat disaring per kelompok (WAN/WLAN/LAN/Optik/Perangkat); rahasia tetap disamarkan server.
+- Aksi refresh/reboot/factory reset dan pembatalan tugas dari halaman perangkat (`POST /api/acs/devices/<id>/action`, `.../tasks/<tid>/cancel`) memakai jalur yang sama dengan aksi dari detail ONU, termasuk kunci konfigurasi ONU bila perangkat tertaut.
+- Panel Native ACS di detail ONU memakai komponen bersama dan punya tautan "Buka di Native ACS"; daftar API `/api/acs/devices` kini memuat `online` dan `summary`.
+
 ## Perbaikan — Mikrofon Asisten Suara
 - Header `Permissions-Policy` memblokir mikrofon (`microphone=()`) sehingga browser/PWA selalu menolak izin; diubah ke `microphone=(self)` (hanya asal yang sama; kamera tetap diblokir).
 

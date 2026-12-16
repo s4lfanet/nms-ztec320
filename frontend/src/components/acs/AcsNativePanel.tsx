@@ -1,18 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link2, Link2Off, Power, RefreshCw, RotateCcw, Router, TriangleAlert, X } from 'lucide-react';
-import { api, type AcsAction, type AcsStateItem, type AcsTaskInfo } from '../../lib/api';
+import { Link } from 'react-router-dom';
+import { ExternalLink, Link2, Link2Off, Power, RefreshCw, RotateCcw, Router, TriangleAlert } from 'lucide-react';
+import { api, type AcsAction } from '../../lib/api';
 import { timeAgo } from '../../lib/utils';
 import { toast } from '../Toast';
 import { confirm } from '../ConfirmDialog';
 import { useHasPerm } from '../../hooks/useHasPerm';
-import { Badge, Button, Card, Modal, Notice } from '../ui';
+import { Button, Card, Modal, Notice } from '../ui';
+import { Rows, StateList, TaskList } from './AcsParts';
 import { AcsConfigSection } from './AcsConfigSection';
 
-const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'accent' | 'neutral'> = {
-  queued: 'info', running: 'accent', completed: 'success', failed: 'danger', unknown: 'warning', expired: 'neutral', cancelled: 'neutral',
-};
 const ACTIVE = new Set(['queued', 'running']);
 const PARAM_SHOWN = 200;
 const FACTORY_WORD = 'FACTORY RESET';
@@ -114,7 +113,12 @@ export function AcsNativePanel({ onuId }: { onuId: number }) {
               [t('acsn.linkedBy'), map?.linked_by || t('acsn.auto')],
             ]} />
           </div>
-          <p className="text-[11px] text-tx3">{t('acsn.source')}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-tx3">{t('acsn.source')}</p>
+            <Link to={`/dashboard/acs/devices/${d.id}`} className="inline-flex items-center gap-1 text-xs text-accent">
+              <ExternalLink size={12} />{t('acsd.openAcs')}
+            </Link>
+          </div>
 
           {data.state && data.state.items.length > 0 && (
             <StateList items={data.state.items} oltRx={data.olt?.onu_rx_power ?? null} />
@@ -196,83 +200,5 @@ export function AcsNativePanel({ onuId }: { onuId: number }) {
         </div>
       </Modal>
     </Card>
-  );
-}
-
-function Rows({ label, rows }: { label: string; rows: [string, string][] }) {
-  return (
-    <div className="space-y-1.5">
-      <div className="text-[11px] font-bold text-tx3">{label}</div>
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex items-baseline justify-between gap-2 text-xs px-2 py-1 rounded bg-glass">
-          <span className="text-tx3 shrink-0">{k}</span>
-          <span className="font-medium truncate text-right" title={v}>{v}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function TaskList({ tasks, canCancel, onCancel }: { tasks: AcsTaskInfo[]; canCancel: boolean; onCancel: (id: number) => void }) {
-  const { t } = useTranslation();
-  if (!tasks.length) return <p className="text-xs text-tx3">{t('acsn.noTasks')}</p>;
-  return (
-    <div className="space-y-1">
-      <div className="text-[11px] font-bold text-tx3">{t('acsn.tasks')}</div>
-      {tasks.map(task => (
-        <div key={task.id} className="flex items-start justify-between gap-2 text-xs px-2 py-1.5 rounded bg-glass">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-medium">{t(`acsn.rpc.${task.rpc}`, task.rpc)}</span>
-              <Badge variant={STATUS_VARIANT[task.status] ?? 'neutral'}>{t(`acsn.st.${task.status}`, task.status)}</Badge>
-              {task.attempts > 1 && <span className="text-tx3">{t('acsn.attempts', { n: task.attempts, max: task.max_attempts })}</span>}
-            </div>
-            <div className="text-tx3">
-              {task.created_by || '-'} · {task.created_at ? timeAgo(task.created_at) : ''}
-              {task.fault_string ? ` · ${task.fault_code ? `[${task.fault_code}] ` : ''}${task.fault_string}` : ''}
-            </div>
-            {task.status === 'unknown' && <div className="text-warning">{t('acsn.unknownHint')}</div>}
-          </div>
-          {canCancel && task.status === 'queued' && (
-            <Button variant="icon" aria-label={t('acsn.cancel')} title={t('acsn.cancel')} onClick={() => onCancel(task.id)}><X size={14} /></Button>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function fmtValue(t: (k: string, o?: Record<string, unknown>) => string, i: AcsStateItem): string {
-  if (!i.valid || i.value === null) return t('acsn.invalid');
-  if (i.value === '') return '—';
-  if (i.encoding === 'boolean') return t(i.value === 'true' ? 'acsn.on' : 'acsn.off');
-  return i.unit ? `${i.value} ${i.unit}` : i.value;
-}
-
-/** Nilai ternormalisasi dari ACS. RX dari OLT ditampilkan di sebelahnya dengan label sumber sendiri. */
-function StateList({ items, oltRx }: { items: AcsStateItem[]; oltRx: number | null }) {
-  const { t } = useTranslation();
-  return (
-    <div className="space-y-1">
-      <div className="text-[11px] font-bold text-tx3">{t('acsn.readings')}</div>
-      {items.map(i => (
-        <div key={i.domain} className="text-xs px-2 py-1.5 rounded bg-glass" title={`${i.raw_path} = ${i.raw_value}`}>
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-tx3 shrink-0">{t(`acsn.dom.${i.domain}`, i.domain)}</span>
-            <span className={i.valid ? 'font-medium truncate text-right' : 'font-medium text-warning'}>{fmtValue(t, i)}</span>
-          </div>
-          {i.domain === 'optical.rx_power' && oltRx !== null && (
-            <div className="flex justify-between gap-2 text-tx3">
-              <span>{t('acsn.oltRx')}</span><span>{oltRx} dBm</span>
-            </div>
-          )}
-          <div className="flex flex-wrap gap-x-2 text-[11px] text-tx3">
-            {i.age_seconds !== null && <span className={i.stale ? 'text-warning' : ''}>{i.stale ? t('acsn.staleValue') : t('acsn.readAt')} {i.updated_at ? timeAgo(i.updated_at) : ''}</span>}
-            {!i.valid && <span>{t('acsn.raw')}: {i.raw_value || '—'}</span>}
-            {i.note && <span className="text-warning">{i.note}</span>}
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
