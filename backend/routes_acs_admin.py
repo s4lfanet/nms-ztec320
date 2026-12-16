@@ -14,7 +14,8 @@ from sqlalchemy import func
 import acs_autorefresh
 import acs_client
 from helpers import log_action, permission_required, super_admin_required, utc_iso
-from models import (AcsConfigChange, AcsDevice, AcsDeviceMap, AcsTask, ONU, SystemConfig, db)
+from models import (AcsConfigChange, AcsDevice, AcsDeviceLabel, AcsDeviceMap, AcsDeviceTag, AcsFaultAck, AcsTask, ONU,
+                    SystemConfig, db)
 
 bp = Blueprint('acs_admin', __name__)
 _VIEW = 'view_onus'
@@ -341,3 +342,169 @@ def service_restart():
     log_action('acs_service_restart', 'acs')
     return jsonify({'success': True})
 
+
+
+# ---------- Tag modem ----------
+
+_TAG_RE = re.compile(r'^[a-z0-9][a-z0-9 ._-]{0,31}$')
+MAX_TAGS = 20
+BULK_MAX = 500
+
+
+def _norm_tags(raw):
+    """Daftar tag valid (huruf kecil, unik) atau (None, pesan galat)."""
+    if not isinstance(raw, list):
+        return None, 'tags harus berupa daftar'
+    out = []
+    for t in raw:
+        v = re.sub(r'\s+', ' ', str(t or '')).strip().lower()
+        if not v:
+            continue
+        if not _TAG_RE.match(v):
+            return None, f'tag "{v[:32]}" tidak valid (1-32 karakter: huruf, angka, spasi, titik, minus, garis bawah)'
+        if v not in out:
+            out.append(v)
+    if len(out) > MAX_TAGS:
+        return None, f'maksimal {MAX_TAGS} tag per modem'
+    return out, None
+
+
+@bp.route('/api/acs/tags', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def tag_list():
+    rows = (db.session.query(AcsDeviceTag.tag, func.count(AcsDeviceTag.id))
+            .group_by(AcsDeviceTag.tag).order_by(AcsDeviceTag.tag).all())
+    return jsonify({'success': True, 'tags': [{'tag': t, 'count': c} for t, c in rows]})
+
+
+@bp.route('/api/acs/devices/<int:device_id>/tags', methods=['PUT'])
+@login_required
+@permission_required(_MANAGE)
+def device_tags_put(device_id):
+    """Ganti seluruh tag satu modem. Tidak mengubah apa pun di modem/OLT."""
+    if db.session.get(AcsDevice, device_id) is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    tags, err = _norm_tags((request.get_json(silent=True) or {}).get('tags'))
+    if err:
+        return jsonify({'success': False, 'message': err}), 400
+    AcsDeviceTag.query.filter_by(device_id=device_id).delete()
+    for t in tags:
+        db.session.add(AcsDeviceTag(device_id=device_id, tag=t, created_at=_now(), created_by=current_user.username))
+    db.session.commit()
+    log_action('acs_tags', 'acs', target=str(device_id), detail=', '.join(tags)[:200] or '-')
+    return jsonify({'success': True, 'tags': tags})
+
+
+@bp.route('/api/acs/tags/bulk', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def tags_bulk():
+    """Tambah/hapus tag pada banyak modem sekaligus (maks 500)."""
+    d = request.get_json(silent=True) or {}
+    ids = d.get('device_ids')
+    if not isinstance(ids, list) or not ids or len(ids) > BULK_MAX or not all(isinstance(i, int) for i in ids):
+        return jsonify({'success': False, 'message': f'device_ids harus 1..{BULK_MAX} angka'}), 400
+    add, e1 = _norm_tags(d.get('add') or [])
+    rem, e2 = _norm_tags(d.get('remove') or [])
+    if e1 or e2:
+        return jsonify({'success': False, 'message': e1 or e2}), 400
+    if not add and not rem:
+        return jsonify({'success': False, 'message': 'isi add atau remove'}), 400
+    valid = {i for (i,) in db.session.query(AcsDevice.id).filter(AcsDevice.id.in_(ids))}
+    have = {}
+    for did, tag in db.session.query(AcsDeviceTag.device_id, AcsDeviceTag.tag).filter(AcsDeviceTag.device_id.in_(valid)):
+        have.setdefault(did, set()).add(tag)
+    added = removed = skipped = 0
+    for did in valid:
+        cur = have.get(did, set())
+        for t in add:
+            if t in cur:
+                continue
+            if len(cur) >= MAX_TAGS:
+                skipped += 1
+                continue
+            db.session.add(AcsDeviceTag(device_id=did, tag=t, created_at=_now(), created_by=current_user.username))
+            cur.add(t)
+            added += 1
+        for t in rem:
+            if t in cur:
+                AcsDeviceTag.query.filter_by(device_id=did, tag=t).delete()
+                cur.discard(t)
+                removed += 1
+    db.session.commit()
+    log_action('acs_tags_bulk', 'acs', detail=f'+{add} -{rem} pada {len(valid)} modem'[:200])
+    return jsonify({'success': True, 'devices': len(valid), 'added': added, 'removed': removed, 'skipped': skipped})
+
+
+# ---------- Fault ----------
+
+@bp.route('/api/acs/faults', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def faults():
+    """Fault = tugas ACS berstatus `failed` (kode/teks dari modem). `acked=1` menampilkan yang sudah ditandai ditangani.
+    `groups` merangkum per kode fault supaya terlihat yang paling sering."""
+    show_acked = request.args.get('acked') == '1'
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        per_page = min(200, max(1, int(request.args.get('per_page', 50))))
+    except ValueError:
+        return jsonify({'success': False, 'message': 'page/per_page harus angka'}), 400
+    acked_ids = db.session.query(AcsFaultAck.task_id)
+    base = AcsTask.query.filter(AcsTask.status == 'failed')
+    base = base.filter(AcsTask.id.in_(acked_ids)) if show_acked else base.filter(~AcsTask.id.in_(acked_ids))
+    code = request.args.get('code')
+    if code not in (None, ''):
+        try:
+            base = base.filter(AcsTask.fault_code == int(code))
+        except ValueError:
+            return jsonify({'success': False, 'message': 'code harus angka'}), 400
+    total = base.count()
+    groups = [{'fault_code': c, 'fault_string': s, 'count': n} for c, s, n in
+              (base.with_entities(AcsTask.fault_code, func.max(AcsTask.fault_string), func.count(AcsTask.id))
+               .group_by(AcsTask.fault_code).order_by(func.count(AcsTask.id).desc()).limit(20))]
+    rows = base.order_by(AcsTask.id.desc()).offset((page - 1) * per_page).limit(per_page).all()
+    keys = {t.device_key for t in rows}
+    info = {}
+    if keys:
+        for dev, oid, oname, label in (db.session.query(AcsDevice, ONU.id, ONU.name, AcsDeviceLabel.label)
+                                       .outerjoin(AcsDeviceMap, AcsDeviceMap.device_id == AcsDevice.id)
+                                       .outerjoin(ONU, ONU.id == AcsDeviceMap.onu_id)
+                                       .outerjoin(AcsDeviceLabel, AcsDeviceLabel.device_id == AcsDevice.id)
+                                       .filter(AcsDevice.device_key.in_(keys))):
+            info[dev.device_key] = {'device_id': dev.id, 'serial': dev.serial_number, 'model': dev.model_name,
+                                    'name': oname or label}
+    out = []
+    for t in rows:
+        r = _task_row(t)
+        r.update(info.get(t.device_key, {}))
+        out.append(r)
+    return jsonify({'success': True, 'total': total, 'page': page, 'per_page': per_page, 'groups': groups,
+                    'faults': out})
+
+
+@bp.route('/api/acs/faults/ack', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def faults_ack():
+    """Tandai fault ditangani: `task_ids` (maks 500) atau `all: true` (+ `code` opsional). Tugasnya tidak diubah."""
+    d = request.get_json(silent=True) or {}
+    q = AcsTask.query.filter(AcsTask.status == 'failed', ~AcsTask.id.in_(db.session.query(AcsFaultAck.task_id)))
+    if d.get('all') is True:
+        if d.get('code') not in (None, ''):
+            try:
+                q = q.filter(AcsTask.fault_code == int(d['code']))
+            except (TypeError, ValueError):
+                return jsonify({'success': False, 'message': 'code harus angka'}), 400
+    else:
+        ids = d.get('task_ids')
+        if not isinstance(ids, list) or not ids or len(ids) > BULK_MAX or not all(isinstance(i, int) for i in ids):
+            return jsonify({'success': False, 'message': f'task_ids harus 1..{BULK_MAX} angka atau all=true'}), 400
+        q = q.filter(AcsTask.id.in_(ids))
+    ids = [i for (i,) in q.with_entities(AcsTask.id).limit(5000)]
+    for i in ids:
+        db.session.add(AcsFaultAck(task_id=i, acked_at=_now(), acked_by=current_user.username))
+    db.session.commit()
+    log_action('acs_fault_ack', 'acs', detail=f'{len(ids)} fault ditandai ditangani')
+    return jsonify({'success': True, 'acked': len(ids)})

@@ -87,6 +87,7 @@ export function AcsDeviceDetail() {
         </div>} />
 
       {canManage && !map && <LabelEditor deviceId={d.id} label={d.label ?? ''} />}
+      <TagEditor deviceId={d.id} tags={d.tags ?? []} canManage={canManage} />
       {map?.stale && <Notice tone="warn" className="mb-3">{t('acsn.stale')}</Notice>}
       {!data.service_configured && <Notice tone="info" className="mb-3">{t('acsn.serviceMissing')}</Notice>}
 
@@ -193,6 +194,39 @@ function LabelEditor({ deviceId, label }: { deviceId: number; label: string }) {
       <label className="text-sm flex-1 min-w-[14rem] max-w-md"><span className="text-tx2 block mb-1">{t('acsd.label')}</span>
         <input className="input w-full" maxLength={100} value={cur} placeholder={t('acsd.labelHint')} onChange={e => setVal(e.target.value)} /></label>
       <Button loading={save.isPending} disabled={val === null || val === label} onClick={() => save.mutate(cur)}>{t('acsd.labelSave')}</Button>
+    </div>
+  );
+}
+
+/** Tag modem: chip + isian; Enter atau koma menambah, ✕ menghapus. Tersimpan langsung. */
+function TagEditor({ deviceId, tags, canManage }: { deviceId: number; tags: string[]; canManage: boolean }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [val, setVal] = useState('');
+  const save = useMutation({
+    mutationFn: (next: string[]) => api.acsSetTags(deviceId, next),
+    onSuccess: () => { setVal(''); qc.invalidateQueries({ queryKey: ['acs-device', deviceId] }); qc.invalidateQueries({ queryKey: ['acs-devices'] }); qc.invalidateQueries({ queryKey: ['acs-tags'] }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const add = () => {
+    const v = val.trim().toLowerCase();
+    if (v && !tags.includes(v)) save.mutate([...tags, v]);
+    else setVal('');
+  };
+  if (!canManage && tags.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 mb-3 text-xs">
+      <span className="text-tx2">{t('acsm.tag.edit')}</span>
+      {tags.map(x => (
+        <span key={x} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-accent/10 text-accent">
+          {x}
+          {canManage && <button type="button" aria-label={`${t('common.delete')} ${x}`} disabled={save.isPending} onClick={() => save.mutate(tags.filter(y => y !== x))}>✕</button>}
+        </span>
+      ))}
+      {canManage && (
+        <input className="input-field w-44 py-1" maxLength={32} value={val} placeholder={t('acsm.tag.placeholder')} disabled={save.isPending}
+          onChange={e => setVal(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); } }} />
+      )}
     </div>
   );
 }

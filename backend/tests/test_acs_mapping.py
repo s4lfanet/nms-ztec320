@@ -565,3 +565,48 @@ def test_device_list_shows_and_searches_mac(client):
     # Serial tetap bisa dicari, dan MAC kosong tampil sebagai null.
     r = client.get('/api/acs/devices', query_string={'q': 'MACSN0002'}).get_json()
     assert [x['mac_address'] for x in r['devices']] == [None]
+
+
+def test_tags_and_faults_flow(client):
+    from models import AcsTask
+    with app.app_context():
+        d1 = device('TAGSN0001')
+        d2 = device('TAGSN0002')
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        t1 = AcsTask(device_key=d1.device_key, rpc='SetParameterValues', status='failed', fault_code=9005,
+                     fault_string='Invalid parameter name', created_at=now, finished_at=now)
+        t2 = AcsTask(device_key=d2.device_key, rpc='Reboot', status='failed', fault_code=9002,
+                     fault_string='Internal error', created_at=now, finished_at=now)
+        t3 = AcsTask(device_key=d2.device_key, rpc='GetParameterValues', status='completed', created_at=now)
+        db.session.add_all([t1, t2, t3])
+        db.session.commit()
+        i1, i2, k1, k2 = d1.id, d2.id, t1.id, t2.id
+    login(client)
+    # Tag: normalisasi, validasi, filter, bulk.
+    r = client.put(f'/api/acs/devices/{i1}/tags', headers=H, json={'tags': ['Rumah', ' rumah ', 'vip']})
+    assert r.get_json()['tags'] == ['rumah', 'vip']
+    assert client.put(f'/api/acs/devices/{i1}/tags', headers=H, json={'tags': ['bad/tag']}).status_code == 400
+    assert client.put(f'/api/acs/devices/{i1}/tags', headers=H, json={'tags': [str(n) for n in range(25)]}).status_code == 400
+    r = client.post('/api/acs/tags/bulk', headers=H, json={'device_ids': [i1, i2, 99999], 'add': ['batch1'], 'remove': ['vip']}).get_json()
+    assert r['devices'] == 2 and r['added'] == 2 and r['removed'] == 1
+    assert client.post('/api/acs/tags/bulk', headers=H, json={'device_ids': [], 'add': ['x']}).status_code == 400
+    assert {t['tag']: t['count'] for t in client.get('/api/acs/tags').get_json()['tags']} == {'batch1': 2, 'rumah': 1}
+    rows = client.get('/api/acs/devices', query_string={'tag': 'rumah'}).get_json()['devices']
+    assert [x['serial_number'] for x in rows] == ['TAGSN0001'] and rows[0]['tags'] == ['batch1', 'rumah']
+    assert client.get(f'/api/acs/devices/{i1}').get_json()['device']['tags'] == ['batch1', 'rumah']
+    # Fault: hanya tugas failed, grup per kode, ack.
+    f = client.get('/api/acs/faults').get_json()
+    assert f['total'] == 2 and {g['fault_code'] for g in f['groups']} == {9005, 9002}
+    assert f['faults'][0]['serial'] in ('TAGSN0001', 'TAGSN0002')
+    assert client.get('/api/acs/faults', query_string={'code': '9005'}).get_json()['total'] == 1
+    assert client.post('/api/acs/faults/ack', headers=H, json={'task_ids': [k1]}).get_json()['acked'] == 1
+    assert client.get('/api/acs/faults').get_json()['total'] == 1
+    assert client.get('/api/acs/faults', query_string={'acked': '1'}).get_json()['total'] == 1
+    assert client.post('/api/acs/faults/ack', headers=H, json={'all': True}).get_json()['acked'] == 1
+    assert client.get('/api/acs/faults').get_json()['total'] == 0
+    assert client.post('/api/acs/faults/ack', headers=H, json={}).status_code == 400
+    # Izin: pengguna tanpa izin kelola ditolak.
+    login(client, 'tamu', GUEST_PW)
+    assert client.get('/api/acs/faults').status_code == 403
+    assert client.post('/api/acs/faults/ack', headers=H, json={'all': True}).status_code == 403
+    assert client.put(f'/api/acs/devices/{i1}/tags', headers=H, json={'tags': []}).status_code == 403

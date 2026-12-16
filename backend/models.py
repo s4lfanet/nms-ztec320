@@ -1707,6 +1707,31 @@ class AcsDeviceLabel(db.Model):
     updated_by = db.Column(db.String(100), nullable=True)
 
 
+class AcsDeviceTag(db.Model):
+    """Tag modem Native ACS (padanan tag GenieACS): pengelompokan bebas untuk filter dan aksi massal.
+    Tabel milik NMS (dibuat `db.create_all()`), bukan tabel layanan ACS."""
+    __tablename__ = 'acs_device_tag'
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, nullable=False, index=True)
+    tag = db.Column(db.String(32), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False)
+    created_by = db.Column(db.String(100), nullable=True)
+
+    __table_args__ = (
+        db.UniqueConstraint('device_id', 'tag', name='uq_acs_device_tag'),
+        db.Index('ix_acs_device_tag_tag', 'tag'),
+    )
+
+
+class AcsFaultAck(db.Model):
+    """Fault (tugas ACS `failed`) yang sudah ditandai ditangani; baris tugasnya sendiri tidak diubah."""
+    __tablename__ = 'acs_fault_ack'
+    id = db.Column(db.Integer, primary_key=True)
+    task_id = db.Column(db.Integer, nullable=False, unique=True)
+    acked_at = db.Column(db.DateTime, nullable=False)
+    acked_by = db.Column(db.String(100), nullable=True)
+
+
 class AcsDeviceCr(db.Model):
     """Kredensial Connection Request khusus satu modem (mis. masih memakai kredensial dari ACS lama).
     Dicoba sebelum kredensial global. Password terenkripsi; tidak pernah dikirim ke UI."""
