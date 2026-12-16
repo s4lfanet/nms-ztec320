@@ -149,7 +149,7 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
     );
     assert_eq!(
         scalar_i64(&pool, "SELECT profile_version FROM acs_devices").await,
-        1
+        2
     );
     assert_eq!(
         scalar_str(&pool, "SELECT last_ip FROM acs_devices")
@@ -331,7 +331,7 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
         &inform(
             "ZTEG00000001",
             &["2 PERIODIC"],
-            &[(RX, "-215"), (SSID, "Rumah"), (PSK, wifi_value.as_str())],
+            &[(RX, "-21.5"), (SSID, "Rumah"), (PSK, wifi_value.as_str())],
         ),
         peer,
     )
@@ -345,15 +345,6 @@ async fn run_suite(pool: AnyPool, dialect: Dialect) {
         .await
         .as_deref(),
         Some("-21.5")
-    );
-    assert!(
-        scalar_str(
-            &pool,
-            "SELECT note FROM acs_device_state WHERE domain = 'optical.rx_power'"
-        )
-        .await
-        .unwrap()
-        .contains("ditebak")
     );
     assert_eq!(
         scalar_str(

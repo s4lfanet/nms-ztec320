@@ -14,13 +14,16 @@
 //!   alamat yang sudah diperiksa (tidak bisa diakali DNS rebinding);
 //! - redirect tidak diikuti; respons dibaca maks 16 KB; batas waktu ketat.
 //!
-//! Kredensial (`ACS_CR_USERNAME/PASSWORD`) sama untuk semua CPE dan harus diset di modem
-//! (`ManagementServer.ConnectionRequestUsername/Password`) lewat provisioning. Tidak pernah dicatat.
+//! Kredensial dicoba berurutan: (1) khusus perangkat dari permintaan, (2) milik modem sendiri —
+//! `ManagementServer.ConnectionRequestUsername/Password` yang dilaporkan modem (Inform / GetParameterValues),
+//! dipakai apa adanya seperti GenieACS, (3) global `ACS_CR_USERNAME/PASSWORD` bila diisi (opsional).
+//! Nilai milik modem HANYA di memori proses (password tidak pernah ditulis ke DB) dan terisi ulang
+//! tiap modem melaporkannya; tidak pernah dicatat.
 
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use md5::{Digest, Md5};
@@ -28,6 +31,53 @@ use rand::Rng;
 use serde::Serialize;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
+
+const LEARNED_MAX: usize = 100_000;
+
+fn learned_store() -> &'static Mutex<HashMap<i64, (String, String)>> {
+    static S: OnceLock<Mutex<HashMap<i64, (String, String)>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Catat kredensial Connection Request yang dilaporkan modem (hanya memori). Password yang
+/// kosong atau tersamar (`****`) tidak menimpa nilai yang sudah dikenal.
+pub fn learn_from_params(device_id: i64, params: &[crate::cwmp::model::ParamValue]) {
+    let mut user: Option<&str> = None;
+    let mut pass: Option<&str> = None;
+    for p in params {
+        if p.name
+            .ends_with(".ManagementServer.ConnectionRequestUsername")
+        {
+            user = Some(p.value.as_str());
+        } else if p
+            .name
+            .ends_with(".ManagementServer.ConnectionRequestPassword")
+        {
+            pass = Some(p.value.as_str());
+        }
+    }
+    if user.is_none() && pass.is_none() {
+        return;
+    }
+    let mut m = learned_store().lock().unwrap_or_else(|e| e.into_inner());
+    if m.len() >= LEARNED_MAX && !m.contains_key(&device_id) {
+        return;
+    }
+    let e = m.entry(device_id).or_default();
+    if let Some(u) = user.filter(|u| !u.is_empty() && u.len() <= 128) {
+        e.0 = u.to_string();
+    }
+    if let Some(p) =
+        pass.filter(|p| !p.is_empty() && p.len() <= 128 && !p.chars().all(|c| c == '*'))
+    {
+        e.1 = p.to_string();
+    }
+}
+
+fn learned(device_id: i64) -> Option<(String, String)> {
+    let m = learned_store().lock().unwrap_or_else(|e| e.into_inner());
+    m.get(&device_id).filter(|(u, _)| !u.is_empty()).cloned()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cidr {
@@ -367,11 +417,25 @@ impl ConnReq {
         };
         let resp = if first.status == 401 {
             let challenge = first.challenge.clone();
+            let own = learned(device_id);
             let mut creds: Vec<(&str, &str)> = extra
                 .iter()
                 .map(|(u, p)| (u.as_str(), p.as_str()))
                 .collect();
-            creds.push((cfg.username.as_str(), cfg.password.as_str()));
+            if let Some((u, p)) = &own {
+                creds.push((u.as_str(), p.as_str()));
+            }
+            if !cfg.username.is_empty() {
+                creds.push((cfg.username.as_str(), cfg.password.as_str()));
+            }
+            creds.dedup();
+            if creds.is_empty() {
+                return CrOutcome::new(
+                    "auth_failed",
+                    Some(401),
+                    "modem meminta kredensial Connection Request tetapi belum diketahui; jalankan Ambil parameter agar dibaca dari modem",
+                );
+            }
             let mut last: Option<HttpResp> = None;
             for (cu, cp) in creds {
                 let Some(auth) = challenge
@@ -755,6 +819,52 @@ mod tests {
         assert_eq!(cr.send(1, Some(&url), None).await.status, "auth_failed");
         let extra = vec![("modem1".to_string(), "pw".to_string())];
         let out = cr.send_with(1, Some(&url), None, &extra).await;
+        assert_eq!(out.status, "sent", "{out:?}");
+    }
+
+    #[tokio::test]
+    async fn modem_reported_credentials_work_without_global() {
+        let addr = fake_cpe("username=\"modem7\"").await;
+        let mut c = cfg();
+        c.username = String::new();
+        c.password = String::new();
+        c.allow_loopback = true;
+        c.min_interval = Duration::ZERO;
+        let cr = ConnReq::new(Some(c));
+        let url = format!("http://{addr}/cr");
+        // Belum ada kredensial dikenal → pesan jelas, bukan percobaan buta.
+        let out = cr.send(707, Some(&url), None).await;
+        assert_eq!(out.status, "auth_failed");
+        assert!(out.detail.contains("belum diketahui"), "{out:?}");
+        // Modem melaporkan kredensialnya (password tersamar tidak menimpa).
+        let pv = |n: &str, v: &str| crate::cwmp::model::ParamValue {
+            name: n.into(),
+            value: v.into(),
+            xsd_type: "xsd:string".into(),
+        };
+        let pw = ["pw", "modem"].join("-");
+        learn_from_params(
+            707,
+            &[
+                pv(
+                    "InternetGatewayDevice.ManagementServer.ConnectionRequestUsername",
+                    "modem7",
+                ),
+                pv(
+                    "InternetGatewayDevice.ManagementServer.ConnectionRequestPassword",
+                    pw.as_str(),
+                ),
+            ],
+        );
+        learn_from_params(
+            707,
+            &[pv(
+                "InternetGatewayDevice.ManagementServer.ConnectionRequestPassword",
+                "******",
+            )],
+        );
+        assert_eq!(learned(707).unwrap(), ("modem7".to_string(), pw));
+        let out = cr.send(707, Some(&url), None).await;
         assert_eq!(out.status, "sent", "{out:?}");
     }
 

@@ -3654,8 +3654,8 @@
     "sentNow": "Perintah dikirim; modem diminta segera terhubung (Connection Request).",
     "cfgSentNow": "Perubahan dikirim; modem diminta segera terhubung (Connection Request).",
     "cr": {
-      "not_configured": "Connection Request belum diatur (Native ACS → Pengaturan → Layanan: isi username/password). Modem baru berubah saat Inform berikutnya.",
-      "auth_failed": "modem menolak kredensial Connection Request. Isi kredensial khusus modem ini (tab Konfigurasi) atau jalankan aturan Provisioning \"ACS & Connection Request\".",
+      "not_configured": "Connection Request dimatikan di layanan ACS. Modem baru berubah saat Inform berikutnya.",
+      "auth_failed": "modem menolak kredensial Connection Request. Jalankan Ambil parameter agar kredensial modem terbaca, atau isi kredensial khusus modem ini (tab Konfigurasi).",
       "unreachable": "modem tidak terjangkau dari server (cek rute/NAT ke alamat modem)",
       "http_error": "modem membalas error saat Connection Request",
       "blocked": "alamat modem diblokir kebijakan Connection Request",
@@ -3664,7 +3664,7 @@
       "throttled": "Connection Request baru saja dikirim"
     },
     "crTitle": "Kredensial Connection Request modem ini",
-    "crDesc": "Dicoba sebelum kredensial global. Berguna untuk modem yang masih memakai kredensial dari ACS lama. Password tidak pernah ditampilkan.",
+    "crDesc": "Tidak wajib. Kosong = memakai kredensial bawaan modem. Isi hanya bila modem ini memakai kredensial berbeda dari yang dilaporkannya. Password tidak pernah ditampilkan.",
     "crUser": "Username",
     "crPass": "Password",
     "crPassKeep": "(kosong = pertahankan)",
@@ -3810,6 +3810,7 @@
     "svcCrUser": "Username Connection Request",
     "svcCrPw": "Kata sandi Connection Request",
     "svcCrCidrs": "Jaringan tujuan Connection Request (CIDR, kosong = semua yang lolos kebijakan)",
+    "svcCrHint": "Username/password Connection Request tidak wajib diisi. Kosong = memakai kredensial bawaan modem yang dibaca otomatis dari modem (seperti GenieACS). Isi hanya bila semua modem memakai kredensial yang sama.",
     "pwKeep": "(tersimpan — kosongkan untuk tidak mengubah)",
     "svcHint": "URL ACS di profil TR-069 modem: http://<IP server>:{{port}}/ — pastikan port ini dibuka di firewall hanya untuk jaringan manajemen modem. Perubahan langsung diterapkan (layanan dimulai ulang otomatis).",
     "svcSaved": "Pengaturan layanan disimpan",

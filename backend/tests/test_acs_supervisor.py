@@ -295,3 +295,11 @@ def test_status_shows_download_error_when_tree_is_known(client, monkeypatch):
         sup.save({'acs_enabled': '1'})
         s.tick(app)
     assert s.state == 'no_binary' and 'CI mungkin masih membangun' in s.message
+
+
+def test_build_env_cr_policy_without_global_credentials():
+    cfg = dict(acs_internal_port=7549, acs_cwmp_bind_ip='', acs_cwmp_port=7547, acs_enrolment='open',
+               acs_informs_per_min=20, acs_cr_username='', acs_cr_password='', acs_cr_allow_cidrs='10.0.0.0/8')
+    env = sup.build_env(cfg, "sqlite:////tmp/x.db", "tok", base_env={})
+    assert 'ACS_CR_USERNAME' not in env and 'ACS_CR_PASSWORD' not in env
+    assert env['ACS_CR_ALLOW_CIDRS'] == '10.0.0.0/8'

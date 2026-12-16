@@ -201,9 +201,16 @@ impl Config {
             }
         };
 
-        let connreq = match (val("ACS_CR_USERNAME"), val("ACS_CR_PASSWORD")) {
-            (None, None) => None,
-            (Some(u), Some(p)) => {
+        // Connection Request aktif secara bawaan memakai kredensial milik modem; kredensial global
+        // (ACS_CR_USERNAME/PASSWORD) opsional. ACS_CR_ENABLED=0 mematikannya.
+        let cr_pair = match (val("ACS_CR_USERNAME"), val("ACS_CR_PASSWORD")) {
+            (None, None) => Some((String::new(), String::new())),
+            (Some(u), Some(p)) => Some((u, p)),
+            _ => None,
+        };
+        let connreq = match cr_pair {
+            _ if val("ACS_CR_ENABLED").as_deref() == Some("0") => None,
+            Some((u, p)) => {
                 if u.len() > 128
                     || p.len() > 128
                     || format!("{u}{p}")
@@ -249,7 +256,7 @@ impl Config {
                     allow_loopback: false,
                 })
             }
-            _ => {
+            None => {
                 return Err(ConfigError::Invalid {
                     name: "ACS_CR_USERNAME/ACS_CR_PASSWORD",
                     reason: "isi keduanya atau kosongkan keduanya".into(),
@@ -547,7 +554,9 @@ mod tests {
         let cw = c.cwmp.unwrap();
         assert_eq!(cw.enrolment, crate::cwmp::enrolment::Enrolment::Open);
         assert_eq!(cw.limits.informs_per_min, 20);
-        assert!(c.connreq.is_none());
+        // Tanpa kredensial global: kebijakan CR tetap aktif, kredensial dibaca dari modem.
+        let cr0 = c.connreq.as_ref().unwrap();
+        assert!(cr0.username.is_empty() && cr0.password.is_empty());
 
         // Nilai uji dibentuk saat runtime (bukan literal) agar tidak terbaca sebagai rahasia.
         let cr_pw = ["nilai", "uji", "cr"].join("-");
