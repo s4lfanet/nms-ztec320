@@ -3685,7 +3685,8 @@
       "profiles": "Profil",
       "settings": "Pengaturan",
       "provision": "Provisioning",
-      "faults": "Fault"
+      "faults": "Fault",
+      "files": "Berkas"
     },
     "svcNotConfigured": "Layanan Native ACS belum dikonfigurasi di NMS (ACS_INTERNAL_TOKEN). Data yang sudah ada tetap tampil.",
     "svcDown": "Layanan Native ACS tidak dapat dihubungi",
@@ -3845,6 +3846,26 @@
       "ackAll": "Tandai semua ditangani ({{n}})",
       "acked": "{{n}} fault ditandai ditangani",
       "clearCode": "Kode {{code}} ✕"
+    },
+    "files": {
+      "pick": "Berkas firmware",
+      "manual": "— URL manual —",
+      "upload": "Unggah berkas",
+      "file": "Berkas (maks {{n}} MB)",
+      "type": "Jenis",
+      "firmware": "Firmware",
+      "config": "Konfigurasi",
+      "desc": "Keterangan",
+      "uploadBtn": "Unggah",
+      "uploaded": "Berkas diunggah",
+      "copied": "URL disalin",
+      "copy": "Salin URL",
+      "none": "Belum ada berkas. Unggah firmware agar bisa dipilih saat upgrade modem.",
+      "dl": "{{n}}× diunduh",
+      "delTitle": "Hapus berkas?",
+      "delMsg": "{{name}} akan dihapus dan URL-nya tidak berlaku lagi.",
+      "baseTitle": "Alamat unduhan untuk modem",
+      "baseHint": "Alamat NMS yang bisa dijangkau modem (mis. IP LAN server). Kosong = alamat yang kamu pakai sekarang. Localhost ditolak untuk firmware."
     }
   },
   "ddm": {

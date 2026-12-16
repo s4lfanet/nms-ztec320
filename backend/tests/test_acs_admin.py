@@ -387,3 +387,54 @@ def test_device_config_add_and_delete_objects(client, monkeypatch):
     assert client.post(url, json={'confirm': c, 'confirm_delete': 'HAPUS OBJEK', 'delete': [ppp + '9.']}, headers=H).status_code == 400
     assert client.post(url, json={'confirm': c, 'confirm_delete': 'HAPUS OBJEK', 'delete': [ppp + '1.']}, headers=H).status_code == 200
     assert any(x['rpc'] == 'DeleteObject' for x in calls)
+
+
+def test_file_repository_upload_download_and_firmware(client, monkeypatch, tmp_path):
+    import io
+    monkeypatch.setenv('NMS_DATA_DIR', str(tmp_path))
+    calls = []
+    monkeypatch.setattr(acs_client, 'create_task',
+                        lambda key, req, **kw: calls.append((key, req)) or {'id': 9, 'status': 'queued'})
+    with app.app_context():
+        _, d1, _ = _seed()
+    login(client)
+    # URL dasar kustom (alamat yang dijangkau modem); tanpa ini alamat browser (localhost) ditolak untuk firmware.
+    assert client.put('/api/acs/settings', headers=H, json={'files_base_url': 'ftp://x'}).status_code == 400
+    r = client.put('/api/acs/settings', headers=H, json={'files_base_url': 'http://192.168.54.131:5000/'})
+    assert r.get_json()['files_base_url'] == 'http://192.168.54.131:5000'
+    blob = os.urandom(5000)
+
+    def up(data=blob, name='HG8145V5 v1.bin', ftype='1 Firmware Upgrade Image'):
+        return client.post('/api/acs/files', headers=H, data={'file': (io.BytesIO(data), name), 'file_type': ftype,
+                                                              'description': 'uji'}, content_type='multipart/form-data')
+    r = up()
+    assert r.status_code == 201
+    f = r.get_json()['file']
+    assert f['filename'] == 'HG8145V5_v1.bin' and f['size'] == 5000 and f['sha256'] and f['url'].endswith('/HG8145V5_v1.bin')
+    assert up(b'').status_code == 400 and up(name='x.bin', ftype='bukan').status_code == 400
+    # Unduhan modem: tanpa login, token wajib, dukung Range.
+    anon = app.test_client()
+    assert f['url'].startswith('http://192.168.54.131:5000/acs-files/')
+    path = f['url'].split('//', 1)[1].split('/', 1)[1]
+    ok = anon.get('/' + path)
+    assert ok.status_code == 200 and ok.data == blob and ok.headers['Cache-Control'] == 'no-store'
+    part = anon.get('/' + path, headers={'Range': 'bytes=10-19'})
+    assert part.status_code == 206 and part.data == blob[10:20]
+    bad = path.replace(f['url'].split('/')[-2], 'salah')
+    assert anon.get('/' + bad).status_code == 404
+    assert anon.get(f'/acs-files/{f["id"]}/{f["url"].split("/")[-2]}/lain.bin').status_code == 404
+    lst = client.get('/api/acs/files').get_json()
+    assert lst['files'][0]['downloads'] == 1
+    # Firmware dari berkas repositori (file_size terisi, URL dari berkas).
+    r = client.post(f'/api/acs/devices/{d1}/firmware', headers=H, json={'file_id': f['id'], 'confirm': 'UPGRADE FIRMWARE'})
+    assert r.status_code == 200
+    req = calls[-1][1]
+    assert req['url'] == f['url'] and req['file_size'] == 5000
+    assert client.post(f'/api/acs/devices/{d1}/firmware', headers=H, json={'file_id': 9999, 'confirm': 'UPGRADE FIRMWARE'}).status_code == 404
+    # Hapus: berkas hilang dari DB dan disk; unduhan lama 404.
+    assert client.delete(f'/api/acs/files/{f["id"]}', headers=H).status_code == 200
+    assert not os.path.exists(os.path.join(str(tmp_path), 'instance', 'acs_files', f'{f["id"]}.bin'))
+    assert anon.get('/' + path).status_code == 404
+    # Izin: tamu tidak boleh unggah/hapus.
+    login(client, 'tamu', GUEST_PW)
+    assert up().status_code == 403

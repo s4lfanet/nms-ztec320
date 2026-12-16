@@ -185,7 +185,7 @@ def _reject_cli_control_chars():
 
 # Batas ukuran request (DoS). Restore database boleh lebih besar (super admin).
 _MAX_BODY_MB = int(os.environ.get('MAX_REQUEST_MB', '25') or 25)
-_BIG_BODY_PATHS = ('/api/system/restore-db',)
+_BIG_BODY_PATHS = ('/api/system/restore-db', '/api/acs/files')
 
 
 @app.before_request
