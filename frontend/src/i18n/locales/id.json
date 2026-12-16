@@ -1638,7 +1638,9 @@
     "bulkItem_done": "berhasil",
     "bulkItem_queued": "antre",
     "bulkItem_failed": "gagal",
-    "bulkItem_skipped": "dilewati"
+    "bulkItem_skipped": "dilewati",
+    "genieacsOptional": "GenieACS eksternal (opsional)",
+    "genieacsOptionalHint": "Native ACS bawaan NMS adalah ACS utama dan sudah aktif. Isi URL NBI di bawah hanya bila kamu masih memakai GenieACS terpisah; fitur GenieACS (panel TR-069 di detail ONU, fault, modem basi, operasi massal) baru muncul setelah itu."
   },
   "pg_cf": {
     "failedToFetchStatus": "Gagal mengambil status",

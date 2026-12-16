@@ -20,6 +20,14 @@ def _task_resp(ok, err):
                     'queued': bool(ok and err == genieacs_client.QUEUED_MSG)})
 
 
+@bp.route('/api/genieacs/status', methods=['GET'])
+@login_required
+def status():
+    """Apakah GenieACS eksternal (opsional) dikonfigurasi — dipakai UI untuk menampilkan/menyembunyikan fiturnya."""
+    import genieacs_client
+    return jsonify({'success': True, 'configured': genieacs_client.configured()})
+
+
 @bp.route('/api/genieacs/settings', methods=['GET'])
 @login_required
 def get_settings():

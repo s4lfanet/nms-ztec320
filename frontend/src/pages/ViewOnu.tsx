@@ -15,6 +15,7 @@ import { LocationPicker } from '../components/LocationPicker';
 import { useState, useEffect, useRef } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useHasPerm } from '../hooks/useHasPerm';
+import { useGenieacsEnabled } from '../hooks/useGenieacsEnabled';
 import { AcsNativePanel } from '../components/acs/AcsNativePanel';
 import { fetchOmciConfig } from '../lib/onuConfig';
 import { useTranslation } from 'react-i18next';
@@ -2077,10 +2078,11 @@ function RxHistoryChart({ onuId }: { onuId: number }) {
 /* ─── TR-069 via GenieACS (Fase 3) ─── */
 function Tr069Panel({ onuId }: { onuId: number }) {
   const { t } = useTranslation();
+  const gx = useGenieacsEnabled();   // GenieACS eksternal opsional; tanpa konfigurasi panel ini tidak tampil (Native ACS di panel lain)
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['onu-tr069', onuId],
     queryFn: () => api.onuTr069(onuId),
-    enabled: !!onuId,
+    enabled: !!onuId && gx === true,
     staleTime: 30_000,
   });
   const hasPerm = useHasPerm();
@@ -2091,7 +2093,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
   const { data: taskData } = useQuery({
     queryKey: ['onu-tr069-tasks', onuId],
     queryFn: () => api.onuTr069Tasks(onuId),
-    enabled: !!onuId && !!data?.connected,
+    enabled: !!onuId && gx === true && !!data?.connected,
     refetchInterval: 15_000,
   });
   const tasks = taskData?.tasks || [];
@@ -2102,7 +2104,7 @@ function Tr069Panel({ onuId }: { onuId: number }) {
     if (r.queued) toast.info(t('vo.acsQueued')); else toast.success(okMsg);
     return true;
   };
-  if (isLoading) return null;
+  if (gx !== true || isLoading) return null;
   if (!data?.connected && !data?.params) {
     return (
       <Card title={t('viewOnu.tr069Acs')} icon={<Shield size={16} />}>
