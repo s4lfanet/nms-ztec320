@@ -172,3 +172,15 @@ def test_api_permissions_and_settings(client):
     assert client.put('/api/acs/provision/settings', headers=H, json={'acs_url': 'ftp://x'}).status_code == 400
     r = client.put('/api/acs/provision/settings', headers=H, json={'acs_url': 'http://acs.example:7547'})
     assert r.json['acs_url'] == 'http://acs.example:7547'
+
+
+def test_device_detail_survives_link_to_deleted_onu(client):
+    from models import AcsDeviceMap, ONU
+    login(client)
+    with client.application.app_context():
+        d = _dev('A9', {})
+        db.session.add(AcsDeviceMap(device_id=d.id, onu_id=99999, confidence='exact', reason='x', linked_at=_now(), checked_at=_now()))
+        db.session.commit()
+        did = d.id
+    r = client.get(f'/api/acs/devices/{did}')
+    assert r.status_code == 200 and r.json['device']['map'] is None

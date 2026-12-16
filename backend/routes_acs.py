@@ -223,6 +223,8 @@ def device_detail(device_id):
         return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
     m = AcsDeviceMap.query.filter_by(device_id=d.id).first()
     onu = db.session.get(ONU, m.onu_id) if m else None
+    if m is not None and onu is None:   # tautan menunjuk ONU yang sudah dihapus → perlakukan sebagai belum tertaut
+        m = None
     dev = _device_dict(d, m, onu)
     dev['online'] = _is_online(d)
     dev['summary'] = _summaries([d.id]).get(d.id, {})
