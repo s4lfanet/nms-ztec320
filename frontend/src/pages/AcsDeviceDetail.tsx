@@ -11,10 +11,11 @@ import { confirm } from '../components/ConfirmDialog';
 import { useHasPerm } from '../hooks/useHasPerm';
 import { api, type AcsAction } from '../lib/api';
 import { timeAgo } from '../lib/utils';
+import { AcsConfigPanel, AcsHostsPanel } from '../components/acs/AcsConfigPanel';
 import { EventList, OnlineDot, ParamBrowser, Rows, StateList, SummaryTiles, TaskList, useRxRanges } from '../components/acs/AcsParts';
 
-type TabKey = 'summary' | 'params' | 'tasks' | 'events';
-const TABS: TabKey[] = ['summary', 'params', 'tasks', 'events'];
+type TabKey = 'summary' | 'config' | 'hosts' | 'params' | 'tasks' | 'events';
+const TABS: TabKey[] = ['summary', 'config', 'hosts', 'params', 'tasks', 'events'];
 const ACTIVE = new Set(['queued', 'running']);
 const FACTORY_WORD = 'FACTORY RESET';
 
@@ -96,7 +97,7 @@ export function AcsDeviceDetail() {
         </div>
       )}
 
-      <Tabs tabs={TABS.map(k => ({ key: k, label: t(`acsd.tab.${k}`) }))} active={tab} onChange={k => setTab(k as TabKey)} mobileGrid={4} className="mb-4" />
+      <Tabs tabs={TABS.map(k => ({ key: k, label: t(`acsd.tab.${k}`) }))} active={tab} onChange={k => setTab(k as TabKey)} mobileGrid={3} className="mb-4" />
 
       {tab === 'summary' && (
         <div className="space-y-4">
@@ -150,6 +151,8 @@ export function AcsDeviceDetail() {
         </div>
       )}
 
+      {tab === 'config' && <AcsConfigPanel deviceId={deviceId} canManage={canManage && !map?.stale} serviceReady={data.service_configured} />}
+      {tab === 'hosts' && <Card title={t('acsd.tab.hosts')}><AcsHostsPanel deviceId={deviceId} /></Card>}
       {tab === 'params' && <Card title={t('acsn.params', { n: data.params.length })}><ParamBrowser params={data.params} truncated={data.params_truncated} /></Card>}
       {tab === 'tasks' && <Card><TaskList tasks={data.tasks} canCancel={canManage && data.service_configured} onCancel={id2 => cancel.mutate(id2)} /></Card>}
       {tab === 'events' && <Card title={t('acsn.events', { n: data.events.length })}><EventList events={data.events} /></Card>}

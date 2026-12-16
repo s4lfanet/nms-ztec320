@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: daftar perangkat lengkap + konfigurasi modem dari halaman perangkat
+- Daftar: nomor urut, pagination bernomor, pilihan baris/halaman, urutkan (inform/model/serial/vendor), filter, cari, kolom firmware/SSID/PPPoE/uptime (layar lebar).
+- Detail perangkat: tab Konfigurasi (SSID/password/kanal WiFi, PPPoE, VLAN, tambah/hapus koneksi WAN, admin web modem, DHCP/LAN, interval Inform) dan tab Host LAN. Semua lewat antrean tugas ACS dengan baca-ulang; hanya parameter yang dilaporkan modem dan ada di daftar yang bisa diubah.
+
 ## Fitur — Native ACS: pengambilan parameter modem otomatis (RX/TX, PPPoE, WiFi, host LAN)
 - Penyebab RX/TX, username PPPoE, dll. kosong di Native ACS: layanan hanya menyimpan data Inform (±9 parameter) dan tidak ada yang memerintahkan modem mengirim sisanya (GenieACS memakai preset untuk ini). NMS kini membuat tugas Ambil Parameter (`GetParameterValues`, memakai daftar `refresh` profil vendor) untuk tiap modem aktif, pertama kali segera, lalu berkala (bawaan tiap 6 jam; gagal/kedaluwarsa diulang 1 jam). Maks 25 tugas per siklus 5 menit; tanpa Connection Request — modem mengambilnya saat Inform berikutnya. Hanya membaca, tidak mengubah konfigurasi modem.
 - Pengaturan baru di Native ACS → Pengaturan: interval (jam, 0 = mati). Alat survei baru `tools/acs-survey/acs_tree.py` (pohon path per model dari GenieACS, tanpa membaca nilai).

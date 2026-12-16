@@ -7,11 +7,13 @@ from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 
+import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 import time
 
 import acs_client
+import acs_config
 import acs_state
 import onu_config
 import acs_mapping
@@ -143,7 +145,11 @@ def list_devices():
                          AcsDevice.manufacturer.ilike(like), AcsDevice.model_name.ilike(like),
                          AcsDevice.last_ip.ilike(like), ONU.name.ilike(like)))
     total = q.count()
-    rows = q.order_by(AcsDevice.last_inform_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
+    order = {'model': (AcsDevice.model_name.asc(), AcsDevice.serial_number.asc()),
+             'serial': (AcsDevice.serial_number.asc(),),
+             'vendor': (AcsDevice.manufacturer.asc(), AcsDevice.model_name.asc())}.get(
+        request.args.get('sort', ''), (AcsDevice.last_inform_at.desc(),))
+    rows = q.order_by(*order).offset((page - 1) * per_page).limit(per_page).all()
     items = [_device_dict(d, m, o) for d, m, o in rows]
     sums = _summaries([d.id for d, _, _ in rows])
     now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -405,6 +411,116 @@ def device_cancel_task(device_id, task_id):
         return jsonify({'success': False, 'message': str(e)}), (409 if e.status == 409 else 400)
     log_action('acs_task_cancel', 'acs', target=f'ACS {d.device_key}', detail=f'tugas #{task_id}')
     return jsonify({'success': True, 'task': task})
+
+
+CONFIG_CONFIRM = 'UBAH KONFIGURASI'
+DELETE_CONFIRM = 'HAPUS OBJEK'
+
+
+@bp.route('/api/acs/devices/<int:device_id>/config', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def device_config(device_id):
+    """Bagian konfigurasi (WiFi, WAN/VLAN/PPPoE, admin web, LAN, manajemen) + host LAN, dari data modem."""
+    d = db.session.get(AcsDevice, device_id)
+    if d is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    ps = {p.path: p for p in AcsParameter.query.filter_by(device_id=d.id)}
+    return jsonify({'success': True, 'sections': acs_config.build(d.id, d.data_model, ps),
+                    'hosts': acs_config.hosts(d.id, d.data_model, ps),
+                    'can_edit': current_user.has_permission('configure_onu')})
+
+
+@bp.route('/api/acs/devices/<int:device_id>/config', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def device_config_apply(device_id):
+    """Ubah parameter (`set`), tambah (`add`) atau hapus (`delete`) objek lewat antrean tugas ACS.
+    Hanya parameter yang dilaporkan modem dan ada di daftar bagian `acs_config` yang diterima."""
+    if not current_user.has_permission('configure_onu'):
+        return jsonify({'success': False, 'message': 'butuh izin configure_onu'}), 403
+    d = db.session.get(AcsDevice, device_id)
+    if d is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    data = request.get_json(silent=True) or {}
+    if data.get('confirm') != CONFIG_CONFIRM:
+        return jsonify({'success': False, 'message': f'butuh konfirmasi "{CONFIG_CONFIRM}"'}), 400
+    sets, adds, dels = data.get('set') or [], data.get('add') or [], data.get('delete') or []
+    if not isinstance(sets, list) or not isinstance(adds, list) or not isinstance(dels, list):
+        return jsonify({'success': False, 'message': 'set/add/delete harus berupa daftar'}), 400
+    if not (sets or adds or dels):
+        return jsonify({'success': False, 'message': 'tidak ada perubahan'}), 400
+    if len(sets) + len(adds) + len(dels) > 40:
+        return jsonify({'success': False, 'message': 'maksimal 40 perubahan sekali kirim'}), 400
+    if dels and data.get('confirm_delete') != DELETE_CONFIRM:
+        return jsonify({'success': False, 'message': f'hapus objek butuh konfirmasi "{DELETE_CONFIRM}"'}), 400
+    m = AcsDeviceMap.query.filter_by(device_id=d.id).first()
+    if m is not None:
+        if m.stale:
+            return jsonify({'success': False, 'message': 'tautan ACS basi — tinjau tautan sebelum mengubah konfigurasi'}), 409
+        onu_config.resolve_pending(m.onu_id)
+        lk = onu_config.current_lock(m.onu_id)
+        db.session.commit()
+        if lk:
+            return onu_config.locked_response(lk)
+    ps = {p.path: p for p in AcsParameter.query.filter_by(device_id=d.id)}
+    edit = acs_config.editable_map(acs_config.build(d.id, d.data_model, ps))
+    params, names = [], []
+    for it in sets:
+        name = it.get('name') if isinstance(it, dict) else None
+        f = edit.get(name)
+        if f is None:
+            return jsonify({'success': False, 'message': f'parameter tidak boleh diubah: {name}'}), 400
+        val, msg = acs_config.validate_value(f, it.get('value'))
+        if msg:
+            return jsonify({'success': False, 'message': msg}), 400
+        params.append({'name': name, 'value': val, 'xsd_type': f['xsd']})
+        if not f['secret']:
+            names.append(name)
+    for obj in adds:
+        if not isinstance(obj, str) or not acs_config.addable(obj):
+            return jsonify({'success': False, 'message': f'objek tidak boleh ditambah: {obj}'}), 400
+    for obj in dels:
+        if not isinstance(obj, str) or not acs_config.deletable(obj, ps):
+            return jsonify({'success': False, 'message': f'objek tidak boleh dihapus: {obj}'}), 400
+    user = _user() or 'nms'
+    sig = hashlib.sha1(json.dumps([[p['name'], p['value']] for p in params] + adds + dels).encode()).hexdigest()[:12]
+    bucket = int(time.time() // 60)
+    created = []
+    try:
+        if params:
+            t = acs_client.create_task(d.device_key, {'rpc': 'SetParameterValues', 'params': params,
+                                                      'parameter_key': f'nms-cfg-{bucket}'[:32]},
+                                       created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-set-{bucket}')
+            created.append(t.get('id'))
+            if names:
+                created.append(acs_client.create_task(
+                    d.device_key, {'rpc': 'GetParameterValues', 'names': names},
+                    created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-ver-{bucket}').get('id'))
+        for i, obj in enumerate(adds):
+            created.append(acs_client.create_task(
+                d.device_key, {'rpc': 'AddObject', 'object': obj, 'parameter_key': f'nms-add-{bucket}'[:32]},
+                created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-add{i}-{bucket}').get('id'))
+        for i, obj in enumerate(dels):
+            created.append(acs_client.create_task(
+                d.device_key, {'rpc': 'DeleteObject', 'object': obj, 'parameter_key': f'nms-del-{bucket}'[:32]},
+                created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-del{i}-{bucket}').get('id'))
+        if adds or dels:  # baca ulang agar instans baru/terhapus tampil
+            root = {'tr098': 'InternetGatewayDevice.', 'tr181': 'Device.'}.get(d.data_model or '')
+            if root:
+                created.append(acs_client.create_task(
+                    d.device_key, {'rpc': 'GetParameterValues', 'names': _refresh_roots(d, root)},
+                    created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-refresh-{bucket}').get('id'))
+    except acs_client.AcsUnavailable as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    except acs_client.AcsRejected as e:
+        return jsonify({'success': False, 'message': str(e)}), 400
+    # Log tanpa nilai (bisa berisi rahasia): hanya nama parameter/objek.
+    log_action('acs_device_config', 'acs', target=f'ACS {d.device_key}',
+               detail=json.dumps({'set': [p['name'] for p in params], 'add': adds, 'delete': dels,
+                                  'tasks': created}, ensure_ascii=False))
+    delivery, cr = _kick(d, user)
+    return jsonify({'success': True, 'tasks': created, 'delivery': delivery, 'connection_request': cr})
 
 
 def onu_name(onu_id):

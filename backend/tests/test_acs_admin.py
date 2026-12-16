@@ -274,3 +274,116 @@ def test_settings_autorefresh_hours_roundtrip(client):
     assert client.put('/api/acs/settings', json={'autorefresh_hours': 9999}, headers=H).get_json()['autorefresh_hours'] == 168
     assert client.put('/api/acs/settings', json={'autorefresh_hours': 'x'}, headers=H).status_code == 400
     assert client.put('/api/acs/settings', json={}, headers=H).status_code == 400
+
+
+# ---- Konfigurasi dari halaman perangkat (acs_config) ----
+
+def _cfg_params(device_id):
+    from models import AcsParameter
+    b = 'InternetGatewayDevice.'
+    rows = [
+        (b + 'LANDevice.1.WLANConfiguration.1.SSID', 'PMYNET', 'xsd:string', False),
+        (b + 'LANDevice.1.WLANConfiguration.1.Enable', 'true', 'xsd:boolean', False),
+        (b + 'LANDevice.1.WLANConfiguration.1.KeyPassphrase', '', 'xsd:string', True),
+        (b + 'LANDevice.1.WLANConfiguration.1.Standard', 'n', 'xsd:string', False),
+        (b + 'WANDevice.1.WANConnectionDevice.2.WANPPPConnection.1.Username', 'server3', 'xsd:string', False),
+        (b + 'WANDevice.1.WANConnectionDevice.2.WANPPPConnection.1.VLANID', '100', 'xsd:unsignedInt', False),
+        (b + 'DeviceInfo.X_FH_Account.X_FH_WebUserInfo.WebUsername', 'admin', 'xsd:string', False),
+        (b + 'DeviceInfo.X_FH_Account.X_FH_WebUserInfo.WebPassword', '', 'xsd:string', True),
+        (b + 'ManagementServer.URL', 'http://acs', 'xsd:string', False),
+        (b + 'ManagementServer.PeriodicInformInterval', '300', 'xsd:unsignedInt', False),
+        (b + 'LANDevice.1.Hosts.Host.1.HostName', 'laptop', 'xsd:string', False),
+        (b + 'LANDevice.1.Hosts.Host.1.IPAddress', '192.168.1.10', 'xsd:string', False),
+        (b + 'LANDevice.1.Hosts.Host.1.Active', 'true', 'xsd:boolean', False),
+    ]
+    for path, val, xsd, sec in rows:
+        db.session.add(__import__('models').AcsParameter(device_id=device_id, path=path, value=val, xsd_type=xsd,
+                                                         secret=sec, updated_at=_now()))
+    db.session.commit()
+
+
+def test_device_config_sections_and_hosts(client):
+    with app.app_context():
+        _, d1, _ = _seed()
+        dev = db.session.get(__import__('models').AcsDevice, d1)
+        dev.data_model = 'tr098'
+        _cfg_params(d1)
+    login(client)
+    r = client.get(f'/api/acs/devices/{d1}/config').get_json()
+    secs = {s['section']: s for s in r['sections']}
+    assert {'wifi', 'wan', 'admin', 'mgmt'} <= set(secs)
+    wifi = {f['label']: f for f in secs['wifi']['fields']}
+    assert wifi['SSID']['value'] == 'PMYNET' and wifi['Enable']['kind'] == 'bool'
+    assert wifi['KeyPassphrase']['secret'] and wifi['KeyPassphrase']['value'] == ''
+    assert not wifi['Standard']['editable']
+    assert {f['label'] for f in secs['mgmt']['fields']} == {'PeriodicInformInterval'}   # URL tidak ditawarkan
+    assert r['hosts'][0]['name'] == 'laptop' and r['hosts'][0]['active'] is True
+
+
+def test_device_config_apply_validates_and_queues(client, monkeypatch):
+    calls = []
+
+    def fake_create(device_key, request, created_by=None, idempotency_key=None, priority=0):
+        calls.append(request)
+        return {'id': 10 + len(calls), 'status': 'queued'}
+    monkeypatch.setattr(acs_client, 'create_task', fake_create)
+    monkeypatch.setattr(acs_client, 'connection_request', lambda *a, **k: {'status': 'sent'})
+    with app.app_context():
+        _, d1, d2 = _seed()
+        __import__('models').AcsDevice.query.get(d2).data_model = 'tr098'
+        db.session.commit()
+        _cfg_params(d2)
+    login(client)
+    url = f'/api/acs/devices/{d2}/config'
+    b = 'InternetGatewayDevice.'
+    ssid = b + 'LANDevice.1.WLANConfiguration.1.SSID'
+    ok = {'confirm': 'UBAH KONFIGURASI', 'set': [
+        {'name': ssid, 'value': 'BARU'},
+        {'name': b + 'LANDevice.1.WLANConfiguration.1.KeyPassphrase', 'value': 'rahasia123'},
+        {'name': b + 'WANDevice.1.WANConnectionDevice.2.WANPPPConnection.1.VLANID', 'value': '200'}]}
+    assert client.post(url, json={**ok, 'confirm': 'x'}, headers=H).status_code == 400
+    # parameter di luar daftar (URL ACS) ditolak
+    bad = {'confirm': 'UBAH KONFIGURASI', 'set': [{'name': b + 'ManagementServer.URL', 'value': 'http://evil'}]}
+    assert client.post(url, json=bad, headers=H).status_code == 400
+    # VLAN di luar rentang, SSID terlalu panjang
+    for name, val in ((b + 'WANDevice.1.WANConnectionDevice.2.WANPPPConnection.1.VLANID', '5000'), (ssid, 'x' * 40)):
+        r = client.post(url, json={'confirm': 'UBAH KONFIGURASI', 'set': [{'name': name, 'value': val}]}, headers=H)
+        assert r.status_code == 400 and not calls
+    r = client.post(url, json=ok, headers=H)
+    assert r.status_code == 200 and r.get_json()['delivery'] == 'connection_request'
+    spv, ver = calls
+    assert spv['rpc'] == 'SetParameterValues' and len(spv['params']) == 3
+    assert {p['name']: p['xsd_type'] for p in spv['params']}[b + 'WANDevice.1.WANConnectionDevice.2.WANPPPConnection.1.VLANID'] == 'unsignedInt'
+    # baca-ulang tidak menyertakan parameter rahasia
+    assert ver['rpc'] == 'GetParameterValues' and all('KeyPassphrase' not in n for n in ver['names'])
+    from models import ActionLog
+    with app.app_context():
+        log = ActionLog.query.filter_by(action='acs_device_config').first()
+        assert 'rahasia123' not in (log.detail or '')
+
+
+def test_device_config_add_and_delete_objects(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(acs_client, 'create_task', lambda k, r, created_by=None, idempotency_key=None, priority=0:
+                        calls.append(r) or {'id': len(calls)})
+    monkeypatch.setattr(acs_client, 'connection_request', lambda *a, **k: {'status': 'unavailable'})
+    import routes_acs
+    monkeypatch.setattr(routes_acs, '_refresh_roots', lambda d, root: [root])
+    with app.app_context():
+        _, d1, d2 = _seed()
+        __import__('models').AcsDevice.query.get(d2).data_model = 'tr098'
+        db.session.commit()
+        _cfg_params(d2)
+    login(client)
+    url = f'/api/acs/devices/{d2}/config'
+    b = 'InternetGatewayDevice.'
+    ppp = b + 'WANDevice.1.WANConnectionDevice.2.WANPPPConnection.'
+    c = 'UBAH KONFIGURASI'
+    assert client.post(url, json={'confirm': c, 'add': [b + 'ManagementServer.']}, headers=H).status_code == 400
+    assert client.post(url, json={'confirm': c, 'add': [ppp]}, headers=H).status_code == 200
+    assert calls[0]['rpc'] == 'AddObject' and calls[0]['object'] == ppp and calls[-1]['rpc'] == 'GetParameterValues'
+    # hapus butuh konfirmasi tambahan dan instans yang benar-benar ada
+    assert client.post(url, json={'confirm': c, 'delete': [ppp + '1.']}, headers=H).status_code == 400
+    assert client.post(url, json={'confirm': c, 'confirm_delete': 'HAPUS OBJEK', 'delete': [ppp + '9.']}, headers=H).status_code == 400
+    assert client.post(url, json={'confirm': c, 'confirm_delete': 'HAPUS OBJEK', 'delete': [ppp + '1.']}, headers=H).status_code == 200
+    assert any(x['rpc'] == 'DeleteObject' for x in calls)

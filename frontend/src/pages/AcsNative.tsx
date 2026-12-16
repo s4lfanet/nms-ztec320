@@ -20,7 +20,22 @@ const TASK_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | '
 };
 const FW_WORD = 'UPGRADE FIRMWARE';
 /** Kolom daftar perangkat (md ke atas); di HP kartu 2 kolom. */
-const DEV_COLS = 'md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1fr)_4.5rem_4rem_minmax(0,1fr)_minmax(0,2.2fr)_auto]';
+const DEV_COLS = 'md:grid-cols-[2rem_minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1fr)_4.5rem_4rem_minmax(0,1fr)_minmax(0,2.2fr)_auto] xl:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_4.5rem_4rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_5rem_minmax(0,1fr)_minmax(0,1.8fr)_auto]';
+const PER_OPTIONS = [25, 50, 100, 200];
+
+function fmtUptime(sec?: number | null) {
+  if (sec == null) return '—';
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+  return d > 0 ? `${d}d ${h}j` : h > 0 ? `${h}j ${m}m` : `${m}m`;
+}
+
+/** Daftar halaman bernomor dengan elipsis: 1 … 4 5 [6] 7 8 … 20 */
+function pageList(cur: number, total: number): (number | '…')[] {
+  const set = new Set([1, total, cur - 1, cur, cur + 1, cur - 2, cur + 2].filter(n => n >= 1 && n <= total));
+  const out: (number | '…')[] = [];
+  [...set].sort((a, b) => a - b).forEach((n, i, arr) => { if (i > 0 && n - arr[i - 1] > 1) out.push('…'); out.push(n); });
+  return out;
+}
 
 /** Menu Native ACS (Phase 11). Semua angka dari DB/layanan; tidak ada data tiruan. */
 export function AcsNative() {
@@ -137,8 +152,9 @@ function Devices() {
   const [fw, setFw] = useState<AcsListDevice | null>(null);
   const [url, setUrl] = useState('');
   const [word, setWord] = useState('');
-  const per = 50;
-  const { data, isLoading } = useQuery({ queryKey: ['acs-devices', filter, q, page], queryFn: () => api.acsDevices({ filter, q, page, per_page: per }) });
+  const [per, setPer] = useState(50);
+  const [sort, setSort] = useState('inform');
+  const { data, isLoading, isFetching } = useQuery({ queryKey: ['acs-devices', filter, q, page, per, sort], queryFn: () => api.acsDevices({ filter, q, page, per_page: per, sort }), placeholderData: prev => prev });
   const link = useMutation({
     mutationFn: ({ d, onu }: { d: number; onu: number }) => api.acsMapLink(d, onu),
     onSuccess: () => { toast.success(t('acsn.linked')); qc.invalidateQueries({ queryKey: ['acs-devices'] }); },
@@ -156,6 +172,12 @@ function Devices() {
         <select className="input-field w-auto" value={filter} onChange={e => { setFilter(e.target.value); setPage(1); }}>
           {['all', 'online', 'offline', 'mapped', 'unmapped', 'stale', 'manual'].map(f => <option key={f} value={f}>{t(`acsm.filter.${f}`)}</option>)}
         </select>
+        <select className="input-field w-auto" value={sort} onChange={e => { setSort(e.target.value); setPage(1); }} aria-label={t('acsd.sort')}>
+          {['inform', 'model', 'serial', 'vendor'].map(k => <option key={k} value={k}>{t('acsd.sort')}: {t(`acsd.sortBy.${k}`)}</option>)}
+        </select>
+        <select className="input-field w-auto" value={per} onChange={e => { setPer(Number(e.target.value)); setPage(1); }} aria-label={t('acsd.perPage')}>
+          {PER_OPTIONS.map(n => <option key={n} value={n}>{t('acsd.perPageN', { n })}</option>)}
+        </select>
         <div className="relative flex-1 min-w-[12rem]">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-tx3" />
           <input className="input-field pl-8" placeholder={t('acsm.searchDev')} value={q} onChange={e => { setQ(e.target.value); setPage(1); }} />
@@ -166,26 +188,35 @@ function Devices() {
       ) : (
         <div className="space-y-1.5">
           <div className={`hidden md:grid ${DEV_COLS} gap-x-3 px-3 text-[11px] font-bold text-tx3`}>
-            <span>{t('acsd.col.device')}</span><span>{t('acsd.col.ip')}</span><span>{t('acsd.col.rx')}</span>
-            <span>{t('acsd.col.temp')}</span><span>{t('acsd.col.clients')}</span><span>{t('acsd.col.inform')}</span>
-            <span>{t('acsd.col.onu')}</span><span />
+            <span>#</span><span>{t('acsd.col.device')}</span>
+            <span className="hidden xl:block">{t('acsd.col.firmware')}</span>
+            <span>{t('acsd.col.ip')}</span><span>{t('acsd.col.rx')}</span>
+            <span>{t('acsd.col.temp')}</span><span>{t('acsd.col.clients')}</span>
+            <span className="hidden xl:block">SSID</span><span className="hidden xl:block">PPPoE</span><span className="hidden xl:block">{t('acsd.col.uptime')}</span>
+            <span>{t('acsd.col.inform')}</span><span>{t('acsd.col.onu')}</span><span />
           </div>
-          {data.devices.map(d => {
+          {data.devices.map((d, idx) => {
             const sm = d.summary ?? {};
             const clients = sm.clients_24 != null || sm.clients_5 != null ? (sm.clients_24 ?? 0) + (sm.clients_5 ?? 0) : null;
             return (
             <div key={d.id} className={`grid grid-cols-2 ${DEV_COLS} gap-x-3 gap-y-1 items-center text-xs px-3 py-2 rounded bg-glass`}>
+              <div className="hidden md:block text-tx3 tabular-nums">{(page - 1) * per + idx + 1}</div>
               <div className="col-span-2 md:col-span-1 flex items-center gap-2 min-w-0">
+                <span className="md:hidden text-tx3 tabular-nums">{(page - 1) * per + idx + 1}.</span>
                 <OnlineDot online={d.online} />
                 <div className="min-w-0">
                   <Link className="font-medium text-accent truncate block" to={`/dashboard/acs/devices/${d.id}`}>{d.model_name || d.product_class}</Link>
                   <div className="text-tx3 truncate">{d.manufacturer} · <span className="font-mono">{d.serial_number}</span>{d.profile ? ` · ${d.profile.key}` : ''}</div>
                 </div>
               </div>
+              <div className="hidden xl:block text-tx3 truncate" title={d.software_version ?? ''}>{d.software_version || '—'}</div>
               <div className="font-mono truncate" title={t('acsd.col.ip')}>{sm.wan_ip || d.last_ip || '—'}</div>
               <div title={t('acsd.col.rx')}><RxValue value={sm.rx_dbm} ranges={rx} /></div>
               <div title={t('acsd.col.temp')}>{sm.temp_c != null ? `${sm.temp_c} °C` : '—'}</div>
               <div title={t('acsd.col.clients')}>{clients ?? '—'}</div>
+              <div className="hidden xl:block truncate" title={[sm.ssid_24, sm.ssid_5].filter(Boolean).join(' / ')}>{[sm.ssid_24, sm.ssid_5].filter(Boolean).join(' / ') || '—'}</div>
+              <div className="hidden xl:block font-mono truncate" title={sm.pppoe_user}>{sm.pppoe_user || '—'}</div>
+              <div className="hidden xl:block text-tx3">{fmtUptime(sm.uptime_s)}</div>
               <div className="text-tx3 truncate" title={t('acsd.col.inform')}>{d.last_inform_at ? timeAgo(d.last_inform_at) : t('acsm.never')}</div>
               <div className="col-span-2 md:col-span-1 min-w-0">
               {d.map ? (
@@ -212,13 +243,19 @@ function Devices() {
             </div>
             );
           })}
-          {pages > 1 && (
-            <div className="flex items-center justify-between text-xs pt-1">
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{t('acsm.prev')}</Button>
-              <span className="text-tx3">{t('acsm.page', { p: page, n: pages, total: data.total })}</span>
-              <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(p => p + 1)}>{t('acsm.next')}</Button>
-            </div>
-          )}
+          <div className={`flex flex-wrap items-center justify-between gap-2 text-xs pt-2 ${isFetching ? 'opacity-70' : ''}`}>
+            <span className="text-tx3">{t('acsd.showing', { from: (page - 1) * per + 1, to: Math.min(page * per, data.total), total: data.total })}</span>
+            {pages > 1 && (
+              <div className="flex items-center gap-1">
+                <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{t('acsm.prev')}</Button>
+                {pageList(page, pages).map((n, i) => n === '…'
+                  ? <span key={`e${i}`} className="px-1 text-tx3">…</span>
+                  : <button key={n} type="button" onClick={() => setPage(n)} aria-current={n === page ? 'page' : undefined}
+                      className={`min-w-8 h-8 px-2 rounded text-xs ${n === page ? 'bg-accent text-white font-bold' : 'bg-glass hover:bg-glass-hover'}`}>{n}</button>)}
+                <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(p => p + 1)}>{t('acsm.next')}</Button>
+              </div>
+            )}
+          </div>
         </div>
       )}
       <Modal open={!!fw} onClose={() => !upgrade.isPending && setFw(null)} size="sm" title={t('acsm.fwTitle')}

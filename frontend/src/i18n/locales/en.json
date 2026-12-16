@@ -3955,7 +3955,9 @@
       "summary": "Summary",
       "params": "Parameters",
       "tasks": "Tasks",
-      "events": "Events"
+      "events": "Events",
+      "config": "Configuration",
+      "hosts": "LAN hosts"
     },
     "group": {
       "all": "All",
@@ -3972,7 +3974,91 @@
       "temp": "Temp",
       "clients": "Clients",
       "inform": "Last inform",
-      "onu": "ONU"
+      "onu": "ONU",
+      "firmware": "Firmware",
+      "uptime": "Uptime"
+    },
+    "sort": "Sort",
+    "sortBy": {
+      "inform": "Latest inform",
+      "model": "Model",
+      "serial": "Serial",
+      "vendor": "Vendor"
+    },
+    "perPage": "Rows per page",
+    "perPageN": "{{n}} / page",
+    "showing": "Showing {{from}}–{{to}} of {{total}} devices"
+  },
+  "acsc": {
+    "on": "On",
+    "off": "Off",
+    "secretHint": "Leave blank to keep",
+    "save": "Save",
+    "reset": "Discard changes",
+    "empty": "No configuration data yet",
+    "emptyDesc": "Run \"Fetch parameters\" first so the modem reports WiFi, WAN and other settings.",
+    "hint": "Changes are sent as ACS tasks and applied at the modem's next Inform (or immediately when Connection Request works). The result is read back and shown in the Tasks tab.",
+    "readonly": "Read-only: changing configuration needs ACS manage + configure_onu permission and a running ACS service.",
+    "confirmTitle": "Send changes to the modem?",
+    "confirmMsg": "{{n}} parameters will change: {{names}}. A wrong VLAN or PPPoE can cut the modem off the network.",
+    "addWan": "Add WAN connection",
+    "delWan": "Delete WAN connection",
+    "addTitle": "Add WAN connection?",
+    "addMsg": "The modem creates a new (empty) WAN connection. After the data is read back, set its VLAN/PPPoE in the card that appears.",
+    "delTitle": "Delete WAN connection",
+    "delWarn": "Object {{obj}} will be removed from the modem. If it is the internet/management connection the modem may drop off and need manual reconfiguration.",
+    "noHosts": "No LAN hosts read yet. Run \"Fetch parameters\" to read the connected devices.",
+    "host": {
+      "name": "Host name",
+      "iface": "Interface",
+      "source": "IP source",
+      "state": "Status",
+      "active": "Active",
+      "idle": "Idle"
+    },
+    "sec": {
+      "wifi": "WiFi",
+      "wan": "WAN connection",
+      "wanlink": "WAN link (VLAN)",
+      "admin": "Modem web admin",
+      "lan": "LAN & DHCP",
+      "mgmt": "ACS management"
+    },
+    "f": {
+      "SSID": "WiFi name (SSID)",
+      "Enable": "Enabled",
+      "KeyPassphrase": "WiFi password",
+      "PreSharedKey": "WiFi password",
+      "Channel": "Channel",
+      "SSIDAdvertisementEnabled": "Broadcast SSID",
+      "Standard": "Standard",
+      "BeaconType": "Security",
+      "TotalAssociations": "Connected clients",
+      "Username": "PPPoE username",
+      "Password": "Password",
+      "VLANID": "VLAN ID",
+      "VLANEnable": "VLAN enabled",
+      "VLANIDMark": "VLAN ID mark",
+      "ConnectionStatus": "Connection status",
+      "ExternalIPAddress": "WAN IP",
+      "ConnectionType": "Connection type",
+      "Name": "Name",
+      "MaxMTUSize": "MTU",
+      "DNSServers": "DNS",
+      "WebUsername": "Web admin username",
+      "WebPassword": "Web admin password",
+      "WebSuperUsername": "Super admin username",
+      "WebSuperPassword": "Super admin password",
+      "UserEnable": "User enabled",
+      "WanPassword": "WAN access password",
+      "DHCPServerEnable": "DHCP server",
+      "MinAddress": "DHCP start IP",
+      "MaxAddress": "DHCP end IP",
+      "SubnetMask": "Subnet mask",
+      "DomainName": "Domain",
+      "PeriodicInformEnable": "Periodic Inform",
+      "PeriodicInformInterval": "Inform interval (seconds)",
+      "MACAddress": "MAC"
     }
   }
 }

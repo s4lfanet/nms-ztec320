@@ -3955,7 +3955,9 @@
       "summary": "Ringkasan",
       "params": "Parameter",
       "tasks": "Tugas",
-      "events": "Peristiwa"
+      "events": "Peristiwa",
+      "config": "Konfigurasi",
+      "hosts": "Host LAN"
     },
     "group": {
       "all": "Semua",
@@ -3972,7 +3974,91 @@
       "temp": "Suhu",
       "clients": "Klien",
       "inform": "Inform terakhir",
-      "onu": "ONU"
+      "onu": "ONU",
+      "firmware": "Firmware",
+      "uptime": "Uptime"
+    },
+    "sort": "Urutkan",
+    "sortBy": {
+      "inform": "Inform terbaru",
+      "model": "Model",
+      "serial": "Serial",
+      "vendor": "Vendor"
+    },
+    "perPage": "Baris per halaman",
+    "perPageN": "{{n}} / halaman",
+    "showing": "Menampilkan {{from}}–{{to}} dari {{total}} perangkat"
+  },
+  "acsc": {
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "secretHint": "Kosongkan bila tidak diganti",
+    "save": "Simpan",
+    "reset": "Batalkan perubahan",
+    "empty": "Belum ada data konfigurasi",
+    "emptyDesc": "Jalankan \"Ambil parameter\" dulu agar modem melaporkan WiFi, WAN, dan pengaturan lainnya.",
+    "hint": "Perubahan dikirim sebagai tugas ACS dan diterapkan modem saat Inform berikutnya (atau langsung bila Connection Request aktif). Hasilnya dibaca ulang dan bisa dilihat di tab Tugas.",
+    "readonly": "Mode baca saja: ubah konfigurasi butuh izin kelola ACS + configure_onu dan layanan ACS aktif.",
+    "confirmTitle": "Kirim perubahan ke modem?",
+    "confirmMsg": "{{n}} parameter akan diubah: {{names}}. Salah mengubah VLAN atau PPPoE dapat memutus modem dari jaringan.",
+    "addWan": "Tambah koneksi WAN",
+    "delWan": "Hapus koneksi WAN",
+    "addTitle": "Tambah koneksi WAN?",
+    "addMsg": "Modem membuat koneksi WAN baru (kosong). Setelah data dibaca ulang, isi VLAN/PPPoE-nya di kartu yang muncul.",
+    "delTitle": "Hapus koneksi WAN",
+    "delWarn": "Objek {{obj}} akan dihapus dari modem. Bila ini koneksi internet/manajemen, modem bisa terputus dan perlu dikonfigurasi ulang manual.",
+    "noHosts": "Belum ada host LAN terbaca. Jalankan \"Ambil parameter\" untuk membaca daftar perangkat yang terhubung.",
+    "host": {
+      "name": "Nama host",
+      "iface": "Antarmuka",
+      "source": "Sumber IP",
+      "state": "Status",
+      "active": "Aktif",
+      "idle": "Tidak aktif"
+    },
+    "sec": {
+      "wifi": "WiFi",
+      "wan": "Koneksi WAN",
+      "wanlink": "Tautan WAN (VLAN)",
+      "admin": "Admin web modem",
+      "lan": "LAN & DHCP",
+      "mgmt": "Manajemen ACS"
+    },
+    "f": {
+      "SSID": "Nama WiFi (SSID)",
+      "Enable": "Aktif",
+      "KeyPassphrase": "Password WiFi",
+      "PreSharedKey": "Password WiFi",
+      "Channel": "Kanal",
+      "SSIDAdvertisementEnabled": "Tampilkan SSID",
+      "Standard": "Standar",
+      "BeaconType": "Keamanan",
+      "TotalAssociations": "Klien terhubung",
+      "Username": "Username PPPoE",
+      "Password": "Password",
+      "VLANID": "VLAN ID",
+      "VLANEnable": "VLAN aktif",
+      "VLANIDMark": "VLAN ID mark",
+      "ConnectionStatus": "Status koneksi",
+      "ExternalIPAddress": "IP WAN",
+      "ConnectionType": "Tipe koneksi",
+      "Name": "Nama",
+      "MaxMTUSize": "MTU",
+      "DNSServers": "DNS",
+      "WebUsername": "Username admin web",
+      "WebPassword": "Password admin web",
+      "WebSuperUsername": "Username super admin",
+      "WebSuperPassword": "Password super admin",
+      "UserEnable": "User aktif",
+      "WanPassword": "Password akses WAN",
+      "DHCPServerEnable": "DHCP server",
+      "MinAddress": "IP awal DHCP",
+      "MaxAddress": "IP akhir DHCP",
+      "SubnetMask": "Subnet mask",
+      "DomainName": "Domain",
+      "PeriodicInformEnable": "Inform berkala",
+      "PeriodicInformInterval": "Interval Inform (detik)",
+      "MACAddress": "MAC"
     }
   }
 }
