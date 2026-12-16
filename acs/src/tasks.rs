@@ -37,6 +37,9 @@ const READ_ONLY: &[&str] = &[
     "GetParameterAttributes",
 ];
 
+/// Tugas aktif (antre + berjalan) maksimal per modem.
+pub const MAX_ACTIVE_PER_DEVICE: i64 = 50;
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NewTask {
@@ -58,6 +61,8 @@ pub enum TaskError {
         "tugas berisi nilai rahasia, tetapi kunci enkripsi (CREDENTIAL_ENCRYPTION_KEY/SECRET_KEY) tidak diset"
     )]
     NoKey,
+    #[error("antrean modem penuh ({0} tugas aktif); tunggu atau batalkan tugas yang menumpuk")]
+    Full(i64),
     #[error("tugas tidak ditemukan")]
     NotFound,
     #[error("status tugas '{0}' tidak dapat diubah")]
@@ -325,6 +330,21 @@ impl TaskQueue {
             if let Some(existing) = self.find_by_idempotency(k).await? {
                 return Ok((existing, false));
             }
+        }
+
+        // Batas antrean per modem: tanpa ini satu klien API (atau skrip yang salah) bisa menumpuk
+        // ribuan tugas yang semuanya dijalankan berurutan di sesi modem.
+        let active = get_i64(
+            &sqlx::query(self.q(
+                "SELECT COUNT(*) AS n FROM acs_tasks WHERE device_key = $1 AND status IN ('queued','running')",
+            ))
+            .bind(key)
+            .fetch_one(&self.pool)
+            .await?,
+            "n",
+        );
+        if active >= MAX_ACTIVE_PER_DEVICE {
+            return Err(TaskError::Full(active));
         }
 
         let json =

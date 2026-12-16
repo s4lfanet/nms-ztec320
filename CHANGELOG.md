@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Keamanan - Native ACS: pengerasan hasil audit
+- Parameter bernama `pwd`, `token`, dan `community` kini diperlakukan rahasia (disamarkan dan dienkripsi di antrean tugas).
+- Antrean tugas dibatasi 50 tugas aktif per modem; kelebihannya ditolak dengan pesan jelas (HTTP 429).
+- URL firmware ke localhost/loopback/link-local/multicast ditolak.
+
 ## Perbaikan - Native ACS: Inform tidak hilang saat database sibuk
 - Waktu tunggu kunci database ACS dinaikkan (5 → 15 detik) dan simpan Inform dicoba ulang sekali, sehingga sync OLT yang berjalan bersamaan tidak membuat Inform modem gagal tersimpan (`database is locked`).
 
