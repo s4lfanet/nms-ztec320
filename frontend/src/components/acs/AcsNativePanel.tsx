@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { linkAcs } from '../../lib/acsLink';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -48,8 +49,8 @@ export function AcsNativePanel({ onuId }: { onuId: number }) {
     onError: (e) => toast.error((e as Error).message),
   });
   const link = useMutation({
-    mutationFn: (deviceId: number) => api.acsMapLink(deviceId, onuId),
-    onSuccess: () => { toast.success(t('acsn.linked')); refresh(); },
+    mutationFn: (deviceId: number) => linkAcs(deviceId, onuId, t),
+    onSuccess: r => { if (r.success) { toast.success(t('acsn.linked')); refresh(); } },
     onError: (e) => toast.error((e as Error).message),
   });
   const unlink = useMutation({
