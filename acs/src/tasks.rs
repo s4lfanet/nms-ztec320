@@ -27,7 +27,8 @@ use crate::persist::{Dialect, is_secret_path, row_id, upsert_params};
 pub const TERMINAL: &[&str] = &["completed", "failed", "unknown", "expired", "cancelled"];
 pub const DEFAULT_EXPIRES_SECS: u64 = 7 * 24 * 3600;
 pub const MAX_EXPIRES_SECS: u64 = 30 * 24 * 3600;
-pub const FINISHED_RETENTION_DAYS: u32 = 90;
+pub const RUNNING_STALE_SECS: u64 = 600;
+const FINISHED_RETENTION_DAYS: u32 = 90;
 const RETRYABLE_FAULTS: &[u32] = &[9002, 9004];
 const READ_ONLY: &[&str] = &[
     "GetRPCMethods",
@@ -80,6 +81,10 @@ pub struct TaskQueue {
     pool: AnyPool,
     d: Dialect,
     cipher: Option<FieldCipher>,
+    /// Membatasi penyimpanan hasil tugas yang berjalan bersamaan. Tanpa ini, ratusan sesi yang
+    /// selesai bersamaan (hasil GPV ribuan parameter) berebut pool kecil dan kehabisan waktu
+    /// menunggu koneksi — hasilnya hilang dan tugas tersangkut `running`.
+    gate: tokio::sync::Semaphore,
     pub metrics: TaskMetrics,
 }
 
@@ -212,10 +217,15 @@ fn get_str(row: &sqlx::any::AnyRow, col: &str) -> Option<String> {
 
 impl TaskQueue {
     pub fn new(pool: AnyPool, d: Dialect, cipher: Option<FieldCipher>) -> Self {
+        let permits = match d {
+            Dialect::Sqlite => 1, // SQLite hanya punya satu penulis; sisanya mengantre
+            Dialect::Postgres => 4,
+        };
         Self {
             pool,
             d,
             cipher,
+            gate: tokio::sync::Semaphore::new(permits),
             metrics: TaskMetrics::default(),
         }
     }
@@ -460,6 +470,8 @@ impl TaskQueue {
         rpc: &str,
         outcome: Outcome,
     ) -> Result<&'static str, sqlx::Error> {
+        // Antre di sini (tanpa batas pool) alih-alih berebut koneksi sampai timeout.
+        let _permit = self.gate.acquire().await.ok();
         let row = sqlx::query(self.q(
             "SELECT attempts, max_attempts FROM acs_tasks WHERE id = $1 AND status = 'running'",
         ))
@@ -489,7 +501,14 @@ impl TaskQueue {
                     )
                 }
                 Err(e) => {
-                    tracing::error!(task = id, error = %e, "gagal menyimpan hasil GetParameterValues")
+                    tracing::error!(task = id, error = %e, "gagal menyimpan hasil GetParameterValues");
+                    // Jangan tandai selesai bila nilai tidak tersimpan: GPV aman diulang (baca saja).
+                    dcs = decide(
+                        rpc,
+                        &Outcome::Unknown(format!("hasil gagal disimpan: {e}")),
+                        get_i64(&row, "attempts"),
+                        get_i64(&row, "max_attempts"),
+                    );
                 }
             }
         }
@@ -630,6 +649,20 @@ impl TaskQueue {
             for r in ids {
                 self.scrub(get_i64(&r, "id")).await?;
             }
+        }
+        // Tugas `running` tanpa hasil lama (sesi putus, penyimpanan gagal): jangan tersangkut selamanya.
+        let stale = self.d.secs_ago(RUNNING_STALE_SECS);
+        let stuck = sqlx::query(AssertSqlSafe(format!(
+            "UPDATE acs_tasks SET status = 'unknown', finished_at = {}, fault_string = 'sesi berakhir tanpa hasil' \
+             WHERE status = 'running' AND claimed_at IS NOT NULL AND claimed_at < {stale}",
+            self.d.now()
+        )))
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
+        if stuck > 0 {
+            self.metrics.unknown.fetch_add(stuck, Ordering::Relaxed);
+            tracing::warn!(stuck, "tugas running tanpa hasil ditandai unknown");
         }
         let cutoff = self.d.days_ago(FINISHED_RETENTION_DAYS);
         let old = format!(

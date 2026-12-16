@@ -465,6 +465,26 @@ async fn suite(env: Env) {
     .await;
     assert_eq!(int(&row, 0), 0);
 
+    // Tugas `running` yang lama tanpa hasil (sesi putus / penyimpanan gagal) tidak boleh tersangkut.
+    let stuck = q
+        .create(task(AcsRequest::Reboot {
+            command_key: "k".into(),
+        }))
+        .await
+        .unwrap()
+        .0["id"]
+        .as_i64()
+        .unwrap();
+    exec(
+        &env.pool,
+        &format!(
+            "UPDATE acs_tasks SET status = 'running', attempts = 1, claimed_at = '2000-01-01 00:00:00' WHERE id = {stuck}"
+        ),
+    )
+    .await;
+    q.maintain().await.unwrap();
+    assert_eq!(status_of(&q, stuck).await, "unknown");
+
     // Pemangkasan tugas selesai > 90 hari.
     exec(
         &env.pool,

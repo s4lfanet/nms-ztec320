@@ -168,6 +168,11 @@ export function defaults(idx, seed, opts = {}) {
     }
     set('InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries', clients, 'unsignedInt');
   }
+  // Beban realistis: modem nyata melapor ratusan–ribuan parameter (HG6045F3 ±850–2700).
+  const filler = Number(opts.extraParams) || 0;
+  for (let i = 1; i <= filler; i++) {
+    set(`${root}.${tpl.tr181 ? 'X_SIM' : 'LANDevice.1.X_SIM'}.Filler.${i}.Value`, `v${i}-${serial.slice(-4)}-abcdefghij`);
+  }
   return { serial, tpl, params: p };
 }
 

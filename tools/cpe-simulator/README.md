@@ -25,6 +25,7 @@ npm test   # uji logika tanpa jaringan
 | `--state <dir>` | State per CPE disimpan/dimuat (nilai hasil SPV bertahan setelah restart) |
 | `--cr-host/--crport/--cr-user/--cr-pass` | Connection Request (opsional Basic auth) |
 | `--once --concurrency N` | Mode uji beban |
+| `--extra-params N` | Tambah N parameter pengisi per modem (beban realistis; lihat `tools/acs-benchmark/load_realistic.py`) |
 
 Perilaku protokol:
 

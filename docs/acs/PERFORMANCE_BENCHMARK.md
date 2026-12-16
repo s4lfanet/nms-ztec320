@@ -79,3 +79,25 @@ Ukuran database n=10 000: 61 MB. CPU ACS lebih rendah karena kerja DB ada di pro
 - Simulator dan ACS di mesin yang sama melalui loopback; latensi jaringan nyata (VLAN manajemen) belum termasuk.
 - Parameter per Inform ±13 (DeviceInfo/ManagementServer/WAN). Modem nyata dengan refresh pohon penuh mengirim ratusan parameter per GPV — waktu sesi lebih lama, uji dengan modem fisik belum dilakukan.
 - NMS (Flask) tidak berjalan bersamaan saat benchmark; pada SQLite bersama, tulisan NMS ikut berebut kunci tulis (`busy_timeout` 5 dtk).
+
+## Beban realistis — modem berparameter banyak (2026-12-16)
+
+Benchmark di atas memakai ±13 parameter per modem. Modem nyata (mis. FiberHome HG6045F3) melapor 850–2 700
+parameter bila pohon penuh diambil. Alat: `tools/acs-benchmark/load_realistic.py <cpe> <parameter>` (simulator
+`--extra-params`). PC dev Windows 12 inti logis, SQLite, 100 sesi bersamaan, simulator di mesin yang sama.
+
+| 1 000 modem | CPU ACS | RSS puncak | Catatan |
+|---|---|---|---|
+| Inform rutin (warm) | ±2 ms CPU per Inform (≈0,7 % satu inti pada interval 5 mnt) | 19 MB | 500 sesi/dtk |
+| Pohon penuh, 850 param/modem | 53 dtk CPU total | 127 MB | 1 000 selesai, 38 dtk, 880 rb baris, DB 159 MB |
+| Pohon penuh, 2 700 param/modem (sebelum perbaikan) | 149 dtk CPU | 332 MB | 974–988 selesai, sisanya `running` tersangkut |
+| Pohon penuh, 2 700 param/modem (sesudah perbaikan) | 113 dtk CPU | 227 MB | **1 000 selesai, 0 error log**, 79 dtk, 2,73 juta baris, DB 490 MB |
+
+Temuan & perbaikan:
+
+1. **Hasil GPV besar hilang saat ratusan sesi selesai bersamaan.** 100 sesi berebut pool 5 koneksi; menunggu koneksi > 5 dtk → `pool timed out` /
+   `database is locked`; tugas ditandai selesai tanpa nilai tersimpan atau tersangkut `running` (hanya dipulihkan saat restart).
+   Perbaikan (`acs/src/tasks.rs`): (a) semaphore penulisan hasil tugas (1 untuk SQLite, 4 untuk PostgreSQL) — sesi mengantre tanpa batas
+   pool; (b) bila penyimpanan GPV gagal, tugas tidak lagi `completed` tetapi diulang dengan backoff (GPV baca-saja); (c) `maintain()` menandai
+   tugas `running` tanpa hasil > 10 menit sebagai `unknown`.
+2. **Ukuran DB** tumbuh linear: ±160 KB per modem (850 param) sampai ±490 KB (2 700 param). Pohon penuh 1 000 modem = ratusan MB.

@@ -43,7 +43,7 @@ const CR_NONCE = Math.random().toString(16).slice(2) + Date.now().toString(16);
 const CR_AUTH = a['cr-user'] ? 'Basic ' + Buffer.from(`${a['cr-user']}:${a['cr-pass'] || ''}`).toString('base64') : null;
 
 const stats = { informs: 0, sessions: 0, rpcs: 0, errors: 0, latencies: [] };
-const opts = { interval: INTERVAL, crHost: CR_HOST, crPort: CR_PORT };
+const opts = { interval: INTERVAL, crHost: CR_HOST, crPort: CR_PORT, extraParams: Number(a['extra-params'] || 0) };
 const cpes = [];
 for (let i = 0; i < COUNT; i++) {
   const c = makeCpe(i, SEED, opts);

@@ -45,6 +45,16 @@ impl Dialect {
         }
     }
 
+    /// Waktu sekarang − `secs` detik (UTC, tanpa zona). `secs` angka, bukan input teks.
+    pub(crate) fn secs_ago(self, secs: u64) -> String {
+        match self {
+            Dialect::Sqlite => format!("strftime('%Y-%m-%d %H:%M:%S','now','-{secs} seconds')"),
+            Dialect::Postgres => {
+                format!("((NOW() AT TIME ZONE 'UTC') - INTERVAL '{secs} seconds')")
+            }
+        }
+    }
+
     /// Waktu sekarang + `secs` detik (UTC, tanpa zona). `secs` angka, bukan input teks.
     pub(crate) fn in_secs(self, secs: u64) -> String {
         match self {
