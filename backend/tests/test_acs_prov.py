@@ -184,3 +184,17 @@ def test_device_detail_survives_link_to_deleted_onu(client):
         did = d.id
     r = client.get(f'/api/acs/devices/{did}')
     assert r.status_code == 200 and r.json['device']['map'] is None
+
+
+def test_wifi_password_alias_merged_into_one_field(client):
+    import acs_config
+    b = 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.'
+    with client.application.app_context():
+        d = _dev('A10', {b + 'SSID': 'x', b + 'KeyPassphrase': '', b + 'PreSharedKey.1.KeyPassphrase': '',
+                         b + 'PreSharedKey.1.PreSharedKey': ''})
+        secs = acs_config.build(d.id, 'tr098')
+        names = [f['name'] for s in secs for f in s['fields']]
+        assert names.count(b + 'PreSharedKey.1.KeyPassphrase') == 1
+        assert b + 'KeyPassphrase' not in names and b + 'PreSharedKey.1.PreSharedKey' not in names
+        main = next(f for s in secs for f in s['fields'] if f['label'] == 'KeyPassphrase')
+        assert main['also'] == [b + 'KeyPassphrase']

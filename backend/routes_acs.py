@@ -476,9 +476,10 @@ def device_config_apply(device_id):
         val, msg = acs_config.validate_value(f, it.get('value'))
         if msg:
             return jsonify({'success': False, 'message': msg}), 400
-        params.append({'name': name, 'value': val, 'xsd_type': f['xsd']})
-        if not f['secret']:
-            names.append(name)
+        for n in [name] + list(f.get('also') or []):
+            params.append({'name': n, 'value': val, 'xsd_type': f['xsd']})
+            if not f['secret']:
+                names.append(n)
     for obj in adds:
         if not isinstance(obj, str) or not acs_config.addable(obj):
             return jsonify({'success': False, 'message': f'objek tidak boleh ditambah: {obj}'}), 400

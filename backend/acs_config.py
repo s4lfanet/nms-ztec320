@@ -112,6 +112,21 @@ def _params(device_id):
     return {p.path: p for p in AcsParameter.query.filter_by(device_id=device_id)}
 
 
+def _merge_wifi_password(base, fields):
+    """Modem (mis. Huawei) melaporkan beberapa alias password WiFi. Tampilkan SATU kolom; saat disimpan,
+    nilainya dikirim ke semua alias yang ada (`also`). Kunci mentah (PreSharedKey) disembunyikan bila ada passphrase."""
+    names = {f['name']: f for f in fields}
+    cands = [base + 'PreSharedKey.1.KeyPassphrase', base + 'KeyPassphrase']
+    present = [n for n in cands if n in names]
+    if not present:
+        return fields
+    main = names[present[0]]
+    main['also'] = [n for n in present[1:] if names[n]['editable']]
+    main['label'] = 'KeyPassphrase'
+    hide = set(present[1:]) | {base + 'PreSharedKey.1.PreSharedKey'}
+    return [f for f in fields if f['name'] not in hide]
+
+
 def build(device_id, data_model, ps=None):
     """Bagian konfigurasi: [{section, base, fields:[{name,label,value,kind,secret,editable,xsd}]}]."""
     ps = _params(device_id) if ps is None else ps
@@ -123,6 +138,8 @@ def build(device_id, data_model, ps=None):
         for base in sorted(bases, key=natural):
             fields = [_field(base + suf, ps[base + suf], kind, ed)
                       for suf, kind, ed in leaves if base + suf in ps]
+            if key == 'wifi':
+                fields = _merge_wifi_password(base, fields)
             if fields:
                 out.append({'section': key, 'base': base, 'fields': fields})
     if data_model == 'tr098':
