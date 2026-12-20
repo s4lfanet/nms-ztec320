@@ -584,6 +584,12 @@ def run_link_poller(app):
                     db.session.rollback()
                     logger.warning('acs presets failed: %s', e)
                 try:
+                    import acs_workflows
+                    acs_workflows.run_cycle()
+                except Exception as e:
+                    db.session.rollback()
+                    logger.warning('acs workflows failed: %s', e)
+                try:
                     import acs_provision
                     acs_provision.run_cycle()
                 except Exception as e:

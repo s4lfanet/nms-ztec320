@@ -4281,7 +4281,33 @@
       "add_tag": "Add tag",
       "remove_tag": "Remove tag",
       "refresh_params": "Fetch parameters",
-      "run_provision": "Check Provisioning rule"
+      "run_provision": "Check Provisioning rule",
+      "run_workflow": "Run object workflow"
+    },
+    "seed": "Install defaults",
+    "seeded": "{{n}} default presets installed (off, dry-run)",
+    "workflow": "Workflow",
+    "pickWorkflow": "Pick a workflow"
+  },
+  "acsw": {
+    "title": "Modem object workflows",
+    "hint": "Creates objects on the modem (AddObject) step by step and re-reads its state after each step, so it is safe to repeat. Runs only on your action; 30 minutes at most.",
+    "confirm": "The workflow will write configuration to this modem (create objects and set parameters). Continue?",
+    "started": "Workflow started",
+    "vlan": "VLAN (1–4094)",
+    "user": "PPPoE username",
+    "pass": "PPPoE password (optional)",
+    "steps": "{{n}} steps",
+    "k": {
+      "nokia_pppoe": "Create PPPoE WAN (Nokia)",
+      "fh_acl_rules": "Ensure web ACL rules (FiberHome)",
+      "zte_http_wan": "Ensure web-from-WAN rule (ZTE)"
+    },
+    "s": {
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
     }
   }
 }

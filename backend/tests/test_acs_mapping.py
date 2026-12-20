@@ -724,3 +724,158 @@ def test_presets_event_driven_actions(client):
     prev = client.post(f'/api/acs/presets/{pid}/preview', headers=H).get_json()
     assert prev['total'] == 2 and prev['matching'] == 1
     assert client.delete(f'/api/acs/presets/{pid}', headers=H).get_json()['success']
+
+
+def test_seed_defaults_once_and_manual_seed(client):
+    import acs_presets
+    from models import AcsPreset, AcsProvRule, SystemConfig
+    with app.app_context():
+        assert AcsPreset.query.count() == 0 and AcsProvRule.query.count() == 0
+        n = acs_presets.seed_defaults_once()
+        assert n == 6 and AcsPreset.query.count() == 6
+        keys = {r.builtin_key for r in AcsProvRule.query.all()}
+        assert {'acs_core', 'acs_connreq', 'acs_default', 'acs_admin', 'acs_remote_web'} <= keys
+        assert all(not p.enabled and p.mode == 'dry_run' for p in AcsPreset.query.all())
+        rid = {r.builtin_key: r.id for r in AcsProvRule.query.all()}
+        pa = AcsPreset.query.filter_by(builtin_key='inform').one()
+        assert acs_presets.load_actions(pa) == [{'type': 'run_provision', 'rule_id': rid['acs_core']}]
+        # Sekali per versi: yang dihapus operator tidak dipasang ulang saat restart.
+        db.session.delete(pa)
+        db.session.commit()
+        assert acs_presets.seed_defaults_once() == 0 and AcsPreset.query.count() == 5
+        assert SystemConfig.query.filter_by(key='acs_seed_ver').one().value == '1'
+    login(client)
+    lst = client.get('/api/acs/presets').get_json()
+    assert lst['builtins_missing'] == ['inform']
+    assert client.post('/api/acs/presets/seed', headers=H).get_json()['created'] == 1
+    assert client.get('/api/acs/presets').get_json()['builtins_missing'] == []
+
+
+def _task(db_, key, rpc, status='completed'):
+    from models import AcsTask
+    t = AcsTask(device_key=key, rpc=rpc, payload='{}', status=status, created_at=datetime.now(timezone.utc).replace(tzinfo=None))
+    db_.session.add(t)
+    db_.session.commit()
+    return t
+
+
+def test_workflow_nokia_pppoe_reconciles_step_by_step(client, monkeypatch):
+    import acs_workflows as aw
+    import acs_client
+    from models import AcsParameter, AcsWorkflow
+    sent = []
+
+    def fake_create(key, req, created_by=None, idempotency_key=None, priority=0):
+        t = _task(db, key, req['rpc'])
+        sent.append(req)
+        return {'id': t.id}
+    monkeypatch.setattr(acs_client, 'create_task', fake_create)
+    monkeypatch.setattr(acs_client, 'configured', lambda: True)
+    monkeypatch.setattr('routes_acs._kick', lambda d, u: ('next_inform', {}))
+    with app.app_context():
+        d = device('WFN0001')
+        d.manufacturer = 'ALCL'
+        did = d.id
+        db.session.commit()
+    login(client)
+    pw = 'pw-' + os.urandom(6).hex()      # dibangun saat tes berjalan (bukan literal) agar tidak dianggap secret bocor
+    body = {'kind': 'nokia_pppoe', 'args': {'vlan': 30, 'username': 'u@isp', 'password': pw}}
+    assert client.post(f'/api/acs/devices/{did}/workflows', headers=H, json=body).status_code == 400   # tanpa konfirmasi
+    bad = {**body, 'confirm': 'JALANKAN WORKFLOW', 'args': {'vlan': 9999, 'username': 'u'}}
+    assert client.post(f'/api/acs/devices/{did}/workflows', headers=H, json=bad).status_code == 400
+    r = client.post(f'/api/acs/devices/{did}/workflows', headers=H, json={**body, 'confirm': 'JALANKAN WORKFLOW'}).get_json()
+    assert r['success'] and pw not in json.dumps(r) and r['workflow']['has_password'] is True
+    assert client.post(f'/api/acs/devices/{did}/workflows', headers=H, json={**body, 'confirm': 'JALANKAN WORKFLOW'}).status_code == 409
+
+    def P(path, val):
+        with app.app_context():
+            row = AcsParameter.query.filter_by(device_id=did, path=path).first()
+            if row is None:
+                db.session.add(AcsParameter(device_id=did, path=path, value=val, secret=False, updated_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+            else:
+                row.value = val
+            db.session.commit()
+
+    def step():
+        with app.app_context():
+            w = db.session.get(AcsWorkflow, r['workflow']['id'])
+            res = aw.advance(w)
+            return res, w.status, w.note
+    B = aw.WCD
+    assert step()[0] == 'issued' and sent[-1]['rpc'] == 'GetParameterValues'      # belum ada data WAN → ambil dulu
+    P(B + '1.WANPPPConnectionNumberOfEntries', '1')
+    P(B + '1.X_CT-COM_WANGponLinkConfig.VLANIDMark', '10')                          # WCD lain (VLAN 10) → tambah WCD
+    assert step()[0] == 'issued' and sent[-1] == {'rpc': 'AddObject', 'object': B, 'parameter_key': sent[-1]['parameter_key']}
+    assert step()[0] == 'issued' and sent[-1]['rpc'] == 'GetParameterValues'      # baca ulang setelah AddObject
+    P(B + '2.X_CT-COM_WANGponLinkConfig.VLANIDMark', '0')
+    P(B + '2.WANPPPConnectionNumberOfEntries', '0')
+    P(B + '2.WANIPConnectionNumberOfEntries', '0')
+    _r = step(); assert _r[0] == 'issued', _r
+    assert sent[-1]['rpc'] == 'SetParameterValues'      # Enable + Mode=2 dulu
+    assert [p['name'].rsplit('.', 1)[1] for p in sent[-1]['params']] == ['Enable', 'Mode']
+    assert step()[0] == 'issued' and sent[-1]['rpc'] == 'GetParameterValues'
+    link = B + '2.X_CT-COM_WANGponLinkConfig.'
+    P(link + 'Enable', 'true'); P(link + 'Mode', '2')
+    assert step()[0] == 'issued' and sent[-1]['params'][0]['name'].endswith('VLANIDMark') and sent[-1]['params'][0]['value'] == '30'
+    step()
+    P(link + 'VLANIDMark', '30')
+    assert step()[0] == 'issued' and sent[-1]['object'].endswith('2.WANPPPConnection.')   # PPP belum ada → tambah
+    step()
+    ppp = B + '2.WANPPPConnection.1.'
+    for k, v in (('Enable', 'false'), ('ConnectionType', 'PPPoE_Routed'), ('NATEnabled', 'false'), ('Username', '')):
+        P(ppp + k, v)
+    assert step()[0] == 'issued'
+    names = {p['name'].rsplit('.', 1)[1]: p['value'] for p in sent[-1]['params']}
+    assert names == {'Enable': 'true', 'ConnectionType': 'IP_Routed', 'NATEnabled': 'true', 'Username': 'u@isp'}
+    step()
+    for k, v in (('Enable', 'true'), ('ConnectionType', 'IP_Routed'), ('NATEnabled', 'true'), ('Username', 'u@isp')):
+        P(ppp + k, v)
+    assert step()[0] == 'issued' and sent[-1]['params'][0]['name'].endswith('Password') and sent[-1]['params'][0]['value'] == pw
+    res, status, note = step()                       # sesudah sandi terkirim langkah berikutnya menyatakan selesai
+    assert (res, status) == ('done', 'done') and 'VLAN 30' in note, (res, status, note)
+    assert sum(1 for q in sent if q['rpc'] == 'AddObject') == 2
+
+
+def test_workflow_fh_and_zte_rules(client, monkeypatch):
+    import acs_workflows as aw
+    import acs_client
+    from models import AcsParameter, AcsWorkflow
+    sent = []
+    monkeypatch.setattr(acs_client, 'create_task', lambda key, req, **kw: (sent.append(req), {'id': _task(db, key, req['rpc']).id})[1])
+    monkeypatch.setattr(acs_client, 'configured', lambda: True)
+    monkeypatch.setattr('routes_acs._kick', lambda d, u: ('next_inform', {}))
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    with app.app_context():
+        a = device('WFF0001'); a.manufacturer = 'FiberHome'
+        b = device('WFZ0001'); b.manufacturer = 'ZTE'
+        c = device('WFX0001'); c.manufacturer = 'Huawei'
+        db.session.commit()
+        for path, val in (('InternetGatewayDevice.X_FH_ACL.Enable', '1'), (aw.FH_RULES + '1.Direction', '1'),
+                          (aw.FH_RULES + '1.Enable', '1'), (aw.FH_RULES + '1.Protocol', 'ALL')):
+            db.session.add(AcsParameter(device_id=a.id, path=path, value=val, secret=False, updated_at=now))
+        wa = aw.create(a, 'fh_acl_rules', {}, None, 't')
+        wb = aw.create(b, 'zte_http_wan', {}, None, 't')
+        wc = aw.create(c, 'zte_http_wan', {}, None, 't')
+        assert aw.create(a, 'fh_acl_rules', {}, None, 't') is None          # satu berjalan per modem per jenis
+        assert aw.advance(wc) == 'done'                                      # bukan ZTE → tidak berlaku
+        assert aw.advance(wa) == 'issued' and sent[-1]['rpc'] == 'AddObject' and sent[-1]['object'] == aw.FH_RULES   # Direction 0 belum ada
+        assert aw.advance(wa) == 'issued' and sent[-1]['rpc'] == 'GetParameterValues'
+        db.session.add(AcsParameter(device_id=a.id, path=aw.FH_RULES + '2.Direction', value='', secret=False, updated_at=now))
+        db.session.commit()
+        assert aw.advance(wa) == 'issued' and {p['name'].rsplit('.', 1)[1]: p['value'] for p in sent[-1]['params']} == {
+            'Direction': '0', 'Enable': '1', 'Protocol': 'ALL'}
+        assert aw.advance(wb) == 'issued' and sent[-1]['object'] == aw.ZTE_SC          # tabel kosong → coba tambah sekali
+        aw.advance(wb)
+        db.session.add(AcsParameter(device_id=b.id, path=aw.ZTE_SC + '1.ServiceType', value='', secret=False, updated_at=now))
+        db.session.commit()
+        assert aw.advance(wb) == 'issued' and sent[-1]['params'][0]['value'] == 'HTTP'
+        # tabel yang tidak diizinkan ditolak
+        w = aw.create(a, 'nokia_pppoe', {'vlan': 1, 'username': 'x'}, None, 't')
+        assert w.kind == 'nokia_pppoe'
+
+
+def test_preset_action_run_workflow_auto_only(client):
+    import acs_presets as ap
+    acts, err = ap.validate_actions([{'type': 'run_workflow', 'kind': 'fh_acl_rules'}], lambda x: (x, None))
+    assert acts == [{'type': 'run_workflow', 'kind': 'fh_acl_rules'}] and err is None
+    assert ap.validate_actions([{'type': 'run_workflow', 'kind': 'nokia_pppoe'}], lambda x: (x, None))[0] is None

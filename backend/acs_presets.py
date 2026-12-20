@@ -21,7 +21,8 @@ EVENT_BATCH = 500
 MAX_ACTIONS = 6
 MAX_TAGS = 20
 CREATED_BY = 'nms-preset'
-ACTION_TYPES = ('add_tag', 'remove_tag', 'refresh_params', 'run_provision')
+ACTION_TYPES = ('add_tag', 'remove_tag', 'refresh_params', 'run_provision', 'run_workflow')
+AUTO_WORKFLOWS = ('fh_acl_rules', 'zte_http_wan')   # tanpa argumen; nokia_pppoe hanya manual (butuh VLAN/akun)
 EVENT_CODES = ('0 BOOTSTRAP', '1 BOOT', '2 PERIODIC', '3 SCHEDULED', '4 VALUE CHANGE', '6 CONNECTION REQUEST',
                '7 TRANSFER COMPLETE', '8 DIAGNOSTICS COMPLETE', 'M Reboot')
 
@@ -57,6 +58,10 @@ def validate_actions(raw, norm_tags):
             if err or len(tags) != 1:
                 return None, err or 'tag aksi wajib diisi'
             out.append({'type': t, 'tag': tags[0]})
+        elif t == 'run_workflow':
+            if a.get('kind') not in AUTO_WORKFLOWS:
+                return None, 'workflow otomatis harus fh_acl_rules atau zte_http_wan'
+            out.append({'type': t, 'kind': a['kind']})
         elif t == 'run_provision':
             rid = a.get('rule_id')
             if not isinstance(rid, int) or db.session.get(AcsProvRule, rid) is None:
@@ -110,6 +115,9 @@ def _do(a, d, tags, p, bucket):
     if t == 'run_provision':
         n = AcsProvState.query.filter_by(device_id=d.id, rule_id=a['rule_id']).update({'checked_at': datetime(1970, 1, 1)})
         return bool(n)
+    if t == 'run_workflow':
+        import acs_workflows
+        return acs_workflows.create(d, a['kind'], {}, None, CREATED_BY, auto=True) is not None
     if t == 'refresh_params':
         import routes_acs
         from acs_autorefresh import ROOTS
@@ -120,6 +128,77 @@ def _do(a, d, tags, p, bucket):
                                idempotency_key=f'preset{p.id}-{d.id}-{bucket}')
         return True
     return False
+
+
+BUILTINS = [  # padanan 6 preset GenieACS multitab (presets/presets.json); semuanya mulai nonaktif + dry_run
+    {'key': 'bootstrap', 'name': 'bootstrap — tandai baru & ambil parameter', 'events': '0 BOOTSTRAP',
+     'desc': 'Preset "bootstrap": modem baru/factory reset diberi tag "baru" dan parameternya diambil ulang (GenieACS: clear data model).',
+     'actions': [{'type': 'add_tag', 'tag': 'baru'}, {'type': 'refresh_params'}]},
+    {'key': 'default', 'name': 'default — segarkan parameter berkala', 'events': '2 PERIODIC',
+     'desc': 'Preset "default": setiap Inform berkala, ambil ulang parameter (paling sering sekali per jam per modem).',
+     'actions': [{'type': 'refresh_params'}]},
+    {'key': 'inform', 'name': 'inform — periksa ACS & Connection Request', 'events': '',
+     'desc': 'Preset "inform": tiap event, majukan pemeriksaan aturan "ACS & Connection Request" (provision inform2).',
+     'actions': [{'type': 'run_provision', 'rule': 'acs_core'}]},
+    {'key': 'connreq', 'name': 'connreq — periksa Connection Request', 'events': '',
+     'desc': 'Preset "connreq": tiap event, majukan pemeriksaan aturan "Connection Request saja".',
+     'actions': [{'type': 'run_provision', 'rule': 'acs_connreq'}]},
+    {'key': 'useradmin', 'name': 'useradmin — periksa akun admin modem', 'events': '',
+     'desc': 'Preset "useradmin": tiap event, majukan pemeriksaan aturan "User & super admin modem" (provision useradmin2).',
+     'actions': [{'type': 'run_provision', 'rule': 'acs_admin'}]},
+    {'key': 'remoteweb', 'name': 'remoteweb — akses web remote (WAN)', 'events': '',
+     'desc': 'Preset "remoteweb": tiap event, periksa aturan "Akses web remote" dan pastikan objek ACL FiberHome / aturan web ZTE ada.',
+     'actions': [{'type': 'run_provision', 'rule': 'acs_remote_web'}, {'type': 'run_workflow', 'kind': 'fh_acl_rules'},
+                 {'type': 'run_workflow', 'kind': 'zte_http_wan'}]},
+]
+
+
+def seed_builtins(by=None):
+    """Pasang preset bawaan yang belum ada (nonaktif + dry_run). Aturan Provision bawaan dipasang dulu bila perlu
+    karena aksi `run_provision` menunjuk ke mereka. → jumlah preset baru."""
+    import acs_provision
+    acs_provision.seed_builtins(by)
+    rules = {r.builtin_key: r.id for r in AcsProvRule.query.filter(AcsProvRule.builtin_key.isnot(None))}
+    have = {p.builtin_key for p in AcsPreset.query.filter(AcsPreset.builtin_key.isnot(None))}
+    now, n, last = _now(), 0, max_event_id()
+    for b in BUILTINS:
+        if b['key'] in have:
+            continue
+        acts = []
+        for a in b['actions']:
+            if a['type'] == 'run_provision':
+                if a['rule'] not in rules:
+                    break
+                a = {'type': 'run_provision', 'rule_id': rules[a['rule']]}
+            acts.append(a)
+        else:
+            db.session.add(AcsPreset(builtin_key=b['key'], name=b['name'], enabled=False, mode='dry_run', events=b['events'],
+                                     actions=json.dumps(acts), last_event_id=last, created_at=now, updated_at=now, updated_by=by))
+            n += 1
+    db.session.commit()
+    return n
+
+
+SEED_KEY = 'acs_seed_ver'
+SEED_VER = '1'
+
+
+def seed_defaults_once():
+    """Dipanggil saat server start: pasang aturan Provision + preset bawaan SEKALI per versi (semua nonaktif/dry_run, jadi
+    tidak mengubah modem). Setelah itu bawaan yang dihapus operator tidak dipasang ulang otomatis (ada tombol Pasang bawaan)."""
+    from models import SystemConfig
+    row = SystemConfig.query.filter_by(key=SEED_KEY).first()
+    if row is not None and row.value == SEED_VER:
+        return 0
+    n = seed_builtins('system')
+    if row is None:
+        db.session.add(SystemConfig(key=SEED_KEY, value=SEED_VER))
+    else:
+        row.value = SEED_VER
+    db.session.commit()
+    if n:
+        logger.info('acs: %s preset bawaan dipasang (nonaktif, dry-run)', n)
+    return n
 
 
 def run_cycle():

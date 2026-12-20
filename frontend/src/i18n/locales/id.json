@@ -4281,7 +4281,33 @@
       "add_tag": "Tambah tag",
       "remove_tag": "Hapus tag",
       "refresh_params": "Ambil parameter",
-      "run_provision": "Periksa aturan Provisioning"
+      "run_provision": "Periksa aturan Provisioning",
+      "run_workflow": "Jalankan workflow objek"
+    },
+    "seed": "Pasang bawaan",
+    "seeded": "{{n}} preset bawaan dipasang (nonaktif, dry-run)",
+    "workflow": "Workflow",
+    "pickWorkflow": "Pilih workflow"
+  },
+  "acsw": {
+    "title": "Workflow objek modem",
+    "hint": "Membuat objek di modem (AddObject) langkah demi langkah dan membaca ulang kondisinya tiap langkah, jadi aman diulang. Hanya berjalan atas aksimu; maksimal 30 menit.",
+    "confirm": "Workflow akan menulis konfigurasi ke modem ini (membuat objek dan menyetel parameter). Lanjutkan?",
+    "started": "Workflow dimulai",
+    "vlan": "VLAN (1–4094)",
+    "user": "Username PPPoE",
+    "pass": "Password PPPoE (opsional)",
+    "steps": "{{n}} langkah",
+    "k": {
+      "nokia_pppoe": "Buat WAN PPPoE (Nokia)",
+      "fh_acl_rules": "Pastikan aturan ACL web (FiberHome)",
+      "zte_http_wan": "Pastikan aturan web dari WAN (ZTE)"
+    },
+    "s": {
+      "running": "Berjalan",
+      "done": "Selesai",
+      "failed": "Gagal",
+      "cancelled": "Dibatalkan"
     }
   }
 }

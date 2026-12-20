@@ -810,6 +810,12 @@ if os.environ.get('NMS_SERVER_PROCESS') == '1' or __name__ == '__main__':
         except Exception as e:
             db.session.rollback()
             logger.warning(f'encrypt_legacy_secrets failed: {e}')
+        try:   # aturan Provision + preset bawaan Native ACS (nonaktif + dry_run), sekali per versi
+            import acs_presets
+            acs_presets.seed_defaults_once()
+        except Exception as e:
+            db.session.rollback()
+            logger.warning(f'acs seed defaults failed: {e}')
         # Sync threads are daemonized — a service restart mid-sync leaves
         # OLTSyncStatus stuck at 'running' forever; mark them interrupted.
         try:
