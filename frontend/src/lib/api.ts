@@ -95,6 +95,8 @@ export interface AcsSupervisorStatus { state: string; message: string; pid: numb
 export interface AcsServiceResponse { success: boolean; external: boolean; settings: AcsServiceSettings; supervisor: AcsSupervisorStatus }
 export interface AcsCrResult { status: string; detail?: string }
 export interface AcsPendingDevice { device_key: string; oui: string; product_class: string; serial_number: string; manufacturer: string; last_ip: string; first_seen: number; last_seen: number; attempts: number }
+export interface AcsTagRule { tag: string; field: string; op: 'equals' | 'contains'; value: string }
+
 export interface AcsFileInfo { id: number; filename: string; file_type: string; description: string | null; size: number; sha256: string; downloads: number; last_download_at: string | null; created_at: string | null; created_by: string | null; url?: string }
 export interface AcsFaultRow extends AcsTaskRow { device_id?: number; serial?: string; model?: string | null; name?: string | null }
 export interface AcsFaultGroup { fault_code: number | null; fault_string: string | null; count: number }
@@ -265,6 +267,9 @@ export const api = {
   acsTags: () => request<{ success: boolean; tags: { tag: string; count: number }[] }>('/api/acs/tags'),
   acsSetTags: (deviceId: number, tags: string[]) => request<{ success: boolean; tags: string[] }>(`/api/acs/devices/${deviceId}/tags`, { method: 'PUT', body: JSON.stringify({ tags }) }),
   acsTagsBulk: (body: { device_ids: number[]; add?: string[]; remove?: string[] }) => request<{ success: boolean; devices: number; added: number; removed: number; skipped: number }>('/api/acs/tags/bulk', { method: 'POST', body: JSON.stringify(body) }),
+  acsTagRules: () => request<{ success: boolean; rules: AcsTagRule[]; fields: string[]; max: number }>('/api/acs/tag-rules'),
+  acsSetTagRules: (rules: AcsTagRule[]) => request<{ success: boolean; rules: AcsTagRule[] }>('/api/acs/tag-rules', { method: 'PUT', body: JSON.stringify({ rules }) }),
+  acsApplyTagRules: () => request<{ success: boolean; added: number }>('/api/acs/tag-rules/apply', { method: 'POST' }),
   acsFaults: (p: { acked?: boolean; code?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; groups: AcsFaultGroup[]; faults: AcsFaultRow[] }>(`/api/acs/faults?${new URLSearchParams(Object.entries({ acked: p.acked ? '1' : '', code: p.code ?? '', page: String(p.page ?? 1), per_page: String(p.per_page ?? 50) }).filter(([, v]) => v !== '') as [string, string][])}`),
   acsFaultsAck: (body: { task_ids?: number[]; all?: boolean; code?: string }) => request<{ success: boolean; acked: number }>('/api/acs/faults/ack', { method: 'POST', body: JSON.stringify(body) }),
   acsFirmware: (deviceId: number, src: { url?: string; file_id?: number }, confirm: string) => request<{ success: boolean; task: { id: number } }>(`/api/acs/devices/${deviceId}/firmware`, { method: 'POST', body: JSON.stringify({ ...src, confirm }) }),

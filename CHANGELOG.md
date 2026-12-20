@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: aturan tag otomatis
+- Tab Perangkat punya tombol **Aturan tag**: modem diberi tag otomatis berdasarkan vendor, OUI, product class, atau model (sama dengan / mengandung), misalnya semua ZTE diberi tag "zte".
+- Aturan dicek otomatis tiap ±5 menit dan bisa langsung diterapkan lewat **Simpan & terapkan**. Hanya menambah tag; tidak mengubah modem dan tidak menghapus tag buatan sendiri.
+- Berlaku otomatis lewat Update Sistem, tanpa langkah manual di VPS.
+
 ## Perubahan - GenieACS eksternal kini opsional
 - Native ACS adalah ACS utama; GenieACS eksternal hanya muncul bila URL NBI diisi.
 - Panel TR-069 GenieACS di detail ONU otomatis tersembunyi bila GenieACS tidak dipakai (data modem ada di Native ACS).

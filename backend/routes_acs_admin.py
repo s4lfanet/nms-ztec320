@@ -455,6 +455,39 @@ def tags_bulk():
     return jsonify({'success': True, 'devices': len(valid), 'added': added, 'removed': removed, 'skipped': skipped})
 
 
+@bp.route('/api/acs/tag-rules', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def tag_rules_get():
+    import acs_tagrules
+    return jsonify({'success': True, 'rules': acs_tagrules.load(), 'fields': list(acs_tagrules.FIELDS),
+                    'max': acs_tagrules.MAX_RULES})
+
+
+@bp.route('/api/acs/tag-rules', methods=['PUT'])
+@login_required
+@permission_required(_MANAGE)
+def tag_rules_put():
+    """Simpan aturan tag otomatis (maks 30). Hanya menambah tag ke modem yang cocok; tidak menyentuh modem."""
+    import acs_tagrules
+    rules, err = acs_tagrules.validate((request.get_json(silent=True) or {}).get('rules'), _norm_tags)
+    if err:
+        return jsonify({'success': False, 'message': err}), 400
+    acs_tagrules.save(rules)
+    log_action('acs_tag_rules', 'acs', detail=f'{len(rules)} aturan')
+    return jsonify({'success': True, 'rules': rules})
+
+
+@bp.route('/api/acs/tag-rules/apply', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def tag_rules_apply():
+    import acs_tagrules
+    n = acs_tagrules.apply(max_tags=MAX_TAGS)
+    log_action('acs_tag_rules_apply', 'acs', detail=f'{n} tag ditambahkan')
+    return jsonify({'success': True, 'added': n})
+
+
 # ---------- Fault ----------
 
 @bp.route('/api/acs/faults', methods=['GET'])

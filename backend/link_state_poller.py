@@ -572,6 +572,12 @@ def run_link_poller(app):
                     db.session.rollback()
                     logger.warning('acs auto-refresh failed: %s', e)
                 try:
+                    import acs_tagrules
+                    acs_tagrules.run_cycle()
+                except Exception as e:
+                    db.session.rollback()
+                    logger.warning('acs tag rules failed: %s', e)
+                try:
                     import acs_provision
                     acs_provision.run_cycle()
                 except Exception as e:

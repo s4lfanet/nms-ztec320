@@ -3875,6 +3875,29 @@
       "over": "> {{n}} days",
       "hint": "Includes {{n}} modems that never informed. Click to see the list.",
       "days": "Silent for"
+    },
+    "rules": {
+      "btn": "Tag rules",
+      "title": "Auto-tag rules",
+      "hint": "Matching modems are tagged automatically (checked about every 5 minutes). Rules only add tags; they never change the modem or remove tags you set. A tag you remove from a modem is added back while the rule exists.",
+      "field": "Field",
+      "op": "Match",
+      "equals": "Equals",
+      "contains": "Contains",
+      "value": "Value",
+      "tag": "Tag",
+      "empty": "No rules yet.",
+      "add": "Add rule",
+      "save": "Save",
+      "saveApply": "Save & apply",
+      "saved": "Tag rules saved",
+      "applied": "Rules saved; {{n}} tags added",
+      "f": {
+        "manufacturer": "Vendor",
+        "oui": "OUI",
+        "product_class": "Product class",
+        "model_name": "Model"
+      }
     }
   },
   "ddm": {

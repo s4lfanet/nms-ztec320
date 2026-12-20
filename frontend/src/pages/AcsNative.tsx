@@ -8,7 +8,7 @@ import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Badge, Button, Card, EmptyState, LoadingOverlay, Modal, Notice, Tabs } from '../components/ui';
 import { toast } from '../components/Toast';
-import { api, type AcsListDevice, type AcsOverview, type AcsServiceInfo, type AcsServiceSettings, type AcsTaskRow } from '../lib/api';
+import { api, type AcsListDevice, type AcsOverview, type AcsTagRule, type AcsServiceInfo, type AcsServiceSettings, type AcsTaskRow } from '../lib/api';
 import { confirm } from '../components/ConfirmDialog';
 import { timeAgo } from '../lib/utils';
 import { useHasPerm } from '../hooks/useHasPerm';
@@ -166,6 +166,7 @@ function Devices({ preset }: { preset?: { filter: string; days: number } }) {
   const hasPerm = useHasPerm();
   const canManage = hasPerm('genieacs_manage');
   const canFw = canManage && hasPerm('configure_onu');
+  const [rulesOpen, setRulesOpen] = useState(false);
   const rx = useRxRanges();
   const [filter, setFilter] = useState(preset?.filter ?? 'all');
   const [days, setDays] = useState(preset?.days ?? 7);
@@ -229,7 +230,9 @@ function Devices({ preset }: { preset?: { filter: string; days: number } }) {
         {canManage && data && data.devices.length > 0 && (
           <Button variant="secondary" icon={<Tag size={14} />} onClick={() => setBulk({ add: '', remove: '' })}>{t('acsm.tag.bulk')}</Button>
         )}
+        {canManage && <Button variant="secondary" icon={<Tag size={14} />} onClick={() => setRulesOpen(true)}>{t('acsm.rules.btn')}</Button>}
       </div>
+      {canManage && <TagRules open={rulesOpen} onClose={() => setRulesOpen(false)} />}
       <Modal open={!!bulk} onClose={() => setBulk(null)} title={t('acsm.tag.bulkTitle', { n: data?.devices.length ?? 0 })}>
         <div className="space-y-3 text-xs">
           <label className="block"><span className="label-sm">{t('acsm.tag.add')}</span>
@@ -350,6 +353,63 @@ function Devices({ preset }: { preset?: { filter: string; days: number } }) {
 
 function fmtSize(n: number) {
   return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+const RULE_FIELDS = ['manufacturer', 'oui', 'product_class', 'model_name'] as const;
+
+/** Aturan tag otomatis: modem yang cocok diberi tag (hanya menambah; tidak menyentuh modem). */
+function TagRules({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [rules, setRules] = useState<AcsTagRule[]>([]);
+  const { isLoading } = useQuery({
+    queryKey: ['acs-tag-rules', open], enabled: open, staleTime: 0,
+    queryFn: async () => { const r = await api.acsTagRules(); setRules(r.rules); return r; },
+  });
+  const save = useMutation({
+    mutationFn: async (apply: boolean) => {
+      await api.acsSetTagRules(rules);
+      return apply ? api.acsApplyTagRules() : null;
+    },
+    onSuccess: r => {
+      toast.success(r ? t('acsm.rules.applied', { n: r.added }) : t('acsm.rules.saved'));
+      qc.invalidateQueries({ queryKey: ['acs-tags'] }); qc.invalidateQueries({ queryKey: ['acs-devices'] });
+      onClose();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const set = (i: number, patch: Partial<AcsTagRule>) => setRules(rs => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <Modal open={open} onClose={onClose} title={t('acsm.rules.title')}>
+      <div className="space-y-3 text-xs">
+        <p className="text-tx3">{t('acsm.rules.hint')}</p>
+        {isLoading ? <LoadingOverlay /> : rules.map((r, i) => (
+          <div key={i} className="grid grid-cols-2 gap-2 rounded border border-line p-2">
+            <select className="input-field" value={r.field} onChange={e => set(i, { field: e.target.value })} aria-label={t('acsm.rules.field')}>
+              {RULE_FIELDS.map(f => <option key={f} value={f}>{t(`acsm.rules.f.${f}`)}</option>)}
+            </select>
+            <select className="input-field" value={r.op} onChange={e => set(i, { op: e.target.value as AcsTagRule['op'] })} aria-label={t('acsm.rules.op')}>
+              <option value="equals">{t('acsm.rules.equals')}</option>
+              <option value="contains">{t('acsm.rules.contains')}</option>
+            </select>
+            <input className="input-field" value={r.value} onChange={e => set(i, { value: e.target.value })} placeholder={t('acsm.rules.value')} />
+            <div className="flex gap-2">
+              <input className="input-field" value={r.tag} onChange={e => set(i, { tag: e.target.value })} placeholder={t('acsm.rules.tag')} />
+              <Button variant="secondary" icon={<Trash2 size={14} />} onClick={() => setRules(rs => rs.filter((_, j) => j !== i))} aria-label={t('common.delete')} />
+            </div>
+          </div>
+        ))}
+        {!isLoading && rules.length === 0 && <p className="text-tx3">{t('acsm.rules.empty')}</p>}
+        <Button variant="secondary" disabled={rules.length >= 30}
+          onClick={() => setRules(rs => [...rs, { tag: '', field: 'manufacturer', op: 'contains', value: '' }])}>{t('acsm.rules.add')}</Button>
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate(false)}>{t('acsm.rules.save')}</Button>
+          <Button loading={save.isPending} onClick={() => save.mutate(true)}>{t('acsm.rules.saveApply')}</Button>
+        </div>
+      </div>
+    </Modal>
+  );
 }
 
 function Files() {
