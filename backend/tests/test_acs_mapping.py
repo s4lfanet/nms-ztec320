@@ -647,3 +647,29 @@ def test_pinned_params_and_silent_report(client):
     # Izin: tamu tidak boleh mengubah pin.
     login(client, 'tamu', GUEST_PW)
     assert client.put('/api/acs/pins', headers=H, json={'pins': []}).status_code == 403
+
+
+def test_tag_rules_auto_add_only(client):
+    import acs_tagrules
+    with app.app_context():
+        a = device('RULE0001', oui='00259E', pc='EG8145V5')
+        b = device('RULE0002', oui='ABCDEF', pc='F670L')
+        ia, ib = a.id, b.id
+        db.session.commit()
+    login(client)
+    bad = [{'tag': 'ZTE', 'field': 'nama', 'op': 'equals', 'value': 'x'}]
+    assert client.put('/api/acs/tag-rules', headers=H, json={'rules': bad}).status_code == 400
+    assert client.put('/api/acs/tag-rules', headers=H, json={'rules': [{'tag': 'a/b', 'field': 'oui', 'op': 'equals', 'value': 'x'}]}).status_code == 400
+    rules = [{'tag': 'Huawei', 'field': 'oui', 'op': 'equals', 'value': '00259e'},
+             {'tag': 'f670', 'field': 'product_class', 'op': 'contains', 'value': 'F67'}]
+    r = client.put('/api/acs/tag-rules', headers=H, json={'rules': rules}).get_json()
+    assert [x['tag'] for x in r['rules']] == ['huawei', 'f670']
+    assert client.post('/api/acs/tag-rules/apply', headers=H).get_json()['added'] == 2
+    assert client.post('/api/acs/tag-rules/apply', headers=H).get_json()['added'] == 0   # idempoten
+    assert client.get(f'/api/acs/devices/{ia}').get_json()['device']['tags'] == ['huawei']
+    assert client.get(f'/api/acs/devices/{ib}').get_json()['device']['tags'] == ['f670']
+    # Tag buatan operator tidak dihapus oleh aturan.
+    client.put(f'/api/acs/devices/{ia}/tags', headers=H, json={'tags': ['vip']})
+    with app.app_context():
+        acs_tagrules.run_cycle()
+    assert client.get(f'/api/acs/devices/{ia}').get_json()['device']['tags'] == ['huawei', 'vip']

@@ -3875,6 +3875,29 @@
       "over": "> {{n}} hari",
       "hint": "Termasuk {{n}} modem yang belum pernah Inform. Klik untuk melihat daftarnya.",
       "days": "Lama diam"
+    },
+    "rules": {
+      "btn": "Aturan tag",
+      "title": "Aturan tag otomatis",
+      "hint": "Modem yang cocok otomatis diberi tag (dicek tiap ±5 menit). Hanya menambah tag; tidak mengubah modem dan tidak menghapus tag buatanmu. Tag yang kamu hapus dari modem akan ditambahkan lagi selama aturannya masih ada.",
+      "field": "Kolom",
+      "op": "Cara cocok",
+      "equals": "Sama dengan",
+      "contains": "Mengandung",
+      "value": "Nilai",
+      "tag": "Tag",
+      "empty": "Belum ada aturan.",
+      "add": "Tambah aturan",
+      "save": "Simpan",
+      "saveApply": "Simpan & terapkan",
+      "saved": "Aturan tag disimpan",
+      "applied": "Aturan disimpan; {{n}} tag ditambahkan",
+      "f": {
+        "manufacturer": "Vendor",
+        "oui": "OUI",
+        "product_class": "Product class",
+        "model_name": "Model"
+      }
     }
   },
   "ddm": {

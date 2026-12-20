@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
 
-const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsFiles: vi.fn(), acsTags: vi.fn(), acsSilent: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
+const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsFiles: vi.fn(), acsTags: vi.fn(), acsSilent: vi.fn(), acsTagRules: vi.fn(), acsSetTagRules: vi.fn(), acsApplyTagRules: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
 vi.mock('../lib/api', async (orig) => {
   const mod = await orig<typeof import('../lib/api')>();
   return { ...mod, api: { ...mod.api, ...Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])) } };
@@ -63,6 +63,22 @@ describe('Halaman Native ACS', () => {
     renderIt();
     fireEvent.click(await screen.findByRole('button', { name: /> 3 hari/ }));
     await waitFor(() => expect(m.acsDevices).toHaveBeenCalledWith(expect.objectContaining({ filter: 'silent', days: 3 })));
+  });
+
+  it('aturan tag otomatis: tambah aturan, simpan lalu terapkan', async () => {
+    m.acsDevices.mockResolvedValue({ success: true, total: 0, page: 1, per_page: 50, devices: [] });
+    m.acsTagRules.mockResolvedValue({ success: true, rules: [], fields: [], max: 30 });
+    m.acsSetTagRules.mockResolvedValue({ success: true, rules: [] });
+    m.acsApplyTagRules.mockResolvedValue({ success: true, added: 3 });
+    renderIt();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Perangkat' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Aturan tag/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tambah aturan' }));
+    fireEvent.change(screen.getByPlaceholderText('Nilai'), { target: { value: 'zte' } });
+    fireEvent.change(screen.getByPlaceholderText('Tag'), { target: { value: 'zte' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan & terapkan' }));
+    await waitFor(() => expect(m.acsApplyTagRules).toHaveBeenCalled());
+    expect(m.acsSetTagRules).toHaveBeenCalledWith([{ tag: 'zte', field: 'manufacturer', op: 'contains', value: 'zte' }]);
   });
 
   it('firmware bisa dipilih dari repositori berkas (kirim file_id, bukan URL)', async () => {
