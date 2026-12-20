@@ -54,6 +54,7 @@ from routes_genieacs import bp as genieacs_bp
 from routes_acs import bp as acs_bp
 from routes_acs_admin import bp as acs_admin_bp
 from routes_acs_prov import bp as acs_prov_bp
+from routes_acs_presets import bp as acs_presets_bp
 from routes_downdetector import bp as downdetector_bp
 from routes_api_v1 import bp as api_v1_bp
 from routes_reports import bp as reports_bp
@@ -98,6 +99,7 @@ app.register_blueprint(genieacs_bp)
 app.register_blueprint(acs_bp)
 app.register_blueprint(acs_admin_bp)
 app.register_blueprint(acs_prov_bp)
+app.register_blueprint(acs_presets_bp)
 app.register_blueprint(downdetector_bp)
 app.register_blueprint(api_v1_bp)
 app.register_blueprint(reports_bp)

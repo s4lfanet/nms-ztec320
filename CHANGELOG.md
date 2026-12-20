@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Fitur - Native ACS: tab Preset
+- Tab **Preset** baru di Native ACS (setara preset GenieACS): pilih event pemicu (Bootstrap, Boot, Periodic, dll.), filter pabrikan/produk/tag, lalu aksi: tambah/hapus tag, ambil parameter, atau memajukan pemeriksaan aturan Provisioning.
+- Aman: preset tidak pernah menulis parameter modem (penyetelan tetap lewat Provisioning). Preset baru mulai **dry-run** (hanya menghitung modem yang cocok); menjalankan sungguhan butuh konfirmasi dan hanya memproses event baru, tidak memutar ulang riwayat.
+- Tombol **Cek filter** menunjukkan berapa modem yang memenuhi filter sebelum diaktifkan.
+- Berlaku otomatis lewat Update Sistem (tabel dibuat otomatis), tanpa langkah manual di VPS.
+
 ## Fitur - Native ACS: aturan tag otomatis
 - Tab Perangkat punya tombol **Aturan tag**: modem diberi tag otomatis berdasarkan vendor, OUI, product class, atau model (sama dengan / mengandung), misalnya semua ZTE diberi tag "zte".
 - Aturan dicek otomatis tiap ±5 menit dan bisa langsung diterapkan lewat **Simpan & terapkan**. Hanya menambah tag; tidak mengubah modem dan tidak menghapus tag buatan sendiri.

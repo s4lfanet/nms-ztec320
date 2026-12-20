@@ -3688,7 +3688,8 @@
       "settings": "Pengaturan",
       "provision": "Provisioning",
       "faults": "Fault",
-      "files": "Berkas"
+      "files": "Berkas",
+      "presets": "Preset"
     },
     "svcNotConfigured": "Layanan Native ACS belum dikonfigurasi di NMS (ACS_INTERNAL_TOKEN). Data yang sudah ada tetap tampil.",
     "svcDown": "Layanan Native ACS tidak dapat dihubungi",
@@ -4239,5 +4240,48 @@
     "seeded": "{{n}} aturan ditambahkan",
     "readonly": "Anda hanya dapat melihat aturan.",
     "vendorNote": "Pembuatan objek ACL dinamis (FiberHome/ZTE) belum didukung."
+  },
+  "acsr": {
+    "intro": "Preset menjalankan aksi aman saat modem melapor event tertentu (mis. Bootstrap setelah reset pabrik). Preset tidak pernah menulis parameter modem; untuk menyetel parameter pakai aturan Provisioning, yang bisa dipicu dari sini. Preset baru mulai dry-run dan hanya memproses event baru.",
+    "add": "Tambah preset",
+    "edit": "Ubah preset",
+    "empty": "Belum ada preset",
+    "emptyDesc": "Contoh: saat modem Huawei Bootstrap, beri tag \"baru\" dan ambil parameternya.",
+    "off": "Nonaktif",
+    "dry": "Dry-run",
+    "live": "Aktif",
+    "when": "Saat event",
+    "anyEvent": "semua event",
+    "tag": "bertag",
+    "then": "Lakukan",
+    "stats": "Cocok (dry-run): {{m}} · Dijalankan: {{e}}",
+    "preview": "Cek filter",
+    "enable": "Aktifkan",
+    "disable": "Matikan",
+    "toDry": "Ke dry-run",
+    "toLive": "Jalankan sungguhan",
+    "confirmApply": "Preset akan menjalankan aksinya pada event modem berikutnya. Lanjutkan?",
+    "deleteConfirm": "Hapus preset ini?",
+    "saved": "Preset disimpan",
+    "previewResult": "{{n}} dari {{total}} modem memenuhi filter",
+    "name": "Nama preset",
+    "events": "Event pemicu",
+    "eventsHint": "Kosong = semua event.",
+    "manufacturers": "Pabrikan (koma)",
+    "products": "Produk/model (koma)",
+    "skip": "Kecualikan produk",
+    "requireTag": "Wajib bertag",
+    "actions": "Aksi",
+    "actionType": "Jenis aksi",
+    "tagName": "Nama tag",
+    "rule": "Aturan Provisioning",
+    "pickRule": "Pilih aturan",
+    "addAction": "Tambah aksi",
+    "a": {
+      "add_tag": "Tambah tag",
+      "remove_tag": "Hapus tag",
+      "refresh_params": "Ambil parameter",
+      "run_provision": "Periksa aturan Provisioning"
+    }
   }
 }

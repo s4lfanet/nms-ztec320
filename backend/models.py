@@ -1770,6 +1770,30 @@ class AcsDeviceCr(db.Model):
         self._password_enc = encrypt_field(v) if v else ''
 
 
+class AcsPreset(db.Model):
+    """Preset Native ACS: kondisi (event Inform + filter modem/tag) → aksi aman (tag, ambil parameter, periksa Provision).
+    Tabel milik NMS (dibuat db.create_all). `last_event_id` = watermark `acs_device_events` yang sudah diproses."""
+    __tablename__ = 'acs_presets'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    enabled = db.Column(db.Boolean, nullable=False, default=False)
+    mode = db.Column(db.String(8), nullable=False, default='dry_run')   # dry_run | apply
+    events = db.Column(db.String(200), nullable=False, default='')      # kode dipisah koma; kosong = semua event
+    require_tag = db.Column(db.String(32), nullable=False, default='')
+    data_model = db.Column(db.String(8), nullable=False, default='')
+    manufacturers = db.Column(db.String(200), nullable=False, default='')
+    products = db.Column(db.String(200), nullable=False, default='')
+    skip_products = db.Column(db.String(200), nullable=False, default='')
+    actions = db.Column(db.Text, nullable=False, default='[]')
+    last_event_id = db.Column(db.Integer, nullable=False, default=0)
+    matched = db.Column(db.Integer, nullable=False, default=0)     # modem cocok saat dry_run
+    executed = db.Column(db.Integer, nullable=False, default=0)    # modem yang aksinya dijalankan
+    last_run_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False)
+    updated_by = db.Column(db.String(100), nullable=True)
+
+
 class AcsProvState(db.Model):
     """Status aturan per perangkat. Status: ok (sudah sesuai) | pending (tugas antre) | applied |
     dry_run (akan diubah) | failed (nilai tak berubah setelah beberapa percobaan) | blocked (variabel kosong)."""

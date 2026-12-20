@@ -673,3 +673,54 @@ def test_tag_rules_auto_add_only(client):
     with app.app_context():
         acs_tagrules.run_cycle()
     assert client.get(f'/api/acs/devices/{ia}').get_json()['device']['tags'] == ['huawei', 'vip']
+
+
+def test_presets_event_driven_actions(client):
+    import acs_presets
+    from models import AcsDeviceEvent, AcsDeviceTag, AcsPreset
+    with app.app_context():
+        a = device('PRE0001', oui='00259E', pc='EG8145V5')
+        b = device('PRE0002', oui='ABCDEF', pc='F670L')
+        a.manufacturer, b.manufacturer = 'Huawei', 'ZTE'
+        ia, ib = a.id, b.id
+        db.session.commit()
+    login(client)
+    # Validasi.
+    bad = {'name': 'x', 'events': '9 NOPE', 'actions': [{'type': 'add_tag', 'tag': 'a'}]}
+    assert client.post('/api/acs/presets', headers=H, json=bad).status_code == 400
+    assert client.post('/api/acs/presets', headers=H, json={'name': 'x', 'actions': [{'type': 'set_param'}]}).status_code == 400
+    assert client.post('/api/acs/presets', headers=H, json={'name': 'x'}).status_code == 400
+    body = {'name': 'Tag Huawei baru', 'events': '0 BOOTSTRAP,1 BOOT', 'manufacturers': 'huawei',
+            'actions': [{'type': 'add_tag', 'tag': 'Baru'}, {'type': 'remove_tag', 'tag': 'lama'}]}
+    p = client.post('/api/acs/presets', headers=H, json=body).get_json()['preset']
+    assert p['mode'] == 'dry_run' and p['enabled'] is False and p['actions'][0]['tag'] == 'baru'
+    pid = p['id']
+    # Event SEBELUM preset diaktifkan tidak diputar ulang; event setelahnya diproses sekali.
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    with app.app_context():
+        db.session.add(AcsDeviceEvent(device_id=ia, code='0 BOOTSTRAP', at=now))
+        db.session.commit()
+    # Aktifkan dry_run: hanya menghitung.
+    assert client.put(f'/api/acs/presets/{pid}', headers=H, json={'enabled': True}).get_json()['preset']['enabled']
+    with app.app_context():
+        db.session.add_all([AcsDeviceEvent(device_id=ia, code='1 BOOT', at=now), AcsDeviceEvent(device_id=ib, code='1 BOOT', at=now),
+                            AcsDeviceEvent(device_id=ia, code='2 PERIODIC', at=now)])
+        db.session.commit()
+        st = acs_presets.run_cycle()
+        assert st['matched'] == 1 and st['executed'] == 0
+        assert AcsDeviceTag.query.count() == 0
+    # apply butuh konfirmasi, lalu hanya event baru.
+    assert client.put(f'/api/acs/presets/{pid}', headers=H, json={'mode': 'apply'}).status_code == 400
+    r = client.put(f'/api/acs/presets/{pid}', headers=H, json={'mode': 'apply', 'confirm': 'AKTIFKAN PRESET'}).get_json()
+    assert r['preset']['mode'] == 'apply'
+    with app.app_context():
+        assert acs_presets.run_cycle()['executed'] == 0           # tidak memutar ulang riwayat
+        db.session.add_all([AcsDeviceEvent(device_id=ia, code='1 BOOT', at=now), AcsDeviceEvent(device_id=ib, code='1 BOOT', at=now)])
+        db.session.commit()
+        assert acs_presets.run_cycle()['executed'] == 1           # hanya Huawei yang cocok
+        assert acs_presets.run_cycle()['executed'] == 0           # event tidak diproses dua kali
+        assert [t.tag for t in AcsDeviceTag.query.all()] == ['baru']
+        assert db.session.get(AcsPreset, pid).executed == 1
+    prev = client.post(f'/api/acs/presets/{pid}/preview', headers=H).get_json()
+    assert prev['total'] == 2 and prev['matching'] == 1
+    assert client.delete(f'/api/acs/presets/{pid}', headers=H).get_json()['success']
