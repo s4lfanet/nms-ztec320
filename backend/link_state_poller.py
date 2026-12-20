@@ -578,6 +578,12 @@ def run_link_poller(app):
                     db.session.rollback()
                     logger.warning('acs tag rules failed: %s', e)
                 try:
+                    import acs_presets
+                    acs_presets.run_cycle()
+                except Exception as e:
+                    db.session.rollback()
+                    logger.warning('acs presets failed: %s', e)
+                try:
                     import acs_provision
                     acs_provision.run_cycle()
                 except Exception as e:

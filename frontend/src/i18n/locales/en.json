@@ -3688,7 +3688,8 @@
       "settings": "Settings",
       "provision": "Provisioning",
       "faults": "Faults",
-      "files": "Files"
+      "files": "Files",
+      "presets": "Presets"
     },
     "svcNotConfigured": "The Native ACS service is not configured in NMS (ACS_INTERNAL_TOKEN). Existing data is still shown.",
     "svcDown": "The Native ACS service cannot be reached",
@@ -4239,5 +4240,48 @@
     "seeded": "{{n}} rules added",
     "readonly": "You can only view the rules.",
     "vendorNote": "Dynamic ACL object creation (FiberHome/ZTE) is not supported yet."
+  },
+  "acsr": {
+    "intro": "Presets run safe actions when a modem reports certain events (e.g. Bootstrap after a factory reset). Presets never write modem parameters; use Provisioning rules for that and trigger them from here. New presets start in dry-run and only process new events.",
+    "add": "Add preset",
+    "edit": "Edit preset",
+    "empty": "No presets yet",
+    "emptyDesc": "Example: when a Huawei modem bootstraps, tag it \"new\" and fetch its parameters.",
+    "off": "Off",
+    "dry": "Dry-run",
+    "live": "Live",
+    "when": "On event",
+    "anyEvent": "any event",
+    "tag": "tagged",
+    "then": "Do",
+    "stats": "Matched (dry-run): {{m}} · Executed: {{e}}",
+    "preview": "Check filter",
+    "enable": "Enable",
+    "disable": "Disable",
+    "toDry": "To dry-run",
+    "toLive": "Go live",
+    "confirmApply": "The preset will run its actions on the next matching modem events. Continue?",
+    "deleteConfirm": "Delete this preset?",
+    "saved": "Preset saved",
+    "previewResult": "{{n}} of {{total}} modems match the filter",
+    "name": "Preset name",
+    "events": "Trigger events",
+    "eventsHint": "Empty = any event.",
+    "manufacturers": "Vendor (comma)",
+    "products": "Product/model (comma)",
+    "skip": "Exclude products",
+    "requireTag": "Required tag",
+    "actions": "Actions",
+    "actionType": "Action type",
+    "tagName": "Tag name",
+    "rule": "Provisioning rule",
+    "pickRule": "Pick a rule",
+    "addAction": "Add action",
+    "a": {
+      "add_tag": "Add tag",
+      "remove_tag": "Remove tag",
+      "refresh_params": "Fetch parameters",
+      "run_provision": "Check Provisioning rule"
+    }
   }
 }

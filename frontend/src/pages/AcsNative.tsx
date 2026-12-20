@@ -12,11 +12,12 @@ import { api, type AcsListDevice, type AcsOverview, type AcsTagRule, type AcsSer
 import { confirm } from '../components/ConfirmDialog';
 import { timeAgo } from '../lib/utils';
 import { useHasPerm } from '../hooks/useHasPerm';
+import { AcsPresetPanel } from '../components/acs/AcsPresetPanel';
 import { AcsProvisionPanel } from '../components/acs/AcsProvisionPanel';
 import { OnlineDot, RxValue, useRxRanges } from '../components/acs/AcsParts';
 
-type TabKey = 'overview' | 'devices' | 'tasks' | 'faults' | 'files' | 'profiles' | 'provision' | 'settings';
-const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'faults', 'files', 'profiles', 'provision', 'settings'];
+type TabKey = 'overview' | 'devices' | 'tasks' | 'faults' | 'files' | 'profiles' | 'provision' | 'presets' | 'settings';
+const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'faults', 'files', 'profiles', 'provision', 'presets', 'settings'];
 const TASK_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'accent' | 'neutral'> = {
   queued: 'info', running: 'accent', completed: 'success', failed: 'danger', unknown: 'warning', expired: 'neutral', cancelled: 'neutral',
 };
@@ -60,6 +61,7 @@ export function AcsNative() {
       {tab === 'files' && <Files />}
       {tab === 'profiles' && <Profiles />}
       {tab === 'provision' && <AcsProvisionPanel />}
+      {tab === 'presets' && <AcsPresetPanel />}
       {tab === 'settings' && <Settings />}
     </PageContainer>
   );

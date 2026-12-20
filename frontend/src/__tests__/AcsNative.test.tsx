@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
 
-const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsFiles: vi.fn(), acsTags: vi.fn(), acsSilent: vi.fn(), acsTagRules: vi.fn(), acsSetTagRules: vi.fn(), acsApplyTagRules: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
+const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsFiles: vi.fn(), acsTags: vi.fn(), acsSilent: vi.fn(), acsTagRules: vi.fn(), acsPresets: vi.fn(), acsPresetSave: vi.fn(), acsProvRules: vi.fn(), acsSetTagRules: vi.fn(), acsApplyTagRules: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
 vi.mock('../lib/api', async (orig) => {
   const mod = await orig<typeof import('../lib/api')>();
   return { ...mod, api: { ...mod.api, ...Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])) } };
@@ -79,6 +79,20 @@ describe('Halaman Native ACS', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Simpan & terapkan' }));
     await waitFor(() => expect(m.acsApplyTagRules).toHaveBeenCalled());
     expect(m.acsSetTagRules).toHaveBeenCalledWith([{ tag: 'zte', field: 'manufacturer', op: 'contains', value: 'zte' }]);
+  });
+
+  it('preset: tampil dry-run, membuat preset baru, dan mengaktifkan butuh konfirmasi', async () => {
+    const pre = { id: 3, name: 'Tag baru', enabled: true, mode: 'dry_run', events: '0 BOOTSTRAP', require_tag: '', data_model: '', manufacturers: 'huawei', products: '', skip_products: '',
+      actions: [{ type: 'add_tag', tag: 'baru' }], matched: 4, executed: 0, last_run_at: null, updated_at: null, updated_by: null };
+    m.acsPresets.mockResolvedValue({ success: true, presets: [pre], events: ['0 BOOTSTRAP', '1 BOOT'], actions: ['add_tag', 'remove_tag', 'refresh_params', 'run_provision'], max: 30 });
+    m.acsProvRules.mockResolvedValue({ success: true, rules: [], builtins_missing: [] });
+    m.acsPresetSave.mockResolvedValue({ success: true, preset: pre });
+    renderIt();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Preset' }));
+    expect(await screen.findByText('Tag baru')).toBeTruthy();
+    expect(screen.getByText(/Cocok \(dry-run\): 4/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Jalankan sungguhan' }));
+    await waitFor(() => expect(m.acsPresetSave).toHaveBeenCalledWith(3, { mode: 'apply', confirm: 'AKTIFKAN PRESET' }));
   });
 
   it('firmware bisa dipilih dari repositori berkas (kirim file_id, bukan URL)', async () => {
