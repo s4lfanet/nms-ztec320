@@ -58,6 +58,7 @@ from routes_acs_presets import bp as acs_presets_bp
 from routes_downdetector import bp as downdetector_bp
 from routes_api_v1 import bp as api_v1_bp
 from routes_api_acs import bp as api_acs_bp
+from routes_nbi_compat import bp as api_acs_nbi_bp
 from routes_reports import bp as reports_bp
 from metrics_service import (
     metrics_response, track_http_request, track_snmp_poll, track_sync,
@@ -104,6 +105,7 @@ app.register_blueprint(acs_presets_bp)
 app.register_blueprint(downdetector_bp)
 app.register_blueprint(api_v1_bp)
 app.register_blueprint(api_acs_bp)
+app.register_blueprint(api_acs_nbi_bp)
 app.register_blueprint(reports_bp)
 from routes_ai import bp as ai_bp
 app.register_blueprint(ai_bp)

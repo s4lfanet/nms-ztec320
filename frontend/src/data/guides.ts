@@ -775,6 +775,10 @@ export const guides: Guide[] = [
         title: 'Integrasi API (setara NBI)',
         content: 'Sistem eksternal (billing, dashboard, skrip) bisa memakai REST API `/api/v1/acs/*` dengan token Bearer: baca modem, tugas, dan tag (`acs:read`), serta kirim **refresh**, **reboot**, **ubah parameter** yang diizinkan, dan ubah tag (`acs:write`). Buat token di menu **Kustomisasi**. Contoh perintah dan alamat dasar ada di kartu *Integrasi API* pada tab **Pengaturan**; dokumentasi lengkap di `docs/acs/NBI_API.md`. Factory reset dan hapus objek tidak tersedia lewat API.',
       },
+      {
+        title: 'Dipakai Salfanet Radius (mode GenieACS)',
+        content: 'Salfanet Radius bisa memakai Native ACS ini sebagai pengganti GenieACS. Di NMS: **Kustomisasi** → buat token dengan kemampuan `acs:read,acs:write` (tambah `acs:reset` hanya bila Radius perlu factory reset). Di Radius: **Pengaturan → GenieACS** → pilih penyedia *Native ACS (NMS)*, isi alamat `http://<ip-nms>:<port>/api/v1/acs/nbi` dan token, lalu tekan **Tes koneksi**. Preset, Provision, dan Virtual Parameter tidak dipakai di mode ini — atur lewat tab Provisioning/Preset di NMS. Detail endpoint ada di `docs/acs/NBI_API.md`.',
+      },
     ],
     tips: [
       'Setelah semua modem terdaftar, ubah pendaftaran ke *Hanya yang disetujui* (`ACS_ENROLMENT=known_only`) agar modem asing tidak ikut mendaftar',
