@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [ACS Terpisah - Sinkronisasi Data] - 2026-12-21
+### Ditambahkan
+- Mode ACS terpisah: data perangkat, parameter, state, event, dan tugas disalin otomatis dari ACS di server lain ke NMS (±1 menit sekali, `id` sama) sehingga daftar perangkat, pemetaan ONU, dan fitur NMS lainnya tetap berjalan tanpa perubahan. Status sinkronisasi tampil di kartu "ACS di server terpisah". Perlu native-acs-rust v0.3.0 atau lebih baru.
+
+
 ## [ACS di Server Terpisah - Pengaturan] - 2026-12-21
 ### Ditambahkan
 - Native ACS → Pengaturan: kartu **ACS di server terpisah** (alamat API internal + token, tes koneksi, hapus untuk kembali ke ACS lokal). Token disimpan terenkripsi. Tahap awal pemisahan Native ACS jadi aplikasi mandiri (repo `s4lfanet/native-acs-rust`): perintah (tugas, connection request) sudah mengikuti ACS terpisah; sinkronisasi data menyusul.

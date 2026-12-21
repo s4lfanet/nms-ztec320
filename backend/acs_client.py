@@ -13,6 +13,7 @@ import httpx
 
 DEFAULT_URL = 'http://127.0.0.1:7549'
 TIMEOUT = 5.0
+SYNC_TIMEOUT = 20.0
 
 
 class AcsUnavailable(Exception):
@@ -49,12 +50,12 @@ def _base():
     return _conn()[0]
 
 
-def _call(method, path, json_body=None):
+def _call(method, path, json_body=None, timeout=None):
     base, token = _conn()
     if not token:
         raise AcsUnavailable('layanan Native ACS belum diaktifkan (Native ACS → Pengaturan → Layanan)')
     try:
-        r = httpx.request(method, base + path, json=json_body, timeout=TIMEOUT,
+        r = httpx.request(method, base + path, json=json_body, timeout=timeout or (SYNC_TIMEOUT if path.startswith('/api/v1/sync/') else TIMEOUT),
                           headers={'Authorization': f'Bearer {token}'})
     except httpx.HTTPError as e:
         raise AcsUnavailable(f'layanan Native ACS tidak dapat dihubungi: {e.__class__.__name__}') from e
@@ -85,6 +86,15 @@ def cancel_task(task_id, by=None):
 
 def status():
     return _call('GET', '/api/v1/status')
+
+
+def sync_get(table, since=None, after_id=0, limit=1000, offset=0):
+    """Satu halaman ekspor sinkronisasi (`/api/v1/sync/{tabel}`) dari ACS terpisah."""
+    from urllib.parse import urlencode
+    q = {'limit': limit, 'offset': offset, 'after_id': after_id}
+    if since:
+        q['since'] = since
+    return _call('GET', f'/api/v1/sync/{table}?{urlencode(q)}')
 
 
 def probe(url, token):

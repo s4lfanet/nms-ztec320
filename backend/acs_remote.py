@@ -57,3 +57,12 @@ def save(url=None, token=None):
 
 def clear():
     save('', '')
+
+
+def active():
+    """Mode remote aktif: URL + token tersimpan, dan environment tidak menimpa."""
+    import os
+    if os.environ.get('ACS_INTERNAL_TOKEN', '').strip():
+        return False
+    url, tok = load()
+    return bool(url and tok)

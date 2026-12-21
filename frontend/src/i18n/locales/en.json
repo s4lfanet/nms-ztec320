@@ -3919,7 +3919,11 @@
       "ok": "Connected to ACS {{v}}",
       "clear": "Remove & return to local ACS",
       "clearConfirm": "Remove the separate ACS settings and use the local ACS again?",
-      "hint": "The token is stored encrypted and never shown again. For now only commands (tasks, connection requests) go to the separate ACS; data sync comes next."
+      "hint": "The token is stored encrypted and never shown again. Commands (tasks, connection requests) go to the separate ACS; device data is copied into NMS about every minute (not real-time).",
+      "sync": "Data sync",
+      "syncOk": "last {{t}} ({{n}} rows updated)",
+      "syncFail": "failed: {{e}}",
+      "syncNone": "waiting for first cycle (~1 min)"
     }
   },
   "ddm": {
