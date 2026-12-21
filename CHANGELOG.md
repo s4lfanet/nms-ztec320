@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [Tampilan form Provisioning & Preset] - 2026-12-21
+
+### Diubah
+- Dialog tambah/ubah Provisioning dan Preset kini lebih lebar dan berkolom (variabel & parameter berdampingan, filter & aksi berdampingan), sehingga isinya terlihat lengkap tanpa banyak scroll. Di HP tetap satu kolom.
+
+
 ## Perbaikan - Preset & Provisioning Native ACS tidak lagi kosong
 - Semua preset dan provision dari repo genieacs-multitab kini ada di Native ACS dan terpasang otomatis saat Update Sistem (semuanya **nonaktif dan dry-run**, jadi tidak mengubah modem sebelum kamu mengaktifkannya).
 - **6 preset:** bootstrap, default, inform, connreq, useradmin, remoteweb. **Aturan Provisioning:** ACS & Connection Request, Connection Request saja, bawaan Huawei (default), akun admin modem, NTP, akses web remote.
