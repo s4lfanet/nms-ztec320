@@ -771,6 +771,10 @@ export const guides: Guide[] = [
         title: 'Tab Pengaturan',
         content: 'Layanan: aktif/nonaktif, port CWMP, user/password CWMP, kredensial Connection Request, mulai ulang, dan log layanan. **Pendaftaran perangkat**: *Terbuka* (semua modem lolos autentikasi diterima) atau *Hanya yang disetujui* (modem baru menunggu persetujuan Anda). **Interval rekonsiliasi** pemetaan ONU dan **ambil parameter otomatis** tiap N jam juga diatur di sini.',
       },
+      {
+        title: 'Integrasi API (setara NBI)',
+        content: 'Sistem eksternal (billing, dashboard, skrip) bisa memakai REST API `/api/v1/acs/*` dengan token Bearer: baca modem, tugas, dan tag (`acs:read`), serta kirim **refresh**, **reboot**, **ubah parameter** yang diizinkan, dan ubah tag (`acs:write`). Buat token di menu **Kustomisasi**. Contoh perintah dan alamat dasar ada di kartu *Integrasi API* pada tab **Pengaturan**; dokumentasi lengkap di `docs/acs/NBI_API.md`. Factory reset dan hapus objek tidak tersedia lewat API.',
+      },
     ],
     tips: [
       'Setelah semua modem terdaftar, ubah pendaftaran ke *Hanya yang disetujui* (`ACS_ENROLMENT=known_only`) agar modem asing tidak ikut mendaftar',

@@ -3873,6 +3873,15 @@
         "product_class": "Product class",
         "model_name": "Model"
       }
+    },
+    "api": {
+      "title": "API integration (NBI-style)",
+      "desc": "External systems (billing, dashboards, scripts) can read devices, tasks and tags, and send refresh/reboot/set-parameter through a REST API using a Bearer token.",
+      "base": "Base URL",
+      "abilities": "Token abilities",
+      "copy": "Copy example command",
+      "copied": "Example copied",
+      "hint": "Create a token in the Customization menu (API tokens section) with acs:read (read) and/or acs:write (tasks, tags). The token owner needs view_onus; writes also need genieacs_manage and configure_onu. Factory reset and add/delete object are not available through the API."
     }
   },
   "ddm": {

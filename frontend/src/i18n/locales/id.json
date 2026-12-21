@@ -3873,6 +3873,15 @@
         "product_class": "Product class",
         "model_name": "Model"
       }
+    },
+    "api": {
+      "title": "Integrasi API (setara NBI)",
+      "desc": "Sistem eksternal (billing, dashboard, skrip) bisa membaca modem, tugas, dan tag, serta mengirim refresh/reboot/ubah parameter lewat REST API dengan token Bearer.",
+      "base": "Alamat dasar",
+      "abilities": "Kemampuan token",
+      "copy": "Salin contoh perintah",
+      "copied": "Contoh disalin",
+      "hint": "Buat token di menu Kustomisasi (bagian token API) dengan kemampuan acs:read (baca) dan/atau acs:write (tugas, tag). Pemilik token harus punya izin view_onus; untuk tulis juga genieacs_manage dan configure_onu. Factory reset dan tambah/hapus objek tidak tersedia lewat API."
     }
   },
   "ddm": {
