@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [Form Provisioning di HP] - 2026-12-21
+
+### Diperbaiki
+- Baris Variabel dan Parameter di form ubah/tambah Provisioning kini ditumpuk di layar HP, sehingga path dan nilai terlihat penuh dan tidak terpotong.
+
+
 ## [Tampilan form Provisioning & Preset] - 2026-12-21
 
 ### Diubah
