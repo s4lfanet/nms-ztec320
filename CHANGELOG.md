@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [Kartu Akses NBI] - 2026-12-21
+
+### Ditambahkan
+- Kartu **Akses NBI** di ACS Native → Pengaturan: aktifkan NBI untuk Salfanet Radius dengan satu tombol, lengkap dengan URL, username, dan password otomatis (salin, buat ulang, nonaktifkan). Tidak perlu lagi membuat token manual di Kustomisasi.
+
 ## [Mode kompatibel GenieACS NBI] - 2026-12-21
 
 ### Ditambahkan

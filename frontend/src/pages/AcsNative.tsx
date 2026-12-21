@@ -496,6 +496,46 @@ function Profiles() {
   );
 }
 
+function NbiAccessCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ['acs-nbi-access'], queryFn: api.acsNbiAccess });
+  const [pw, setPw] = useState<string | null>(null);
+  const set = useMutation({
+    mutationFn: (en: boolean) => api.acsNbiAccessSet(en),
+    onSuccess: r => { setPw(r.password ?? null); qc.setQueryData(['acs-nbi-access'], { ...r, password: undefined }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  if (!data) return null;
+  const url = `${window.location.origin}${data.path}`;
+  const copy = (v: string) => navigator.clipboard?.writeText(v).then(() => toast.success(t('acsm.nbi.copied')));
+  const rows: [string, string][] = [[t('acsm.nbi.url'), url], [t('acsm.nbi.user'), data.username], [t('acsm.nbi.pass'), pw ?? (data.enabled ? `${data.prefix}…  (${t('acsm.nbi.hidden')})` : '-')]];
+  return (
+    <Card title={t('acsm.nbi.title')}>
+      <div className="space-y-2 text-xs">
+        <p className="text-tx2">{t('acsm.nbi.desc')}</p>
+        <div className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{t('acsm.nbi.status')}</span><span className="font-mono">{data.enabled ? t('acsn.on') : t('acsn.off')}</span></div>
+        {data.enabled && rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between items-center gap-2 px-2 py-1 rounded bg-glass">
+            <span className="text-tx3">{k}</span>
+            <span className="font-mono truncate select-all">{v}</span>
+            {!(k === t('acsm.nbi.pass') && !pw) && <button className="text-accent shrink-0" onClick={() => copy(v)}>{t('acsm.nbi.copy')}</button>}
+          </div>
+        ))}
+        {pw && <p className="text-warning">{t('acsm.nbi.once')}</p>}
+        {data.enabled && data.last_used_at && <p className="text-tx3">{t('acsm.nbi.lastUsed', { t: new Date(data.last_used_at).toLocaleString(), ip: data.last_used_ip || '-' })}</p>}
+        {data.missing_perms.length > 0 && <p className="text-warning">{t('acsm.nbi.perms', { p: data.missing_perms.join(', ') })}</p>}
+        <div className="flex flex-wrap gap-2">
+          {!data.enabled && <Button loading={set.isPending} onClick={() => set.mutate(true)}>{t('acsm.nbi.enable')}</Button>}
+          {data.enabled && <Button variant="secondary" loading={set.isPending} onClick={() => { if (window.confirm(t('acsm.nbi.rotateConfirm'))) set.mutate(true); }}>{t('acsm.nbi.rotate')}</Button>}
+          {data.enabled && <Button variant="secondary" loading={set.isPending} onClick={() => { if (window.confirm(t('acsm.nbi.disableConfirm'))) { setPw(null); set.mutate(false); } }}>{t('acsm.nbi.disable')}</Button>}
+        </div>
+        <p className="text-tx3">{t('acsm.nbi.hint')}</p>
+      </div>
+    </Card>
+  );
+}
+
 function ApiCard() {
   const { t } = useTranslation();
   const base = `${window.location.origin}/api/v1/acs`;
@@ -556,6 +596,7 @@ function Settings() {
         </div>
       </Card>
       {hasPerm('genieacs_manage') && <Enrolment />}
+      {hasPerm('genieacs_manage') && <NbiAccessCard />}
       <Card title={t('acsm.mapping')}>
         <div className="flex flex-wrap items-end gap-2 text-sm">
           <label className="block"><span className="label-sm">{t('acsm.mapMinutes')}</span>

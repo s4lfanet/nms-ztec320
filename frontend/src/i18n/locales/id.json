@@ -3882,6 +3882,26 @@
       "copy": "Salin contoh perintah",
       "copied": "Contoh disalin",
       "hint": "Buat token di menu Kustomisasi (bagian token API) dengan kemampuan acs:read (baca) dan/atau acs:write (tugas, tag). Pemilik token harus punya izin view_onus; untuk tulis juga genieacs_manage dan configure_onu. Factory reset dan tambah/hapus objek tidak tersedia lewat API."
+    },
+    "nbi": {
+      "title": "Akses NBI (untuk Salfanet Radius)",
+      "desc": "Aktifkan agar aplikasi seperti Salfanet Radius bisa memakai Native ACS ini seperti GenieACS. Tidak ada port terpisah: alamatnya memakai web NMS.",
+      "status": "Status",
+      "url": "URL NBI",
+      "user": "Username",
+      "pass": "Password",
+      "hidden": "disembunyikan",
+      "copy": "Salin",
+      "copied": "Disalin",
+      "once": "Salin password sekarang — tidak akan ditampilkan lagi. Bila hilang, buat ulang.",
+      "lastUsed": "Terakhir dipakai {{t}} dari {{ip}}",
+      "perms": "Akun yang mengaktifkan belum punya izin: {{p}}. Beberapa aksi akan ditolak.",
+      "enable": "Aktifkan NBI",
+      "rotate": "Buat ulang password",
+      "disable": "Nonaktifkan",
+      "rotateConfirm": "Password lama langsung tidak berlaku. Lanjut?",
+      "disableConfirm": "Aplikasi yang memakai NBI (mis. Radius) akan berhenti terhubung. Lanjut?",
+      "hint": "Di Salfanet Radius: Pengaturan GenieACS → Native ACS (Salfanet NMS), isi URL, username, dan password di atas. Akses ini hanya baca/tulis dasar; factory reset tidak diizinkan."
     }
   },
   "ddm": {

@@ -46,6 +46,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 
 ## Mode kompatibel GenieACS NBI (`/api/v1/acs/nbi`)
 
+**Cara cepat:** NMS → ACS Native → Pengaturan → kartu **Akses NBI** → *Aktifkan NBI*. Kartu menampilkan URL, username `radius`, dan password (token `acs:read,acs:write`, tampil sekali; *Buat ulang password* mencabut yang lama, *Nonaktifkan* mencabut akses). Tidak ada port terpisah — NBI lewat web NMS. Token ini terikat ke akun yang mengaktifkan (butuh izin `view_onus`, `genieacs_manage`, `configure_onu`).
+
 Untuk aplikasi yang sudah bisa bicara ke GenieACS (contoh: **Salfanet Radius**), Native ACS menyediakan lapisan
 yang meniru NBI GenieACS. Aplikasi cukup diarahkan ke alamat NMS dan memakai token Bearer — tanpa ubah kode.
 
