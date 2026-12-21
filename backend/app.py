@@ -141,7 +141,9 @@ def _csrf_protection():
                 '/api/public/register', '/api/public/register/pay',
             )
             # API eksternal ber-token (Bearer) tidak memakai cookie sesi → tidak rentan CSRF.
-            bearer_api = request.path.startswith('/api/v1/') and request.headers.get('Authorization', '').startswith('Bearer ')
+            _authz = request.headers.get('Authorization', '')
+            bearer_api = request.path.startswith('/api/v1/') and (
+                _authz.startswith('Bearer ') or (request.path.startswith('/api/v1/acs/nbi/') and _authz.startswith('Basic ')))
             if request.path not in _csrf_exempt and not bearer_api:
                 return jsonify({'error': 'Missing X-Requested-With header'}), 403
 

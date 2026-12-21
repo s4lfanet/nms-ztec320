@@ -10,6 +10,7 @@ punya konsep itu, Native ACS memakai Provisioning/Preset sendiri). Download firm
 Aturan keamanan sama dengan `routes_api_acs`: pemilik token wajib punya izin, parameter yang boleh ditulis
 dibatasi daftar `acs_config`, nilai rahasia tidak pernah dikembalikan, factory reset hanya untuk token yang
 secara eksplisit memiliki kemampuan `acs:reset`."""
+import base64
 import json
 import re
 import time
@@ -33,6 +34,19 @@ MAX_NAMES = 64
 _NAME_RE = re.compile(r'^[A-Za-z0-9_.\-{}]{3,256}$')
 _RPC_NAME = {'GetParameterValues': 'getParameterValues', 'SetParameterValues': 'setParameterValues', 'Reboot': 'reboot',
              'FactoryReset': 'factoryReset', 'Download': 'download', 'AddObject': 'addObject', 'DeleteObject': 'deleteObject'}
+
+
+@bp.before_request
+def _basic_as_token():
+    """Klien GenieACS memakai HTTP Basic. Di sini kata sandi Basic = token API (username bebas), sehingga Radius
+    cukup mengisi username apa saja dan kata sandi = token tanpa mengubah kode klien."""
+    auth = request.headers.get('Authorization', '')
+    if auth.startswith('Basic '):
+        try:
+            _, _, token = base64.b64decode(auth[6:].strip(), validate=True).decode('utf-8').partition(':')
+        except (ValueError, UnicodeDecodeError):
+            return jsonify({'success': False, 'message': 'Authorization Basic tidak valid'}), 401
+        request.environ['HTTP_AUTHORIZATION'] = f'Bearer {token}'
 
 
 def _err(msg, code=400):

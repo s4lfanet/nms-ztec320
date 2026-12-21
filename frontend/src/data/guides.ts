@@ -777,7 +777,7 @@ export const guides: Guide[] = [
       },
       {
         title: 'Dipakai Salfanet Radius (mode GenieACS)',
-        content: 'Salfanet Radius bisa memakai Native ACS ini sebagai pengganti GenieACS. Di NMS: **Kustomisasi** → buat token dengan kemampuan `acs:read,acs:write` (tambah `acs:reset` hanya bila Radius perlu factory reset). Di Radius: **Pengaturan → GenieACS** → pilih penyedia *Native ACS (NMS)*, isi alamat `http://<ip-nms>:<port>/api/v1/acs/nbi` dan token, lalu tekan **Tes koneksi**. Preset, Provision, dan Virtual Parameter tidak dipakai di mode ini — atur lewat tab Provisioning/Preset di NMS. Detail endpoint ada di `docs/acs/NBI_API.md`.',
+        content: 'Salfanet Radius bisa memakai Native ACS ini sebagai pengganti GenieACS. Di NMS: **Kustomisasi** → buat token dengan kemampuan `acs:read,acs:write` (tambah `acs:reset` hanya bila Radius perlu factory reset). Di Radius: **Pengaturan → GenieACS** → pilih penyedia *Native ACS (NMS)*, isi alamat `http://<ip-nms>:<port>/api/v1/acs/nbi`, username bebas (mis. `radius`), dan kata sandi = token, lalu tekan **Tes koneksi**. Preset, Provision, dan Virtual Parameter tidak dipakai di mode ini — atur lewat tab Provisioning/Preset di NMS. Detail endpoint ada di `docs/acs/NBI_API.md`.',
       },
     ],
     tips: [

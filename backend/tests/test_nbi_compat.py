@@ -139,3 +139,18 @@ def test_cancel_task_and_unsupported_collections(client, monkeypatch):
         assert client.put(f'{B}/{coll}/x', json={}, headers=w).status_code == 501
     assert client.delete(B + '/devices/abc', headers=w).status_code == 501
     assert client.delete(B + '/faults/abc', headers=w).status_code == 501
+
+
+def test_basic_auth_password_is_token(client):
+    import base64
+    with app.app_context():
+        _seed()
+    h = _token('acs:read,acs:write')
+    tok = h['Authorization'][7:]
+    basic = {'Authorization': 'Basic ' + base64.b64encode(f'radius:{tok}'.encode()).decode()}
+    assert client.get(B + '/devices', headers=basic).status_code == 200
+    bad = {'Authorization': 'Basic ' + base64.b64encode(b'radius:salah').decode()}
+    assert client.get(B + '/devices', headers=bad).status_code == 401
+    assert client.get(B + '/devices', headers={'Authorization': 'Basic !!!'}).status_code == 401
+    # tulis lewat Basic tidak terhambat CSRF (tanpa header X-Requested-With)
+    assert client.delete(B + '/tasks/999', headers=basic).status_code == 404
