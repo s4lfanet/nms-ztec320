@@ -28,10 +28,14 @@ class AcsRejected(Exception):
 
 
 def _conn():
-    """(url, token) — environment dulu, lalu supervisor NMS."""
+    """(url, token) — environment, lalu pengaturan remote (acs_remote), lalu supervisor NMS."""
     tok = os.environ.get('ACS_INTERNAL_TOKEN', '').strip()
     if tok:
         return (os.environ.get('ACS_INTERNAL_URL') or DEFAULT_URL).rstrip('/'), tok
+    import acs_remote
+    r_url, r_tok = acs_remote.load()
+    if r_url and r_tok:
+        return r_url, r_tok
     import acs_supervisor
     url, tok = acs_supervisor.client_config()
     return (url or DEFAULT_URL), (tok or '')
@@ -81,6 +85,23 @@ def cancel_task(task_id, by=None):
 
 def status():
     return _call('GET', '/api/v1/status')
+
+
+def probe(url, token):
+    """Uji koneksi ke ACS tertentu (tanpa menyimpan). Mengembalikan {'status':…, 'version':…}."""
+    try:
+        r = httpx.get(url.rstrip('/') + '/api/v1/status', timeout=TIMEOUT, headers={'Authorization': f'Bearer {token}'})
+    except httpx.HTTPError as e:
+        raise AcsUnavailable(f'tidak dapat terhubung ke {url}: {e.__class__.__name__}') from e
+    if r.status_code == 401:
+        raise AcsRejected(401, 'token ditolak oleh ACS (periksa ACS_INTERNAL_TOKEN di server ACS)')
+    if r.status_code >= 400:
+        raise AcsUnavailable(f'ACS menjawab HTTP {r.status_code}')
+    try:
+        data = r.json()
+    except ValueError as e:
+        raise AcsUnavailable('jawaban bukan JSON; pastikan alamat mengarah ke port API internal ACS') from e
+    return data
 
 
 _KEY_OK = set('abcdefghijklmnopqrstuvwxyz0123456789-')

@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [ACS di Server Terpisah - Pengaturan] - 2026-12-21
+### Ditambahkan
+- Native ACS → Pengaturan: kartu **ACS di server terpisah** (alamat API internal + token, tes koneksi, hapus untuk kembali ke ACS lokal). Token disimpan terenkripsi. Tahap awal pemisahan Native ACS jadi aplikasi mandiri (repo `s4lfanet/native-acs-rust`): perintah (tugas, connection request) sudah mengikuti ACS terpisah; sinkronisasi data menyusul.
+
+
 ## [Kartu Akses NBI] - 2026-12-21
 
 ### Ditambahkan

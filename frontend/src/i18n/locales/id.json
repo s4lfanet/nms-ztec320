@@ -3902,6 +3902,24 @@
       "rotateConfirm": "Password lama langsung tidak berlaku. Lanjut?",
       "disableConfirm": "Aplikasi yang memakai NBI (mis. Radius) akan berhenti terhubung. Lanjut?",
       "hint": "Di Salfanet Radius: Pengaturan GenieACS → Native ACS (Salfanet NMS), isi URL, username, dan password di atas. Akses ini hanya baca/tulis dasar; factory reset tidak diizinkan."
+    },
+    "remote": {
+      "title": "ACS di server terpisah",
+      "desc": "Pakai Native ACS yang berjalan di server lain (aplikasi mandiri). Isi alamat API internal dan token dari server ACS tersebut.",
+      "mode": "Mode",
+      "modeLocal": "ACS lokal (bawaan NMS)",
+      "modeRemote": "ACS terpisah",
+      "env": "Variabel lingkungan ACS_INTERNAL_TOKEN aktif dan mengalahkan pengaturan ini.",
+      "url": "Alamat API internal ACS",
+      "token": "Token (ACS_INTERNAL_TOKEN)",
+      "tokenKeep": "Token tersimpan — kosongkan untuk mempertahankan",
+      "test": "Tes koneksi",
+      "save": "Simpan",
+      "saved": "Pengaturan ACS terpisah disimpan",
+      "ok": "Terhubung ke ACS {{v}}",
+      "clear": "Hapus & kembali ke ACS lokal",
+      "clearConfirm": "Hapus pengaturan ACS terpisah dan kembali memakai ACS lokal?",
+      "hint": "Token disimpan terenkripsi dan tidak pernah ditampilkan lagi. Saat ini hanya perintah (tugas, connection request) yang dikirim ke ACS terpisah; sinkronisasi data menyusul."
     }
   },
   "ddm": {

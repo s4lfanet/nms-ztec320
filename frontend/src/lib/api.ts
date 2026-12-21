@@ -266,6 +266,9 @@ export const api = {
   acsTasks: (p: { status?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; tasks: AcsTaskRow[] }>(`/api/acs/tasks?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`),
   acsProfiles: () => request<{ success: boolean; reachable: boolean; message?: string; profiles: AcsProfileInfo[] }>('/api/acs/profiles'),
   acsSettings: () => request<{ success: boolean; service: AcsServiceInfo; map_minutes: number; autorefresh_hours: number; internal_url: string }>('/api/acs/settings'),
+  acsRemote: () => request<AcsRemote>('/api/acs/remote'),
+  acsRemoteSet: (body: { url?: string; token?: string; clear?: boolean }) => request<AcsRemote>('/api/acs/remote', { method: 'POST', body: JSON.stringify(body) }),
+  acsRemoteTest: (body: { url?: string; token?: string }) => request<AcsRemoteTest>('/api/acs/remote/test', { method: 'POST', body: JSON.stringify(body) }),
   acsNbiAccess: () => request<NbiAccess>('/api/acs/nbi-access'),
   acsNbiAccessSet: (enabled: boolean) => request<NbiAccess>('/api/acs/nbi-access', { method: 'POST', body: JSON.stringify({ enabled }) }),
   acsSaveSettings: (map_minutes: number, autorefresh_hours?: number) => request<{ success: boolean; map_minutes: number; autorefresh_hours: number }>('/api/acs/settings', { method: 'PUT', body: JSON.stringify(autorefresh_hours === undefined ? { map_minutes } : { map_minutes, autorefresh_hours }) }),
@@ -1800,4 +1803,6 @@ export interface DnsOverview {
   server_time: string;
 }
 
+export interface AcsRemote { success: boolean; url: string; token_set: boolean; env_override: boolean; active: boolean }
+export interface AcsRemoteTest { success: boolean; error?: string; info?: Record<string, unknown> }
 export interface NbiAccess { success: boolean; enabled: boolean; username: string; path: string; prefix: string; owner: string; last_used_at: string | null; last_used_ip: string; missing_perms: string[]; password?: string }

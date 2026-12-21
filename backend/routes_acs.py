@@ -13,6 +13,8 @@ import json
 from datetime import datetime, timedelta, timezone
 import time
 
+import os
+
 import acs_client
 import acs_config
 import acs_state
@@ -348,6 +350,65 @@ def nbi_access_set():
     if password:
         out['password'] = password
     return jsonify(out)
+
+
+# ── ACS di server terpisah (mode remote) ─────────────────────────────────────
+def _remote_payload():
+    import acs_remote
+    url, tok = acs_remote.load()
+    env = bool(os.environ.get('ACS_INTERNAL_TOKEN', '').strip())
+    return {'success': True, 'url': url, 'token_set': bool(tok), 'env_override': env,
+            'active': bool(url and tok) and not env}
+
+
+@bp.route('/api/acs/remote', methods=['GET'])
+@login_required
+@permission_required(_MANAGE)
+def remote_get():
+    return jsonify(_remote_payload())
+
+
+@bp.route('/api/acs/remote', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def remote_set():
+    """Simpan URL + token ACS terpisah. Token kosong = pertahankan yang lama; `clear` = hapus (kembali ke ACS lokal)."""
+    import acs_remote
+    d = request.get_json(silent=True) or {}
+    try:
+        if d.get('clear'):
+            acs_remote.clear()
+        else:
+            token = (d.get('token') or '').strip()
+            if token and len(token) < 24:
+                return jsonify({'success': False, 'error': 'token minimal 24 karakter'}), 400
+            acs_remote.save(url=d.get('url', ''), token=token if token else None)
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    log_action('acs_remote', 'acs', detail='dihapus' if d.get('clear') else 'diatur')
+    return jsonify(_remote_payload())
+
+
+@bp.route('/api/acs/remote/test', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def remote_test():
+    """Uji koneksi. Memakai URL/token dari body; token kosong = token tersimpan."""
+    import acs_remote
+    d = request.get_json(silent=True) or {}
+    saved_url, saved_tok = acs_remote.load()
+    try:
+        url = acs_remote.normalize_url(d.get('url') or saved_url)
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    token = (d.get('token') or '').strip() or saved_tok
+    if not token:
+        return jsonify({'success': False, 'error': 'token belum diisi'}), 400
+    try:
+        info = acs_client.probe(url, token)
+    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
+        return jsonify({'success': False, 'error': str(e)}), 200
+    return jsonify({'success': True, 'info': info})
 
 
 @bp.route('/api/acs/silent', methods=['GET'])
