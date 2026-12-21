@@ -725,11 +725,11 @@ export const guides: Guide[] = [
     category: 'ACS',
     page: '/dashboard/acs',
     title: 'Panduan Native ACS',
-    description: 'Server TR-069 bawaan NMS: kelola modem, tag, firmware, provisioning, preset, dan workflow',
+    description: 'Server TR-069 bawaan NMS: kelola modem, tag, provisioning, preset, dan workflow',
     steps: [
       {
         title: 'Apa itu Native ACS',
-        content: 'Native ACS adalah server TR-069/CWMP bawaan NMS (ditulis dengan Rust). Modem melapor (**Inform**) ke ACS ini, lalu NMS bisa membaca parameter, mengubah setelan, reboot, dan upgrade firmware. **GenieACS eksternal tidak wajib** — semua fitur di panduan ini jalan tanpanya.\n\nURL ACS yang diisi di modem: `http://<IP server NMS>:<port CWMP>/` (port lihat tab **Pengaturan**). Interval Inform paling pas **300 detik**.',
+        content: 'Native ACS adalah server TR-069/CWMP bawaan NMS (ditulis dengan Rust). Modem melapor (**Inform**) ke ACS ini, lalu NMS bisa membaca parameter, mengubah setelan, dan reboot. **GenieACS eksternal tidak wajib** — semua fitur di panduan ini jalan tanpanya.\n\nURL ACS yang diisi di modem: `http://<IP server NMS>:<port CWMP>/` (port lihat tab **Pengaturan**). Interval Inform paling pas **300 detik**.',
       },
       {
         title: 'Tab Ringkasan',
@@ -745,15 +745,11 @@ export const guides: Guide[] = [
       },
       {
         title: 'Detail Modem',
-        content: 'Klik modem untuk melihat hardware, jumlah Inform, parameter (RX/TX optik, PPPoE, WiFi, host), dan **Label** (nama bebas). Dari sini bisa: **Ambil parameter** (refresh), reboot, ganti SSID/password, upgrade firmware, dan membuka ONU terkait.\n\nSerial dan MAC modem ditampilkan dan dipakai untuk pemetaan. Parameter yang ditandai **rahasia** tidak pernah disimpan; password Connection Request hanya disimpan sementara di memori.',
+        content: 'Klik modem untuk melihat hardware, jumlah Inform, parameter (RX/TX optik, PPPoE, WiFi, host), dan **Label** (nama bebas). Dari sini bisa: **Ambil parameter** (refresh), reboot, ganti SSID/password, dan membuka ONU terkait. Versi firmware modem ditampilkan, tetapi upgrade firmware tidak tersedia di NMS.\n\nSerial dan MAC modem ditampilkan dan dipakai untuk pemetaan. Parameter yang ditandai **rahasia** tidak pernah disimpan; password Connection Request hanya disimpan sementara di memori.',
       },
       {
         title: 'Tab Tugas & Fault',
-        content: '**Tugas** = antrean perintah ke modem (refresh, set parameter, reboot, firmware). Perintah dikirim saat modem lapor atau lewat Connection Request. Tugas yang gagal diulang bertahap (jeda 1 menit, 2, 4, … maks 1 jam).\n\n**Fault** berisi tugas gagal/tak pasti. Setelah penyebabnya dibereskan, klik **Tandai ditangani** (atau **Tandai semua ditangani**).',
-      },
-      {
-        title: 'Tab Berkas (firmware)',
-        content: 'Unggah firmware atau konfigurasi di sini, lalu pilih saat upgrade modem — tidak perlu mengetik URL manual. Tiap berkas punya URL unduhan yang bisa disalin dan penghitung unduhan.\n\nIsi **Alamat unduhan untuk modem** dengan alamat NMS yang bisa dijangkau modem (mis. IP LAN server). Jika NMS di belakang nginx, pastikan `client_max_body_size` cukup besar untuk file firmware.',
+        content: '**Tugas** = antrean perintah ke modem (refresh, set parameter, reboot). Perintah dikirim saat modem lapor atau lewat Connection Request. Tugas yang gagal diulang bertahap (jeda 1 menit, 2, 4, … maks 1 jam).\n\n**Fault** berisi tugas gagal/tak pasti. Setelah penyebabnya dibereskan, klik **Tandai ditangani** (atau **Tandai semua ditangani**).',
       },
       {
         title: 'Tab Profil',

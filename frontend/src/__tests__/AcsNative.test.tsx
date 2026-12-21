@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
 
-const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsFirmware: vi.fn(), acsFiles: vi.fn(), acsTags: vi.fn(), acsSilent: vi.fn(), acsTagRules: vi.fn(), acsPresets: vi.fn(), acsPresetSave: vi.fn(), acsProvRules: vi.fn(), acsSetTagRules: vi.fn(), acsApplyTagRules: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
+const m = vi.hoisted(() => ({ acsOverview: vi.fn(), acsDevices: vi.fn(), acsTags: vi.fn(), acsSilent: vi.fn(), acsTagRules: vi.fn(), acsPresets: vi.fn(), acsPresetSave: vi.fn(), acsProvRules: vi.fn(), acsSetTagRules: vi.fn(), acsApplyTagRules: vi.fn(), acsTasks: vi.fn(), acsProfiles: vi.fn(), acsSettings: vi.fn(), acsEnrolment: vi.fn(), acsEnrolApprove: vi.fn(), acsEnrolDismiss: vi.fn(), acsService: vi.fn(), acsSaveService: vi.fn(), acsRestartService: vi.fn() }));
 vi.mock('../lib/api', async (orig) => {
   const mod = await orig<typeof import('../lib/api')>();
   return { ...mod, api: { ...mod.api, ...Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])) } };
@@ -32,7 +32,7 @@ function renderIt() {
 }
 
 describe('Halaman Native ACS', () => {
-  beforeEach(() => { Object.values(m).forEach(f => f.mockReset()); i18n.changeLanguage('id'); m.acsOverview.mockResolvedValue(overview); m.acsService.mockResolvedValue(svc); m.acsFiles.mockResolvedValue({ success: true, files: [], max_mb: 256, base_url: '' }); m.acsTags.mockResolvedValue({ success: true, tags: [] }); m.acsSilent.mockResolvedValue({ success: true, total: 0, never: 0, buckets: [] }); });
+  beforeEach(() => { Object.values(m).forEach(f => f.mockReset()); i18n.changeLanguage('id'); m.acsOverview.mockResolvedValue(overview); m.acsService.mockResolvedValue(svc); m.acsTags.mockResolvedValue({ success: true, tags: [] }); m.acsSilent.mockResolvedValue({ success: true, total: 0, never: 0, buckets: [] }); });
 
   it('ringkasan menampilkan angka nyata dan status layanan tidak terjangkau', async () => {
     renderIt();
@@ -41,20 +41,13 @@ describe('Halaman Native ACS', () => {
     expect(screen.getByText('zte-tr098 · belum terverifikasi')).toBeTruthy();
   });
 
-  it('daftar perangkat menampilkan kandidat dan firmware butuh kata konfirmasi', async () => {
+  it('daftar perangkat tidak lagi menawarkan upgrade firmware', async () => {
     m.acsDevices.mockResolvedValue({ success: true, total: 1, page: 1, per_page: 50, devices: [device] });
-    m.acsFirmware.mockResolvedValue({ success: true, task: { id: 1 } });
     renderIt();
+    expect(screen.queryByRole('tab', { name: 'Berkas' })).toBeNull();
     fireEvent.click(await screen.findByRole('tab', { name: 'Perangkat' }));
     expect(await screen.findByText(/pel-3/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Firmware/ }));
-    fireEvent.change(screen.getByPlaceholderText('https://…/firmware.bin'), { target: { value: 'https://fw/x.bin' } });
-    const btns = screen.getAllByRole('button', { name: /Firmware/ });
-    const submit = btns[btns.length - 1] as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
-    fireEvent.change(screen.getByRole('textbox', { name: /UPGRADE FIRMWARE/ }), { target: { value: 'UPGRADE FIRMWARE' } });
-    fireEvent.click(submit);
-    await waitFor(() => expect(m.acsFirmware).toHaveBeenCalledWith(5, { url: 'https://fw/x.bin' }, 'UPGRADE FIRMWARE'));
+    expect(screen.queryByRole('button', { name: /Firmware/ })).toBeNull();
   });
 
   it('laporan modem diam: klik ambang membuka daftar dengan filter diam dan jumlah hari', async () => {
@@ -93,22 +86,6 @@ describe('Halaman Native ACS', () => {
     expect(screen.getByText(/Cocok \(dry-run\): 4/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Jalankan sungguhan' }));
     await waitFor(() => expect(m.acsPresetSave).toHaveBeenCalledWith(3, { mode: 'apply', confirm: 'AKTIFKAN PRESET' }));
-  });
-
-  it('firmware bisa dipilih dari repositori berkas (kirim file_id, bukan URL)', async () => {
-    m.acsDevices.mockResolvedValue({ success: true, total: 1, page: 1, per_page: 50, devices: [device] });
-    m.acsFiles.mockResolvedValue({ success: true, max_mb: 256, base_url: 'http://x', files: [{ id: 7, filename: 'HG8145V5.bin', file_type: '1 Firmware Upgrade Image', description: null, size: 2097152, sha256: 'ab'.repeat(32), downloads: 0, last_download_at: null, created_at: null, created_by: 'a' }] });
-    m.acsFirmware.mockResolvedValue({ success: true, task: { id: 2 } });
-    renderIt();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Perangkat' }));
-    expect(await screen.findByText(/pel-3/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Firmware/ }));
-    fireEvent.change(await screen.findByRole('combobox', { name: /Berkas firmware/ }), { target: { value: '7' } });
-    expect(screen.queryByPlaceholderText('https://…/firmware.bin')).toBeNull();
-    const btns = screen.getAllByRole('button', { name: /Firmware/ });
-    fireEvent.change(screen.getByRole('textbox', { name: /UPGRADE FIRMWARE/ }), { target: { value: 'UPGRADE FIRMWARE' } });
-    fireEvent.click(btns[btns.length - 1]);
-    await waitFor(() => expect(m.acsFirmware).toHaveBeenCalledWith(5, { file_id: 7 }, 'UPGRADE FIRMWARE'));
   });
 
   it('daftar perangkat menampilkan status, RX dan tautan ke halaman detail', async () => {

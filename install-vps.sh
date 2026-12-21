@@ -294,8 +294,7 @@ server {
     listen 80;
     server_name _;
 
-    # Upload firmware/berkas Native ACS (Native ACS → Berkas). UI sudah mengunggah per potongan,
-    # batas ini hanya pengaman untuk unggah langsung (default nginx 1 MB).
+    # Pengaman upload (restore backup, logo, dll.); default nginx hanya 1 MB.
     client_max_body_size 300m;
 
     # Gzip
@@ -498,7 +497,6 @@ echo "    Aktifkan di: Native ACS → Pengaturan → Layanan. URL ACS untuk mode
 echo "      http://${SERVER_IP}:7547/   (port CWMP bisa diubah di Pengaturan)"
 echo "    Buka port 7547/tcp HANYA untuk jaringan manajemen modem, mis. bila memakai ufw:"
 echo "      ufw allow from <jaringan-modem> to any port 7547 proto tcp"
-echo "    Firmware: unggah di Native ACS → Berkas (otomatis per potongan, tanpa ubah nginx)."
 echo ""
 echo "  Next steps:"
 echo "    1. Add your OLT via Settings > OLT Settings"

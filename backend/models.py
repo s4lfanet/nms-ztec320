@@ -1723,24 +1723,6 @@ class AcsDeviceTag(db.Model):
     )
 
 
-class AcsFile(db.Model):
-    """Berkas firmware/konfigurasi yang diunggah ke NMS dan disajikan ke modem lewat URL ber-token
-    (`/acs-files/<id>/<token>/<nama>`) — padanan file server GenieACS. Isi berkas ada di disk
-    (`instance/acs_files/<id>.bin`), bukan di DB. Tabel milik NMS (`db.create_all()`)."""
-    __tablename__ = 'acs_file'
-    id = db.Column(db.Integer, primary_key=True)
-    filename = db.Column(db.String(100), nullable=False)
-    file_type = db.Column(db.String(40), nullable=False)       # '1 Firmware Upgrade Image' | '3 Vendor Configuration File'
-    description = db.Column(db.String(200), nullable=True)
-    size = db.Column(db.BigInteger, nullable=False, default=0)
-    sha256 = db.Column(db.String(64), nullable=False, default='')
-    token = db.Column(db.String(64), nullable=False)
-    downloads = db.Column(db.Integer, nullable=False, default=0)
-    last_download_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False)
-    created_by = db.Column(db.String(100), nullable=True)
-
-
 class AcsFaultAck(db.Model):
     """Fault (tugas ACS `failed`) yang sudah ditandai ditangani; baris tugasnya sendiri tidak diubah."""
     __tablename__ = 'acs_fault_ack'

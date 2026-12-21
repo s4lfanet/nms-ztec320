@@ -3688,7 +3688,6 @@
       "settings": "Pengaturan",
       "provision": "Provisioning",
       "faults": "Fault",
-      "files": "Berkas",
       "presets": "Preset"
     },
     "svcNotConfigured": "Layanan Native ACS belum dikonfigurasi di NMS (ACS_INTERNAL_TOKEN). Data yang sudah ada tetap tampil.",
@@ -3734,11 +3733,6 @@
       "exact": "cocok persis — menunggu rekonsiliasi",
       "high": "cocok tinggi — menunggu rekonsiliasi"
     },
-    "firmware": "Firmware",
-    "fwTitle": "Upgrade firmware lewat ACS",
-    "fwWarn": "Modem {{dev}} akan mengunduh dan memasang firmware dari URL ini lalu reboot. Firmware yang salah bisa membuat modem tidak bisa dipakai. Pastikan file cocok dengan model & sudah diuji.",
-    "fwUrl": "URL file firmware (http/https)",
-    "fwQueued": "Perintah upgrade dikirim saat Inform berikutnya",
     "prev": "Sebelumnya",
     "next": "Berikutnya",
     "page": "Hal {{p}}/{{n}} · {{total}} data",
@@ -3850,26 +3844,6 @@
       "ackAll": "Tandai semua ditangani ({{n}})",
       "acked": "{{n}} fault ditandai ditangani",
       "clearCode": "Kode {{code}} ✕"
-    },
-    "files": {
-      "pick": "Berkas firmware",
-      "manual": "— URL manual —",
-      "upload": "Unggah berkas",
-      "file": "Berkas (maks {{n}} MB)",
-      "type": "Jenis",
-      "firmware": "Firmware",
-      "config": "Konfigurasi",
-      "desc": "Keterangan",
-      "uploadBtn": "Unggah",
-      "uploaded": "Berkas diunggah",
-      "copied": "URL disalin",
-      "copy": "Salin URL",
-      "none": "Belum ada berkas. Unggah firmware agar bisa dipilih saat upgrade modem.",
-      "dl": "{{n}}× diunduh",
-      "delTitle": "Hapus berkas?",
-      "delMsg": "{{name}} akan dihapus dan URL-nya tidak berlaku lagi.",
-      "baseTitle": "Alamat unduhan untuk modem",
-      "baseHint": "Alamat NMS yang bisa dijangkau modem (mis. IP LAN server). Kosong = alamat yang kamu pakai sekarang. Localhost ditolak untuk firmware."
     },
     "silent": {
       "title": "Modem diam (tidak Inform)",

@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [Hapus upgrade firmware Native ACS] - 2026-12-21
+
+### Dihapus
+- Fitur upgrade firmware di Native ACS (tombol Firmware per modem) dan tab **Berkas** beserta unggah/unduh berkasnya. Versi firmware modem tetap tampil.
+- Panduan dan dokumen deployment ACS disesuaikan.
+
+
 ## [Unggah firmware ACS & installer] - 2026-12-21
 
 ### Diperbaiki
