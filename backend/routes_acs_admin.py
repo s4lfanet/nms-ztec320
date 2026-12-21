@@ -5,9 +5,11 @@ menyatakannya (`service.reachable=false`)."""
 import hashlib
 import hmac
 import ipaddress
+import json
 import os
 import re
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
@@ -672,6 +674,167 @@ def files_upload():
         raise
     log_action('acs_file_upload', 'acs', target=name, detail=f'{size} byte sha256={f.sha256[:12]}')
     return jsonify({'success': True, 'file': _file_dict(f, True)}), 201
+
+
+# --- Unggah bertahap: potongan kecil (< batas body nginx bawaan 1 MB) agar jalan tanpa mengubah nginx ---
+CHUNK_BYTES = 512 * 1024
+CHUNK_TTL_S = 6 * 3600
+_UID_RE = re.compile(r'^[0-9a-f]{24}$')
+
+
+def _cu_paths(uid):
+    d = _files_dir()
+    return os.path.join(d, f'.cu-{uid}.json'), os.path.join(d, f'.cu-{uid}.part')
+
+
+def _cu_load(uid):
+    """Metadata unggahan milik user yang sedang login, atau (None, respons galat)."""
+    if not _UID_RE.match(uid or ''):
+        return None, (jsonify({'success': False, 'message': 'upload_id tidak valid'}), 400)
+    meta_p, _ = _cu_paths(uid)
+    try:
+        with open(meta_p, encoding='utf-8') as fh:
+            meta = json.load(fh)
+    except (OSError, ValueError):
+        return None, (jsonify({'success': False, 'message': 'unggahan tidak ditemukan atau kedaluwarsa'}), 404)
+    if meta.get('user') != current_user.username:
+        return None, (jsonify({'success': False, 'message': 'unggahan tidak ditemukan atau kedaluwarsa'}), 404)
+    return meta, None
+
+
+def _cu_drop(uid):
+    for p in _cu_paths(uid):
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+
+
+def _cu_sweep():
+    """Buang sisa unggahan yang ditinggalkan (tab ditutup di tengah jalan)."""
+    d = _files_dir()
+    now = time.time()
+    for n in os.listdir(d):
+        if n.startswith('.cu-'):
+            try:
+                if now - os.path.getmtime(os.path.join(d, n)) > CHUNK_TTL_S:
+                    os.remove(os.path.join(d, n))
+            except OSError:
+                pass
+
+
+def _cu_gate():
+    if not current_user.has_permission('configure_onu'):
+        return jsonify({'success': False, 'message': 'butuh izin configure_onu'}), 403
+    return None
+
+
+@bp.route('/api/acs/files/chunked', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def files_chunk_start():
+    deny = _cu_gate()
+    if deny:
+        return deny
+    data = request.get_json(silent=True) or {}
+    name = _safe_name(data.get('filename'))
+    ftype = data.get('file_type') or FW_TYPE
+    desc = str(data.get('description') or '').strip()[:200] or None
+    try:
+        size = int(data.get('size'))
+    except (TypeError, ValueError):
+        size = 0
+    if not name or ftype not in FILE_TYPES:
+        return jsonify({'success': False, 'message': 'filename dan file_type (firmware/konfigurasi) wajib'}), 400
+    if size <= 0 or size > MAX_FILE_MB * 1024 * 1024:
+        return jsonify({'success': False, 'message': f'ukuran berkas harus 1 byte sampai {MAX_FILE_MB} MB'}), 400
+    if AcsFile.query.count() >= MAX_FILES:
+        return jsonify({'success': False, 'message': f'maksimal {MAX_FILES} berkas; hapus yang tidak dipakai'}), 400
+    os.makedirs(_files_dir(), exist_ok=True)
+    _cu_sweep()
+    uid = secrets.token_hex(12)
+    meta_p, part_p = _cu_paths(uid)
+    with open(part_p, 'wb'):
+        pass
+    with open(meta_p, 'w', encoding='utf-8') as fh:
+        json.dump({'user': current_user.username, 'name': name, 'type': ftype, 'desc': desc, 'size': size}, fh)
+    return jsonify({'success': True, 'upload_id': uid, 'chunk_bytes': CHUNK_BYTES}), 201
+
+
+@bp.route('/api/acs/files/chunked/<uid>', methods=['PUT'])
+@login_required
+@permission_required(_MANAGE)
+def files_chunk_put(uid):
+    """Tambah satu potongan di akhir berkas. `offset` harus sama dengan jumlah byte yang sudah diterima (berurutan)."""
+    deny = _cu_gate()
+    if deny:
+        return deny
+    meta, err = _cu_load(uid)
+    if err:
+        return err
+    _, part_p = _cu_paths(uid)
+    got = os.path.getsize(part_p) if os.path.exists(part_p) else 0
+    try:
+        offset = int(request.args.get('offset', ''))
+    except ValueError:
+        offset = -1
+    if offset != got:
+        return jsonify({'success': False, 'message': 'offset tidak sesuai', 'received': got}), 409
+    body = request.get_data(cache=False)
+    if not body or len(body) > CHUNK_BYTES:
+        return jsonify({'success': False, 'message': f'potongan harus 1 sampai {CHUNK_BYTES} byte'}), 400
+    if got + len(body) > meta['size']:
+        return jsonify({'success': False, 'message': 'melebihi ukuran yang dinyatakan'}), 400
+    with open(part_p, 'ab') as out:
+        out.write(body)
+    return jsonify({'success': True, 'received': got + len(body)})
+
+
+@bp.route('/api/acs/files/chunked/<uid>/finish', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def files_chunk_finish(uid):
+    deny = _cu_gate()
+    if deny:
+        return deny
+    meta, err = _cu_load(uid)
+    if err:
+        return err
+    _, part_p = _cu_paths(uid)
+    size = os.path.getsize(part_p) if os.path.exists(part_p) else 0
+    if size != meta['size']:
+        return jsonify({'success': False, 'message': f'berkas belum lengkap ({size}/{meta["size"]} byte)', 'received': size}), 409
+    h = hashlib.sha256()
+    with open(part_p, 'rb') as fh:
+        for blk in iter(lambda: fh.read(1024 * 1024), b''):
+            h.update(blk)
+    try:
+        f = AcsFile(filename=meta['name'], file_type=meta['type'], description=meta['desc'], size=size, sha256=h.hexdigest(),
+                    token=secrets.token_urlsafe(24), created_at=_now(), created_by=current_user.username)
+        db.session.add(f)
+        db.session.flush()
+        os.replace(part_p, os.path.join(_files_dir(), f'{f.id}.bin'))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    _cu_drop(uid)
+    log_action('acs_file_upload', 'acs', target=meta['name'], detail=f'{size} byte sha256={f.sha256[:12]} (bertahap)')
+    return jsonify({'success': True, 'file': _file_dict(f, True)}), 201
+
+
+@bp.route('/api/acs/files/chunked/<uid>', methods=['DELETE'])
+@login_required
+@permission_required(_MANAGE)
+def files_chunk_abort(uid):
+    deny = _cu_gate()
+    if deny:
+        return deny
+    meta, err = _cu_load(uid)
+    if err:
+        return err
+    _cu_drop(uid)
+    return jsonify({'success': True})
 
 
 @bp.route('/api/acs/files/<int:file_id>', methods=['DELETE'])

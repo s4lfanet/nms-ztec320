@@ -296,12 +296,40 @@ export const api = {
   acsSavePins: (pins: string[]) => request<{ success: boolean; pins: string[] }>('/api/acs/pins', { method: 'PUT', body: JSON.stringify({ pins }) }),
   acsSilent: () => request<{ success: boolean; total: number; never: number; buckets: { days: number; count: number }[] }>('/api/acs/silent'),
   acsFiles: () => request<{ success: boolean; files: AcsFileInfo[]; max_mb: number; base_url: string }>('/api/acs/files'),
-  acsFileUpload: async (file: File, fileType: string, description: string) => {
-    const fd = new FormData(); fd.append('file', file); fd.append('file_type', fileType); fd.append('description', description);
-    const res = await fetch(`${BASE}/api/acs/files`, { method: 'POST', body: fd, credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(data.message || `HTTP ${res.status}`, data.error_code, res.status, data);
-    return data as { success: boolean; file: AcsFileInfo };
+  // Unggah bertahap (potongan ≤ 512 KB) agar lolos batas body nginx bawaan 1 MB tanpa mengubah nginx.
+  acsFileUpload: async (file: File, fileType: string, description: string, onProgress?: (pct: number) => void) => {
+    const hdr = { 'X-Requested-With': 'XMLHttpRequest' };
+    const call = async (url: string, init: RequestInit) => {
+      const res = await fetch(`${BASE}${url}`, { credentials: 'include', ...init });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new ApiError(data.message || `HTTP ${res.status}`, data.error_code, res.status, data);
+      return data;
+    };
+    const st = await call('/api/acs/files/chunked', {
+      method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, file_type: fileType, description, size: file.size }),
+    }) as { upload_id: string; chunk_bytes: number };
+    const base = `/api/acs/files/chunked/${st.upload_id}`;
+    try {
+      let off = 0, tries = 0;
+      while (off < file.size) {
+        const end = Math.min(off + st.chunk_bytes, file.size);
+        try {
+          const r = await call(`${base}?offset=${off}`, { method: 'PUT', headers: { ...hdr, 'Content-Type': 'application/octet-stream' }, body: file.slice(off, end) });
+          off = r.received; tries = 0;
+          onProgress?.(Math.round((off / file.size) * 100));
+        } catch (e) {
+          // 409 = server sudah punya lebih banyak/sedikit; sinkronkan lalu lanjut. Gangguan jaringan: ulang maks 3×.
+          const received = e instanceof ApiError && e.status === 409 ? (e.data as { received?: number } | undefined)?.received : undefined;
+          if (typeof received === 'number') { off = received; if (++tries > 3) throw e; continue; }
+          if (e instanceof ApiError || ++tries > 3) throw e;
+        }
+      }
+      return await call(`${base}/finish`, { method: 'POST', headers: hdr }) as { success: boolean; file: AcsFileInfo };
+    } catch (e) {
+      call(base, { method: 'DELETE', headers: hdr }).catch(() => undefined);
+      throw e;
+    }
   },
   acsFileDelete: (id: number) => request<{ success: boolean }>(`/api/acs/files/${id}`, { method: 'DELETE' }),
   acsFilesBaseUrl: (files_base_url: string) => request<{ success: boolean; files_base_url: string }>('/api/acs/settings', { method: 'PUT', body: JSON.stringify({ files_base_url }) }),

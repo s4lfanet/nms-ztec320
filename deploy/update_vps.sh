@@ -60,6 +60,10 @@ server {
     listen 80;
     server_name _;
 
+    # Upload firmware/berkas Native ACS (Native ACS → Berkas). UI sudah mengunggah per potongan,
+    # batas ini hanya pengaman untuk unggah langsung (default nginx 1 MB).
+    client_max_body_size 300m;
+
     # Cloudflare real IP — restore visitor IP from CF headers
     set_real_ip_from 173.245.48.0/20;
     set_real_ip_from 103.21.244.0/22;

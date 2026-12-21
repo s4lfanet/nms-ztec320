@@ -107,3 +107,22 @@ WantedBy=multi-user.target
 | Metrik | `GET 127.0.0.1:7549/metrics` (Bearer token) | `acs_db_write_failures_total` 0 |
 
 Rollback: lihat `ROLLBACK_GUIDE.md`.
+
+## Unggah firmware & port CWMP (VPS lama dan instalasi baru)
+
+**Unggah firmware (Native ACS → Berkas)** sekarang dikirim per potongan ≤ 512 KB, jadi lolos batas body nginx bawaan (1 MB)
+**tanpa mengubah nginx** — cukup Update Sistem. Instalasi baru (`install-vps.sh`, `deploy/vps-setup.sh`) dan `deploy/update_vps.sh`
+juga sudah menyertakan `client_max_body_size 300m;` sebagai pengaman.
+
+Untuk VPS lama yang ingin menyamakan nginx secara manual (opsional):
+
+```bash
+sudo sed -i '0,/server_name .*;/s//&\n    client_max_body_size 300m;/' /etc/nginx/sites-available/salfanet-nms
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**Port CWMP 7547/tcp**: modem harus bisa menjangkau server. Batasi hanya ke jaringan manajemen modem, mis. dengan ufw:
+`sudo ufw allow from <jaringan-modem> to any port 7547 proto tcp`. URL ACS di modem: `http://<IP server>:7547/`.
+
+**Prasyarat biner ACS di VPS**: Linux x86_64 dan akses HTTPS keluar ke GitHub (biner diunduh otomatis saat layanan diaktifkan).
+Untuk arsitektur lain / server tanpa akses GitHub: `cd acs && cargo build --release` atau set `ACS_BINARY=/path/salfanet-acs`.

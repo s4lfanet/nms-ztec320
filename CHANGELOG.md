@@ -2,6 +2,16 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [Unggah firmware ACS & installer] - 2026-12-21
+
+### Diperbaiki
+- Unggah firmware di Native ACS → Berkas kini per potongan dengan indikator persen, sehingga tidak lagi ditolak nginx (galat 413) di VPS lama — cukup Update Sistem.
+
+### Diubah
+- Installer VPS, skrip update, dan Docker nginx menambah `client_max_body_size`; ringkasan akhir installer memeriksa arsitektur dan akses GitHub untuk biner ACS serta menampilkan URL ACS dan petunjuk port 7547.
+- Panduan deployment ACS diperbarui.
+
+
 ## [Panduan diperbarui] - 2026-12-21
 
 ### Ditambahkan
