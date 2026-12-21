@@ -24,7 +24,7 @@ def _norm_tags(raw):
 
 
 def _d(p):
-    return {'id': p.id, 'name': p.name, 'enabled': bool(p.enabled), 'mode': p.mode, 'events': p.events,
+    return {'id': p.id, 'builtin_key': p.builtin_key, 'description': next((b['desc'] for b in ap.BUILTINS if b['key'] == p.builtin_key), ''), 'name': p.name, 'enabled': bool(p.enabled), 'mode': p.mode, 'events': p.events,
             'require_tag': p.require_tag, 'data_model': p.data_model, 'manufacturers': p.manufacturers,
             'products': p.products, 'skip_products': p.skip_products, 'actions': ap.load_actions(p),
             'matched': p.matched or 0, 'executed': p.executed or 0, 'last_run_at': utc_iso(p.last_run_at),
@@ -77,8 +77,23 @@ def _forbidden():
 @login_required
 @permission_required(_VIEW)
 def presets_list():
-    return jsonify({'success': True, 'presets': [_d(p) for p in AcsPreset.query.order_by(AcsPreset.id).all()],
+    rows = AcsPreset.query.order_by(AcsPreset.id).all()
+    have = {p.builtin_key for p in rows}
+    return jsonify({'success': True, 'presets': [_d(p) for p in rows],
+                    'builtins_missing': [b['key'] for b in ap.BUILTINS if b['key'] not in have],
                     'events': list(ap.EVENT_CODES), 'actions': list(ap.ACTION_TYPES), 'max': MAX_PRESETS})
+
+
+@bp.route('/api/acs/presets/seed', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def presets_seed():
+    """Pasang preset (dan aturan Provision) bawaan yang belum ada — semuanya nonaktif + dry_run."""
+    if _forbidden():
+        return jsonify({'success': False, 'message': 'butuh izin configure_onu'}), 403
+    n = ap.seed_builtins(current_user.username)
+    log_action('acs_preset_seed', 'acs', detail=f'{n} preset bawaan')
+    return jsonify({'success': True, 'created': n})
 
 
 @bp.route('/api/acs/presets', methods=['POST'])
@@ -167,3 +182,64 @@ def presets_preview(pid):
     hit = [d for d in devs if ap.device_matches(p, d, tags.get(d.id, set()))]
     return jsonify({'success': True, 'total': len(devs), 'matching': len(hit),
                     'sample': [{'id': d.id, 'serial': d.serial_number, 'model': d.model_name or d.product_class} for d in hit[:10]]})
+
+
+# ---------- Workflow (pembuatan objek: nokia_pppoe, ACL FiberHome, aturan web ZTE) ----------
+WF_CONFIRM = 'JALANKAN WORKFLOW'
+
+
+def _wf(w):
+    import json as _j
+    a = _j.loads(w.args or '{}')
+    return {'id': w.id, 'device_id': w.device_id, 'kind': w.kind, 'status': w.status, 'note': w.note, 'steps': w.steps,
+            'args': {k: v for k, v in a.items() if k != 'has_password'}, 'has_password': bool(w.secret),
+            'created_at': utc_iso(w.created_at), 'finished_at': utc_iso(w.finished_at), 'created_by': w.created_by}
+
+
+@bp.route('/api/acs/devices/<int:did>/workflows', methods=['GET'])
+@login_required
+@permission_required(_VIEW)
+def workflows_list(did):
+    from models import AcsWorkflow
+    rows = AcsWorkflow.query.filter_by(device_id=did).order_by(AcsWorkflow.id.desc()).limit(10).all()
+    return jsonify({'success': True, 'workflows': [_wf(w) for w in rows]})
+
+
+@bp.route('/api/acs/devices/<int:did>/workflows', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def workflows_create(did):
+    import acs_workflows as aw
+    if _forbidden():
+        return jsonify({'success': False, 'message': 'butuh izin configure_onu'}), 403
+    d = db.session.get(AcsDevice, did)
+    if d is None:
+        return jsonify({'success': False, 'message': 'modem tidak ditemukan'}), 404
+    data = request.get_json(silent=True) or {}
+    if data.get('confirm') != WF_CONFIRM:
+        return jsonify({'success': False, 'message': f'butuh konfirmasi "{WF_CONFIRM}"'}), 400
+    args, secret, err = aw.validate_args(data.get('kind'), data.get('args'), d)
+    if err:
+        return jsonify({'success': False, 'message': err}), 400
+    w = aw.create(d, data['kind'], args, secret, current_user.username)
+    if w is None:
+        return jsonify({'success': False, 'message': 'workflow jenis ini sedang berjalan untuk modem ini'}), 409
+    log_action('acs_workflow_create', 'acs', target=f'ACS {d.device_key}', detail=f'{w.kind} #{w.id}')   # tanpa argumen/rahasia
+    return jsonify({'success': True, 'workflow': _wf(w)})
+
+
+@bp.route('/api/acs/workflows/<int:wid>/cancel', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def workflows_cancel(wid):
+    from models import AcsWorkflow
+    if _forbidden():
+        return jsonify({'success': False, 'message': 'butuh izin configure_onu'}), 403
+    w = db.session.get(AcsWorkflow, wid)
+    if w is None:
+        return jsonify({'success': False, 'message': 'workflow tidak ditemukan'}), 404
+    if w.status == 'running':
+        w.status, w.note = 'cancelled', 'dibatalkan operator'
+        w.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.commit()
+    return jsonify({'success': True, 'workflow': _wf(w)})

@@ -22,6 +22,11 @@ export function AcsPresetPanel() {
   const rules = useQuery({ queryKey: ['acs-prov-rules'], queryFn: api.acsProvRules, enabled: canWrite });
   const [draft, setDraft] = useState<Draft | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['acs-presets'] });
+  const seed = useMutation({
+    mutationFn: api.acsPresetSeed,
+    onSuccess: r => { toast.success(t('acsr.seeded', { n: r.created })); refresh(); qc.invalidateQueries({ queryKey: ['acs-prov-rules'] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const save = useMutation({
     mutationFn: (d: Draft) => { const { id, ...body } = d; return api.acsPresetSave(id, body); },
@@ -61,7 +66,12 @@ export function AcsPresetPanel() {
   return (
     <div className="space-y-3">
       <Notice tone="info">{t('acsr.intro')}</Notice>
-      {canWrite && <div className="flex justify-end"><Button icon={<Plus size={14} />} onClick={() => setDraft({ ...EMPTY, actions: [{ type: 'add_tag', tag: '' }] })}>{t('acsr.add')}</Button></div>}
+      {canWrite && (
+        <div className="flex flex-wrap justify-end gap-2">
+          {(q.data?.builtins_missing.length ?? 0) > 0 && <Button variant="secondary" loading={seed.isPending} onClick={() => seed.mutate()}>{t('acsr.seed')}</Button>}
+          <Button icon={<Plus size={14} />} onClick={() => setDraft({ ...EMPTY, actions: [{ type: 'add_tag', tag: '' }] })}>{t('acsr.add')}</Button>
+        </div>
+      )}
       {list.length === 0 ? <EmptyState icon={Plus} title={t('acsr.empty')} description={t('acsr.emptyDesc')} /> : list.map(p => (
         <Card key={p.id}>
           <div className="space-y-2 text-xs">
@@ -71,12 +81,13 @@ export function AcsPresetPanel() {
                 {!p.enabled ? t('acsr.off') : p.mode === 'apply' ? t('acsr.live') : t('acsr.dry')}
               </Badge>
             </div>
+            {p.description && <p className="text-tx3">{p.description}</p>}
             <p className="text-tx3">
               {t('acsr.when')}: {p.events || t('acsr.anyEvent')}
               {p.require_tag && ` · ${t('acsr.tag')} "${p.require_tag}"`}
               {p.manufacturers && ` · ${p.manufacturers}`}{p.products && ` · ${p.products}`}
             </p>
-            <p>{t('acsr.then')}: {p.actions.map(a => t(`acsr.a.${a.type}`) + (a.tag ? ` "${a.tag}"` : a.rule_id ? ` #${a.rule_id}` : '')).join(', ')}</p>
+            <p>{t('acsr.then')}: {p.actions.map(a => t(`acsr.a.${a.type}`) + (a.tag ? ` "${a.tag}"` : a.rule_id ? ` #${a.rule_id}` : a.kind ? ` (${t(`acsw.k.${a.kind}`)})` : '')).join(', ')}</p>
             <p className="text-tx3">{t('acsr.stats', { m: p.matched, e: p.executed })}</p>
             {canWrite && (
               <div className="flex flex-wrap gap-2">
@@ -123,6 +134,12 @@ export function AcsPresetPanel() {
                   </select>
                   {(a.type === 'add_tag' || a.type === 'remove_tag') && (
                     <input className="input-field" placeholder={t('acsr.tagName')} value={a.tag ?? ''} onChange={e => setAct(i, { ...a, tag: e.target.value })} />)}
+                  {a.type === 'run_workflow' && (
+                    <select className="input-field" value={a.kind ?? ''} aria-label={t('acsr.workflow')} onChange={e => setAct(i, { ...a, kind: e.target.value })}>
+                      <option value="">{t('acsr.pickWorkflow')}</option>
+                      <option value="fh_acl_rules">{t('acsw.k.fh_acl_rules')}</option>
+                      <option value="zte_http_wan">{t('acsw.k.zte_http_wan')}</option>
+                    </select>)}
                   {a.type === 'run_provision' && (
                     <select className="input-field" value={a.rule_id ?? ''} aria-label={t('acsr.rule')} onChange={e => setAct(i, { ...a, rule_id: Number(e.target.value) })}>
                       <option value="">{t('acsr.pickRule')}</option>

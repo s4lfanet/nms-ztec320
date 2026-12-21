@@ -132,6 +132,17 @@ BUILTINS = [
          _p(_MS + 'ConnectionRequestPassword', '{cr_pass}', secret=True),
          _p(_MS + 'PeriodicInformEnable', 'true', 'boolean'),
          _p(_MS + 'PeriodicInformInterval', '{inform_interval}', 'unsignedInt')]},
+    {'key': 'acs_connreq', 'name': 'Connection Request saja',
+     'desc': 'Hanya kredensial Connection Request (preset "connreq" GenieACS multitab). Tidak mengubah URL/akun ACS atau interval '
+             'Inform. Pakai bila "ACS & Connection Request" tidak diaktifkan; nilainya sama, jadi aman dipasang bersamaan.',
+     'vars': {},
+     'params': [_p(_MS + 'ConnectionRequestUsername', '{cr_user}'),
+                _p(_MS + 'ConnectionRequestPassword', '{cr_pass}', secret=True)]},
+    {'key': 'acs_default', 'name': 'Bawaan Huawei (default)',
+     'desc': 'Bagian provision "default" GenieACS multitab yang menulis ke modem: kosongkan X_HW_VenderClassID pada WAN IP Huawei. '
+             'Refresh parameter/VP-nya sudah ditangani auto-refresh dan preset "default".',
+     'vars': {},
+     'params': [_p(_IGD + 'WANDevice.1.WANConnectionDevice.1.WANIPConnection.1.X_HW_VenderClassID', '', manufacturers='huawei')]},
     {'key': 'acs_admin', 'name': 'User & super admin modem',
      'desc': 'Akun admin web modem per vendor (virtual parameter userAdmin/superAdmin GenieACS). Isi variabel dulu.',
      'vars': {'admin_user': {'value': '', 'secret': False}, 'admin_pass': {'value': '', 'secret': True},

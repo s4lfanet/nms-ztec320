@@ -95,9 +95,13 @@ export interface AcsSupervisorStatus { state: string; message: string; pid: numb
 export interface AcsServiceResponse { success: boolean; external: boolean; settings: AcsServiceSettings; supervisor: AcsSupervisorStatus }
 export interface AcsCrResult { status: string; detail?: string }
 export interface AcsPendingDevice { device_key: string; oui: string; product_class: string; serial_number: string; manufacturer: string; last_ip: string; first_seen: number; last_seen: number; attempts: number }
-export interface AcsPresetAction { type: 'add_tag' | 'remove_tag' | 'refresh_params' | 'run_provision'; tag?: string; rule_id?: number }
+export interface AcsPresetAction { type: 'add_tag' | 'remove_tag' | 'refresh_params' | 'run_provision' | 'run_workflow'; tag?: string; rule_id?: number; kind?: string }
+export interface AcsWorkflow {
+  id: number; device_id: number; kind: string; status: 'running' | 'done' | 'failed' | 'cancelled'; note: string | null; steps: number
+  args: Record<string, unknown>; has_password: boolean; created_at: string | null; finished_at: string | null; created_by: string | null
+}
 export interface AcsPreset {
-  id: number; name: string; enabled: boolean; mode: 'dry_run' | 'apply'; events: string; require_tag: string; data_model: string
+  id: number; builtin_key?: string | null; description?: string; name: string; enabled: boolean; mode: 'dry_run' | 'apply'; events: string; require_tag: string; data_model: string
   manufacturers: string; products: string; skip_products: string; actions: AcsPresetAction[]
   matched: number; executed: number; last_run_at: string | null; updated_at: string | null; updated_by: string | null
 }
@@ -274,8 +278,12 @@ export const api = {
   acsTags: () => request<{ success: boolean; tags: { tag: string; count: number }[] }>('/api/acs/tags'),
   acsSetTags: (deviceId: number, tags: string[]) => request<{ success: boolean; tags: string[] }>(`/api/acs/devices/${deviceId}/tags`, { method: 'PUT', body: JSON.stringify({ tags }) }),
   acsTagsBulk: (body: { device_ids: number[]; add?: string[]; remove?: string[] }) => request<{ success: boolean; devices: number; added: number; removed: number; skipped: number }>('/api/acs/tags/bulk', { method: 'POST', body: JSON.stringify(body) }),
-  acsPresets: () => request<{ success: boolean; presets: AcsPreset[]; events: string[]; actions: AcsPresetAction['type'][]; max: number }>('/api/acs/presets'),
+  acsPresets: () => request<{ success: boolean; presets: AcsPreset[]; builtins_missing: string[]; events: string[]; actions: AcsPresetAction['type'][]; max: number }>('/api/acs/presets'),
   acsPresetSave: (id: number | null, body: Record<string, unknown>) => request<{ success: boolean; preset: AcsPreset }>(id ? `/api/acs/presets/${id}` : '/api/acs/presets', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) }),
+  acsPresetSeed: () => request<{ success: boolean; created: number }>('/api/acs/presets/seed', { method: 'POST' }),
+  acsWorkflows: (deviceId: number) => request<{ success: boolean; workflows: AcsWorkflow[] }>(`/api/acs/devices/${deviceId}/workflows`),
+  acsWorkflowRun: (deviceId: number, body: Record<string, unknown>) => request<{ success: boolean; workflow: AcsWorkflow }>(`/api/acs/devices/${deviceId}/workflows`, { method: 'POST', body: JSON.stringify(body) }),
+  acsWorkflowCancel: (id: number) => request<{ success: boolean }>(`/api/acs/workflows/${id}/cancel`, { method: 'POST' }),
   acsPresetDelete: (id: number) => request<{ success: boolean }>(`/api/acs/presets/${id}`, { method: 'DELETE' }),
   acsPresetPreview: (id: number) => request<{ success: boolean; total: number; matching: number; sample: { id: number; serial: string; model: string }[] }>(`/api/acs/presets/${id}/preview`, { method: 'POST' }),
   acsTagRules: () => request<{ success: boolean; rules: AcsTagRule[]; fields: string[]; max: number }>('/api/acs/tag-rules'),

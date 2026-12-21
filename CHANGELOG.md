@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan - Preset & Provisioning Native ACS tidak lagi kosong
+- Semua preset dan provision dari repo genieacs-multitab kini ada di Native ACS dan terpasang otomatis saat Update Sistem (semuanya **nonaktif dan dry-run**, jadi tidak mengubah modem sebelum kamu mengaktifkannya).
+- **6 preset:** bootstrap, default, inform, connreq, useradmin, remoteweb. **Aturan Provisioning:** ACS & Connection Request, Connection Request saja, bawaan Huawei (default), akun admin modem, NTP, akses web remote.
+- **Workflow objek (baru):** padanan provision yang membuat objek di modem, yaitu **WAN PPPoE Nokia** (VLAN, username, password), aturan ACL web FiberHome (Direction 1 dan 0), dan aturan web dari WAN untuk ZTE. Dijalankan langkah demi langkah dan membaca ulang kondisi modem tiap langkah, jadi aman diulang. Kartu **Workflow** muncul di detail modem sesuai vendor; preset **remoteweb** juga memicu yang FiberHome/ZTE.
+- Tombol **Pasang bawaan** di tab Preset memasang kembali bawaan yang terhapus.
+
 ## Fitur - Native ACS: tab Preset
 - Tab **Preset** baru di Native ACS (setara preset GenieACS): pilih event pemicu (Bootstrap, Boot, Periodic, dll.), filter pabrikan/produk/tag, lalu aksi: tambah/hapus tag, ambil parameter, atau memajukan pemeriksaan aturan Provisioning.
 - Aman: preset tidak pernah menulis parameter modem (penyetelan tetap lewat Provisioning). Preset baru mulai **dry-run** (hanya menghitung modem yang cocok); menjalankan sungguhan butuh konfirmasi dan hanya memproses event baru, tidak memutar ulang riwayat.

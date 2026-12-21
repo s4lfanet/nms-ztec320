@@ -84,7 +84,7 @@ describe('Halaman Native ACS', () => {
   it('preset: tampil dry-run, membuat preset baru, dan mengaktifkan butuh konfirmasi', async () => {
     const pre = { id: 3, name: 'Tag baru', enabled: true, mode: 'dry_run', events: '0 BOOTSTRAP', require_tag: '', data_model: '', manufacturers: 'huawei', products: '', skip_products: '',
       actions: [{ type: 'add_tag', tag: 'baru' }], matched: 4, executed: 0, last_run_at: null, updated_at: null, updated_by: null };
-    m.acsPresets.mockResolvedValue({ success: true, presets: [pre], events: ['0 BOOTSTRAP', '1 BOOT'], actions: ['add_tag', 'remove_tag', 'refresh_params', 'run_provision'], max: 30 });
+    m.acsPresets.mockResolvedValue({ success: true, presets: [pre], builtins_missing: [], events: ['0 BOOTSTRAP', '1 BOOT'], actions: ['add_tag', 'remove_tag', 'refresh_params', 'run_provision'], max: 30 });
     m.acsProvRules.mockResolvedValue({ success: true, rules: [], builtins_missing: [] });
     m.acsPresetSave.mockResolvedValue({ success: true, preset: pre });
     renderIt();

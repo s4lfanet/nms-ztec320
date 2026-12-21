@@ -126,7 +126,7 @@ def test_failed_after_max_attempts_same_definition(client):
 def test_api_seed_create_and_apply_requires_confirmation(client):
     login(client)
     r = client.post('/api/acs/provision/seed', headers=H)
-    assert r.json['created'] == 4
+    assert r.json['created'] == 6
     rules = client.get('/api/acs/provision/rules').json['rules']
     core = next(x for x in rules if x['builtin_key'] == 'acs_core')
     assert core['mode'] == 'dry_run' and core['enabled'] is False

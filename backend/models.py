@@ -1770,11 +1770,32 @@ class AcsDeviceCr(db.Model):
         self._password_enc = encrypt_field(v) if v else ''
 
 
+class AcsWorkflow(db.Model):
+    """Alur multi-langkah per modem (pembuatan objek: WAN PPPoE Nokia, aturan ACL FiberHome, aturan web ZTE). Tabel milik NMS.
+    `state` = JSON kecil (penghitung langkah); `secret` = argumen rahasia terenkripsi (password PPPoE), tidak pernah dikembalikan."""
+    __tablename__ = 'acs_workflows'
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, nullable=False, index=True)
+    kind = db.Column(db.String(24), nullable=False)
+    args = db.Column(db.Text, nullable=False, default='{}')
+    secret = db.Column(db.Text, nullable=True)
+    state = db.Column(db.Text, nullable=False, default='{}')
+    status = db.Column(db.String(12), nullable=False, default='running')   # running | done | failed | cancelled
+    note = db.Column(db.String(300), nullable=True)
+    last_task_id = db.Column(db.Integer, nullable=True)
+    steps = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False)
+    finished_at = db.Column(db.DateTime, nullable=True)
+    created_by = db.Column(db.String(100), nullable=True)
+
+
 class AcsPreset(db.Model):
     """Preset Native ACS: kondisi (event Inform + filter modem/tag) → aksi aman (tag, ambil parameter, periksa Provision).
     Tabel milik NMS (dibuat db.create_all). `last_event_id` = watermark `acs_device_events` yang sudah diproses."""
     __tablename__ = 'acs_presets'
     id = db.Column(db.Integer, primary_key=True)
+    builtin_key = db.Column(db.String(32), nullable=True)
     name = db.Column(db.String(120), nullable=False)
     enabled = db.Column(db.Boolean, nullable=False, default=False)
     mode = db.Column(db.String(8), nullable=False, default='dry_run')   # dry_run | apply
