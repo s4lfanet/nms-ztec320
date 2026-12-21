@@ -18,8 +18,10 @@ export const guideCategories = [
   'Dashboard',
   'Gangguan & Teknisi',
   'ONU Management',
+  'ACS',
   'Templates',
   'Traffic',
+  'Monitoring',
   'Infrastructure',
   'Auto Provisioning',
   'System',
@@ -553,6 +555,10 @@ export const guides: Guide[] = [
     description: 'Kelola TR069/ACS profile untuk remote management ONU',
     steps: [
       {
+        title: 'Native ACS vs GenieACS',
+        content: 'ACS URL di profile biasanya mengarah ke **Native ACS** bawaan NMS (`http://<IP server>:<port CWMP>/`). **GenieACS eksternal bersifat opsional**: bagian GenieACS (panel TR-069 di Detail ONU dan pengaturannya) hanya tampil penuh bila `genieacs_nbi_url` diisi, dan terlipat bila tidak dipakai.',
+      },
+      {
         title: 'Profile List',
         content: 'Lihat semua TR069 profile. Setiap profile berisi: ACS URL, username, password, VLAN, dan mode VLAN (Tag/Untag).\n\nKlik **Add Profile** untuk buat profile baru (perlu permission `manage_tr069`).',
       },
@@ -565,7 +571,7 @@ export const guides: Guide[] = [
         content: 'TR069 profile dipakai oleh 4 template: ZTE Single, ZTE Dual Band, ZTE Multi-Service, dan Fiberhome VEIP — dipilih dari dropdown saat konfigurasi ONU di Register/Provision Wizard.',
       },
       {
-        title: 'Pemantauan GenieACS',
+        title: 'Pemantauan GenieACS (eksternal, opsional)',
         content: 'Kartu **Pemantauan GenieACS** di halaman ini menampilkan:\n**Modem tidak lapor** — ONU online tetapi modemnya tidak inform ke GenieACS lebih dari 24 jam. Perintah TR-069 tidak akan sampai ke modem ini; cek VLAN/IP manajemen dan setelan ACS di modem.\n**Fault GenieACS** — perintah/preset yang gagal. Selama fault ada, perintah berikutnya di jalur yang sama ditahan; klik **Hapus & coba lagi** setelah penyebabnya dibereskan.\n\nPemetaan ONU ↔ modem disinkronkan otomatis tiap 30 menit (tombol Sync tetap bisa dipakai kapan saja).'
       },
       {
@@ -573,8 +579,8 @@ export const guides: Guide[] = [
         content: 'Kartu **Operasi massal modem** mengirim satu perintah ke banyak modem: refresh, reboot, set periodic inform, upgrade firmware, atau set parameter.\n\n1. Pilih target: OLT, model ONU, dan/atau titik FTTH (semua pelanggan di bawahnya).\n2. Klik **Pratinjau target** — periksa daftar; modem bertanda *tidak lapor* akan menerima perintah saat lapor berikutnya.\n3. Klik **Jalankan ke N modem** lalu konfirmasi.\n\nPerintah dikirim bertahap (maks 500 modem), progres dan hasil per modem tampil di **Riwayat operasi massal**, dan bisa dibatalkan. Untuk reboot/firmware, sebaiknya di luar jam sibuk dan coba dulu pada satu ODP.'
       },
       {
-        title: 'Perintah ke modem (GenieACS)',
-        content: 'Di Detail ONU → panel TR-069, perintah (refresh, reboot, ganti SSID, dll.) dikirim lewat GenieACS. Bila modem langsung merespons, muncul **dikirim**. Bila modem tidak menjawab *connection request* (mis. di balik NAT), muncul **antre** — perintah tetap dijalankan otomatis saat modem lapor (inform) berikutnya, tidak perlu diulang.\n\nModem TR-181 (parameter Device.*) didukung untuk melihat info, ganti SSID/password, PPPoE, dan refresh; tambah/hapus SSID dan WAN untuk TR-181 diatur langsung dari GenieACS.'
+        title: 'Perintah ke modem',
+        content: 'Di Detail ONU → panel TR-069, perintah (refresh, reboot, ganti SSID, dll.) dikirim lewat **Native ACS** (atau GenieACS bila Anda mengisi NBI URL-nya). Pengelolaan lengkap modem ada di halaman **ACS** (lihat Panduan Native ACS). Bila modem langsung merespons, muncul **dikirim**. Bila modem tidak menjawab *connection request* (mis. di balik NAT), muncul **antre** — perintah tetap dijalankan otomatis saat modem lapor (inform) berikutnya, tidak perlu diulang.\n\nModem TR-181 (parameter Device.*) didukung untuk melihat info, ganti SSID/password, PPPoE, dan refresh; tambah/hapus SSID dan WAN untuk TR-181 diatur langsung dari GenieACS.'
       },
     ],
   },
@@ -712,6 +718,217 @@ export const guides: Guide[] = [
     ],
     tips: [
       'Gunakan Command Log kalau perlu lihat persis command CLI apa yang dikirim sistem ke OLT — berguna saat troubleshooting provisioning yang gagal',
+    ],
+  },
+  {
+    id: 'acs-native',
+    category: 'ACS',
+    page: '/dashboard/acs',
+    title: 'Panduan Native ACS',
+    description: 'Server TR-069 bawaan NMS: kelola modem, tag, firmware, provisioning, preset, dan workflow',
+    steps: [
+      {
+        title: 'Apa itu Native ACS',
+        content: 'Native ACS adalah server TR-069/CWMP bawaan NMS (ditulis dengan Rust). Modem melapor (**Inform**) ke ACS ini, lalu NMS bisa membaca parameter, mengubah setelan, reboot, dan upgrade firmware. **GenieACS eksternal tidak wajib** — semua fitur di panduan ini jalan tanpanya.\n\nURL ACS yang diisi di modem: `http://<IP server NMS>:<port CWMP>/` (port lihat tab **Pengaturan**). Interval Inform paling pas **300 detik**.',
+      },
+      {
+        title: 'Tab Ringkasan',
+        content: 'Menampilkan status layanan (berjalan/berhenti, versi, database), jumlah perangkat, Inform 1 jam terakhir, modem **diam** (tanpa Inform > 24 jam), perangkat belum/sudah tertaut ke ONU, tugas gagal 24 jam, dan sebaran per profil/model.\n\nKlik kartu **Modem diam** untuk langsung membuka daftar modem yang lama tidak lapor.',
+      },
+      {
+        title: 'Tab Perangkat',
+        content: 'Daftar semua modem: serial, MAC, model, IP, status, Inform terakhir, dan ONU yang tertaut. Cari lewat serial/MAC/model/IP/nama ONU, atau filter: tertaut, belum tertaut, tautan basi, tautan manual, online, offline, diam.\n\nPemetaan **ONU ↔ modem** dibuat otomatis (rekonsiliasi). Hanya kecocokan pasti/tinggi yang ditautkan otomatis; tautan manual tidak pernah ditimpa. Klik **Rekonsiliasi sekarang** di tab Pengaturan bila perlu.',
+      },
+      {
+        title: 'Tag & Aturan Tag',
+        content: 'Tag adalah label bebas pada modem (maks 20 per modem) untuk pengelompokan, mis. `zte`, `lantai-2`, `uji-coba`. Tambah satu per satu di detail modem, atau **Tag massal** untuk semua modem di halaman yang tampil.\n\nTombol **Aturan tag** membuat tag otomatis: pilih kolom (vendor, OUI, product class, model), cara cocok (sama dengan/mengandung), nilai, dan tag-nya. Aturan hanya **menambah** tag, dicek ±5 menit, atau langsung lewat **Simpan & terapkan**.',
+      },
+      {
+        title: 'Detail Modem',
+        content: 'Klik modem untuk melihat hardware, jumlah Inform, parameter (RX/TX optik, PPPoE, WiFi, host), dan **Label** (nama bebas). Dari sini bisa: **Ambil parameter** (refresh), reboot, ganti SSID/password, upgrade firmware, dan membuka ONU terkait.\n\nSerial dan MAC modem ditampilkan dan dipakai untuk pemetaan. Parameter yang ditandai **rahasia** tidak pernah disimpan; password Connection Request hanya disimpan sementara di memori.',
+      },
+      {
+        title: 'Tab Tugas & Fault',
+        content: '**Tugas** = antrean perintah ke modem (refresh, set parameter, reboot, firmware). Perintah dikirim saat modem lapor atau lewat Connection Request. Tugas yang gagal diulang bertahap (jeda 1 menit, 2, 4, … maks 1 jam).\n\n**Fault** berisi tugas gagal/tak pasti. Setelah penyebabnya dibereskan, klik **Tandai ditangani** (atau **Tandai semua ditangani**).',
+      },
+      {
+        title: 'Tab Berkas (firmware)',
+        content: 'Unggah firmware atau konfigurasi di sini, lalu pilih saat upgrade modem — tidak perlu mengetik URL manual. Tiap berkas punya URL unduhan yang bisa disalin dan penghitung unduhan.\n\nIsi **Alamat unduhan untuk modem** dengan alamat NMS yang bisa dijangkau modem (mis. IP LAN server). Jika NMS di belakang nginx, pastikan `client_max_body_size` cukup besar untuk file firmware.',
+      },
+      {
+        title: 'Tab Profil',
+        content: 'Profil bawaan layanan ACS per vendor/model. Status profil baru naik setelah diuji di modem fisik, jadi cek dulu di satu modem sebelum dipakai massal.',
+      },
+      {
+        title: 'Tab Provisioning',
+        content: 'Aturan yang **menulis parameter** ke modem lewat SetParameterValues (ACS URL, Connection Request, NTP, admin web, dll.). Aturan bawaan sudah terpasang tetapi **nonaktif** dan **simulasi (dry-run)**.\n\n1. Centang **Aktif** (masih simulasi, tidak menulis).\n2. Klik **Pratinjau** — lihat modem mana yang akan berubah/sudah sesuai/diblokir/gagal.\n3. Bila benar, ubah **Mode** ke **Terapkan** lalu ketik kata konfirmasi `AKTIFKAN PROVISIONING`.\n\nButuh izin `configure_onu`. Mulailah dari satu aturan dan satu model modem.',
+      },
+      {
+        title: 'Tab Preset',
+        content: 'Preset bereaksi pada **event Inform** (BOOTSTRAP, BOOT, PERIODIC, CONNECTION REQUEST, dll.) dengan filter vendor/produk/tag. Aksinya: tambah/hapus tag, ambil parameter (hanya baca), jalankan aturan Provisioning, atau jalankan workflow. Preset tidak menulis parameter modem sendiri.\n\nSama seperti provisioning: **Aktifkan** (dry-run, hanya menghitung "Cocok") → **Cek filter** → **Jalankan sungguhan** dengan konfirmasi `AKTIFKAN PRESET`. Preset hanya memproses event setelah aktif (tanpa memutar ulang riwayat). Tombol **Pasang bawaan** memasang ulang preset standar.',
+      },
+      {
+        title: 'Workflow per modem',
+        content: 'Di detail modem ada kartu **Workflow** untuk rangkaian langkah yang dijalankan bertahap dan diverifikasi (satu perintah, tunggu, baca ulang): **Nokia PPPoE** (buat WAN PPPoE: VLAN, username, password), **FiberHome ACL**, dan **ZTE HTTP WAN**.\n\nHanya jalan atas klik operator + konfirmasi `JALANKAN WORKFLOW` (izin `configure_onu`), maks 24 langkah/30 menit, satu workflow per modem. Password PPPoE dienkripsi dan tidak pernah ditampilkan. Uji dulu pada satu modem.',
+      },
+      {
+        title: 'Tab Pengaturan',
+        content: 'Layanan: aktif/nonaktif, port CWMP, user/password CWMP, kredensial Connection Request, mulai ulang, dan log layanan. **Pendaftaran perangkat**: *Terbuka* (semua modem lolos autentikasi diterima) atau *Hanya yang disetujui* (modem baru menunggu persetujuan Anda). **Interval rekonsiliasi** pemetaan ONU dan **ambil parameter otomatis** tiap N jam juga diatur di sini.',
+      },
+    ],
+    tips: [
+      'Setelah semua modem terdaftar, ubah pendaftaran ke *Hanya yang disetujui* (`ACS_ENROLMENT=known_only`) agar modem asing tidak ikut mendaftar',
+      'CWMP berjalan lewat HTTP + Basic auth tanpa TLS — batasi port CWMP hanya untuk jaringan manajemen modem',
+      'Provisioning, Preset, dan Workflow selalu mulai dari simulasi; uji di satu modem sebelum diterapkan luas',
+      'Perubahan lewat Update Sistem (biner ACS terbaru diunduh dan bawaan seed terpasang otomatis) — tidak ada langkah manual di VPS',
+    ],
+  },
+  {
+    id: 'snmp-devices',
+    category: 'Monitoring',
+    page: '/dashboard/devices',
+    title: 'Panduan Monitoring SNMP',
+    description: 'Pantau router, switch, server, dan perangkat lain lewat SNMP',
+    steps: [
+      {
+        title: 'Tambah Perangkat',
+        content: 'Klik **Tambah perangkat**: nama, IP/hostname, port, versi SNMP (v1/v2c/v3), community atau user SNMPv3 (auth + enkripsi), lokasi, catatan. Gunakan **Tes koneksi** sebelum menyimpan. Setelah disimpan, NMS menjalankan **discovery** untuk membaca model, port, dan sensor.\n\nMikroTik: aktifkan dengan `/snmp set enabled=yes` lalu buat community di `/snmp community`.',
+      },
+      {
+        title: 'Status & Ringkasan',
+        content: 'Kartu ringkasan: **Naik**, **Turun**, **SNMP diam** (perangkat bisa di-ping tetapi SNMP tidak menjawab), dan **Belum dicek**. Cari berdasarkan nama/IP/model/lokasi. **Discovery ulang** dipakai bila port atau model berubah.',
+      },
+      {
+        title: 'Detail Perangkat',
+        content: 'Tab **Ringkasan**, **Port** (status, trafik, error), **Log kejadian**, dan **Grafik** (CPU, memori, trafik, suhu). Port yang mati dan uptime tampil di kartu.',
+      },
+      {
+        title: 'Tools Tambahan',
+        content: '**Cari MAC** menelusuri MAC di tabel switch/router, **Topologi** menggambar hubungan antar perangkat, **Laporan** merangkum kondisi, dan **Keamanan MikroTik** memeriksa setelan rawan. **Maintenance** dan **perangkat induk** mencegah alarm berantai saat perangkat induk mati/diperbaiki.',
+      },
+    ],
+    tips: [
+      'Gunakan community/kredensial baca-saja untuk SNMP',
+      'Alarm perangkat masuk ke riwayat alert dan notifikasi sesuai Pengaturan Alert',
+    ],
+  },
+  {
+    id: 'down-detector',
+    category: 'Monitoring',
+    page: '/dashboard/down-detector',
+    title: 'Panduan Down Detector & DNS',
+    description: 'Pantau situs populer dan DNS secara realtime dari server NMS dan dari MikroTik',
+    steps: [
+      {
+        title: 'Down Detector',
+        content: 'Mengecek situs populer (media sosial, video, pesan, game, cloud, pencarian) dari dua sumber: **server NMS** (HTTPS) dan **MikroTik** (ping nama domain). Ringkasan: Dipantau, Normal, Lambat, Down, Masalah ISP.\n\nVonis membantu menentukan lokasi masalah: **Down** = gagal dari semua sumber (layanannya yang bermasalah), **Masalah di jaringan ISP** = normal dari NMS tetapi gagal dari MikroTik (cek upstream/peering/DNS router), **Hanya gagal dari NMS** = cek internet server NMS.',
+      },
+      {
+        title: 'DNS Monitor',
+        content: 'Mengirim query A langsung ke tiap resolver (publik, DNS ISP, kustom, MikroTik) dan menampilkan rata-rata waktu, gagal, serta jawaban **mencurigakan** (0.0.0.0, IP privat/loopback, atau dibelokkan) yang menandakan pemblokiran/hijack DNS.',
+      },
+      {
+        title: 'Pengaturan',
+        content: 'Aktifkan pemantauan, interval cek (detik), jumlah gagal beruntun sebelum dianggap down (mencegah alarm palsu), batas lambat web/DNS (ms), lama simpan riwayat (jam). **Cek sekarang** menjalankan pengecekan seketika. Tanpa MikroTik aktif, hanya cek dari server NMS yang berjalan — tambahkan router di Pengaturan MikroTik.',
+      },
+    ],
+    tips: [
+      'Klik kartu target untuk membuka riwayat latensinya',
+    ],
+  },
+  {
+    id: 'reports',
+    category: 'Monitoring',
+    page: '/dashboard/reports',
+    title: 'Panduan Laporan',
+    description: 'Unduh laporan ONU dan OLT dalam CSV atau PDF',
+    steps: [
+      {
+        title: 'Jenis Laporan',
+        content: '**Inventaris ONU** (status, RX/TX, jarak, PPPoE), **RX power buruk** (online dengan RX di bawah ambang), **Offline lama** (≥ N hari), **Ringkasan alarm** (N hari terakhir), dan **SLA/Uptime OLT** (persentase online per OLT dan jumlah ONU per status).',
+      },
+      {
+        title: 'Filter & Unduh',
+        content: 'Isi **ID OLT** untuk membatasi ke satu OLT (kosong = semua), atur parameter (ambang RX, jumlah hari), lalu unduh sebagai **CSV** atau **PDF**. Butuh izin `view_onus`.',
+      },
+    ],
+  },
+  {
+    id: 'mikrotik-settings',
+    category: 'Infrastructure',
+    page: '/dashboard/settings/mikrotik',
+    title: 'Panduan MikroTik Settings',
+    description: 'Hubungkan MikroTik (server PPPoE) untuk mencocokkan sesi pelanggan dengan ONU',
+    steps: [
+      {
+        title: 'Tambah Router',
+        content: 'Klik tambah, isi nama, IP, **mode API** (`api` atau `rest`), port (8728 / 8729 SSL, atau port REST), SSL, user, dan password. Gunakan **Tes koneksi** — hasilnya menampilkan identity router dan jumlah sesi aktif. Gunakan user MikroTik khusus dengan izin baca.',
+      },
+      {
+        title: 'Server PPPoE & Match MAC',
+        content: 'Daftarkan MikroTik sebagai **PPPoE server**. **Jalankan pencocokan sesi PPPoE** menghubungkan sesi aktif (username, MAC) dengan ONU di NMS, dipakai oleh All ONUs → *Match MAC* dan peta FTTH.',
+      },
+      {
+        title: 'Warna Garis di Peta',
+        content: 'Garis ODP→ONU: **hijau** = ping normal, **kuning** = lambat/loss, **merah** = ping timeout, **abu** = tanpa sesi PPPoE.',
+      },
+    ],
+    tips: [
+      'Down Detector memakai router aktif di sini untuk pengecekan dari sisi ISP',
+    ],
+  },
+  {
+    id: 'ai-assistant',
+    category: 'System',
+    page: '/dashboard/ai-assistant',
+    title: 'Panduan AI Assistant',
+    description: 'Tanya jawab status jaringan lewat chat di dalam NMS',
+    steps: [
+      {
+        title: 'Memakai Chat',
+        content: 'Ketik pertanyaan dalam bahasa sehari-hari, mis. "ringkasan semua OLT", "ONU mana yang LOS?", "cek pelanggan budi". Asisten membaca data NMS (baca-saja) dan menjawab. Tombol **reset** mengosongkan percakapan.',
+      },
+      {
+        title: 'Prasyarat',
+        content: 'Aktifkan dan atur koneksi AI di **Settings → AI Agent** (lihat Panduan AI Agent). Kalau GenieACS eksternal tidak dipakai, pertanyaan modem dijawab dari data **Native ACS**.',
+      },
+    ],
+  },
+  {
+    id: 'add-onu',
+    category: 'ONU Management',
+    page: '/dashboard/onus/add',
+    title: 'Panduan Tambah ONU Manual',
+    description: 'Daftarkan ONU langsung dengan memasukkan parameter sendiri',
+    steps: [
+      {
+        title: 'Pilih OLT & Port',
+        content: 'Pilih OLT, **slot (card)**, **PON port**, lalu **ONU Type**. Tambahkan OLT lebih dulu di OLT Settings bila belum ada.',
+      },
+      {
+        title: 'WAN, VLAN & Akun',
+        content: 'Isi **WAN Mode**, **VLAN Mode**, VLAN profile (wan-ip), serta PPPoE username/password dan kredensial ACS bila memakai TR-069. Panel **Perintah** menampilkan CLI yang akan dikirim ke OLT sebelum dijalankan.',
+      },
+    ],
+    tips: [
+      'Untuk ONU yang terdeteksi otomatis, pakai Register Wizard atau Unconfigured ONUs — lebih aman dan memverifikasi hasilnya',
+    ],
+  },
+  {
+    id: 'onu-wizard',
+    category: 'ONU Management',
+    page: '/dashboard/onus/wizard/register',
+    title: 'Panduan ONU Wizard',
+    description: 'Wizard langkah-demi-langkah untuk Register, Provision, dan Pre-config ONU',
+    steps: [
+      {
+        title: 'Tiga Mode',
+        content: '**Register** mendaftarkan ONU baru yang terdeteksi, **Provision** mengatur WAN/WiFi ONU yang sudah terdaftar, **Pre-config** menyiapkan konfigurasi sebelum ONU terpasang. Pilih lewat alamat `/onus/wizard/register`, `/provision`, atau `/preconfig`.',
+      },
+      {
+        title: 'Isi Konfigurasi',
+        content: 'Pilih gaya ONT, PON type, traffic/TCONT profile, upload/download profile, **WAN mode** (PPPoE NAT, dsb.), VLAN (primary, C-VLAN), VEIP, dan **WiFi SSID** (WPA-PSK). Review CLI sebelum dikirim; bila ada perintah konfigurasi yang ditolak OLT saat registrasi, NMS otomatis membatalkan registrasi ONU tersebut.',
+      },
     ],
   },
   {

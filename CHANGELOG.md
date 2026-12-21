@@ -2,6 +2,16 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [Panduan diperbarui] - 2026-12-21
+
+### Ditambahkan
+- Panduan baru: Native ACS, Monitoring SNMP, Down Detector & DNS, Laporan, MikroTik Settings, AI Assistant, Tambah ONU manual, dan ONU Wizard.
+- Kategori panduan baru: ACS dan Monitoring.
+
+### Diubah
+- Panduan TR069 menyesuaikan kondisi terbaru: Native ACS jalur utama, GenieACS eksternal opsional.
+
+
 ## [Form Provisioning di HP] - 2026-12-21
 
 ### Diperbaiki
