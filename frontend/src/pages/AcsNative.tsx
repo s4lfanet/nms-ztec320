@@ -530,6 +530,14 @@ function RemoteAcsCard() {
           <input className="input-field" placeholder="http://192.168.54.140:7549" value={url ?? data.url} onChange={e => setUrl(e.target.value)} /></label>
         <label className="block"><span className="text-tx3">{t('acsm.remote.token')}</span>
           <input className="input-field" type="password" autoComplete="new-password" placeholder={data.token_set ? t('acsm.remote.tokenKeep') : ''} value={token} onChange={e => setToken(e.target.value)} /></label>
+        {data.active && (
+          <div className="px-2 py-1 rounded bg-glass">
+            <span className="text-tx3">{t('acsm.remote.sync')}: </span>
+            {data.sync?.at
+              ? <span className={data.sync.ok ? 'text-success' : 'text-danger'}>{data.sync.ok ? t('acsm.remote.syncOk', { n: Object.values(data.sync.counts ?? {}).reduce((a, b) => a + b, 0), t: new Date(data.sync.at).toLocaleString() }) : t('acsm.remote.syncFail', { e: data.sync.error ?? '' })}</span>
+              : <span>{t('acsm.remote.syncNone')}</span>}
+          </div>
+        )}
         {result && <p className={result.ok ? 'text-success' : 'text-danger'}>{result.msg}</p>}
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" loading={test.isPending} onClick={() => test.mutate()}>{t('acsm.remote.test')}</Button>

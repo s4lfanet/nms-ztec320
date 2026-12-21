@@ -3919,7 +3919,11 @@
       "ok": "Terhubung ke ACS {{v}}",
       "clear": "Hapus & kembali ke ACS lokal",
       "clearConfirm": "Hapus pengaturan ACS terpisah dan kembali memakai ACS lokal?",
-      "hint": "Token disimpan terenkripsi dan tidak pernah ditampilkan lagi. Saat ini hanya perintah (tugas, connection request) yang dikirim ke ACS terpisah; sinkronisasi data menyusul."
+      "hint": "Token disimpan terenkripsi dan tidak pernah ditampilkan lagi. Perintah (tugas, connection request) dikirim ke ACS terpisah; data perangkat disalin ke NMS tiap ±1 menit (tidak real-time).",
+      "sync": "Sinkronisasi data",
+      "syncOk": "terakhir {{t}} ({{n}} baris diperbarui)",
+      "syncFail": "gagal: {{e}}",
+      "syncNone": "menunggu siklus pertama (±1 menit)"
     }
   },
   "ddm": {

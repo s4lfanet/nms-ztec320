@@ -1803,6 +1803,6 @@ export interface DnsOverview {
   server_time: string;
 }
 
-export interface AcsRemote { success: boolean; url: string; token_set: boolean; env_override: boolean; active: boolean }
+export interface AcsRemote { success: boolean; url: string; token_set: boolean; env_override: boolean; active: boolean; sync?: { at?: string; ok?: boolean; error?: string | null; counts?: Record<string, number> } }
 export interface AcsRemoteTest { success: boolean; error?: string; info?: Record<string, unknown> }
 export interface NbiAccess { success: boolean; enabled: boolean; username: string; path: string; prefix: string; owner: string; last_used_at: string | null; last_used_ip: string; missing_perms: string[]; password?: string }

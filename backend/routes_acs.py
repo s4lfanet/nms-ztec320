@@ -357,8 +357,9 @@ def _remote_payload():
     import acs_remote
     url, tok = acs_remote.load()
     env = bool(os.environ.get('ACS_INTERNAL_TOKEN', '').strip())
+    import acs_sync
     return {'success': True, 'url': url, 'token_set': bool(tok), 'env_override': env,
-            'active': bool(url and tok) and not env}
+            'active': bool(url and tok) and not env, 'sync': acs_sync.status()}
 
 
 @bp.route('/api/acs/remote', methods=['GET'])
@@ -386,6 +387,9 @@ def remote_set():
     except ValueError as e:
         return jsonify({'success': False, 'error': str(e)}), 400
     log_action('acs_remote', 'acs', detail='dihapus' if d.get('clear') else 'diatur')
+    if not d.get('clear') and acs_remote.active():
+        import acs_sync
+        acs_sync.run_cycle()  # salin pertama langsung setelah disimpan
     return jsonify(_remote_payload())
 
 
