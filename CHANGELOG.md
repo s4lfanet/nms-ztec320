@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [ACS Terpisah - Migrasi Data] - 2026-12-21
+### Ditambahkan
+- Tombol **Salin data NMS ke ACS terpisah** di kartu "ACS di server terpisah": mengirim data ACS lokal (perangkat, parameter, state, event, tugas) ke ACS di server lain dengan `id` sama. Aman diulang dan data di NMS tidak diubah.
+- Saat mode ACS terpisah aktif, NMS tidak lagi menjalankan biner ACS lokal.
+
+
 ## [ACS Terpisah - Sinkronisasi Data] - 2026-12-21
 ### Ditambahkan
 - Mode ACS terpisah: data perangkat, parameter, state, event, dan tugas disalin otomatis dari ACS di server lain ke NMS (±1 menit sekali, `id` sama) sehingga daftar perangkat, pemetaan ONU, dan fitur NMS lainnya tetap berjalan tanpa perubahan. Status sinkronisasi tampil di kartu "ACS di server terpisah". Perlu native-acs-rust v0.3.0 atau lebih baru.

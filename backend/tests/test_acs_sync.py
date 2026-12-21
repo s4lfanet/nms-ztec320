@@ -67,3 +67,32 @@ def test_sync_cycle_upserts_and_keeps_ids(client, monkeypatch):
         assert acs_sync.run_cycle() is None  # bukan mode remote: tidak berbuat apa-apa
         AcsParameter.query.delete(); AcsTask.query.delete(); AcsDevice.query.delete()
         db.session.commit()
+
+
+def test_migrate_pushes_all_tables_and_is_guarded(client, monkeypatch):
+    import acs_migrate
+    monkeypatch.delenv('ACS_INTERNAL_TOKEN', raising=False)
+    posts = []
+    monkeypatch.setattr(acs_client, 'sync_post', lambda t, rows: posts.append((t, rows)) or {'imported': len(rows)})
+    monkeypatch.setattr(acs_client, 'overview', lambda: {'devices': {'total': 1, 'online': 0}})
+    with app.app_context():
+        assert acs_migrate.run()['ok'] is False  # bukan mode remote
+        acs_remote.save(url='http://10.0.0.5:7549', token='t' * 30)
+        acs_sync.upsert_rows('devices', [DEV])
+        acs_sync.upsert_rows('parameters', [PARAM])
+        db.session.commit()
+        res = acs_migrate.run()
+        assert res['ok'] and res['sent']['devices'] == 1 and res['sent']['parameters'] == 1 and res['remote_total'] == 1
+        order = [t for t, _ in posts]
+        assert order == ['devices', 'parameters']
+        d = posts[0][1][0]
+        assert d['id'] == 7 and d['last_inform_at'] == '2026-12-21 20:00:00'
+        assert posts[1][1][0]['writable'] == 1 and posts[1][1][0]['secret'] == 0
+
+        def boom(*a):
+            raise acs_client.AcsRejected(401, 'token ditolak')
+        monkeypatch.setattr(acs_client, 'overview', boom)
+        assert acs_migrate.run()['ok'] is False
+        acs_remote.clear()
+        AcsParameter.query.delete(); AcsDevice.query.delete()
+        db.session.commit()

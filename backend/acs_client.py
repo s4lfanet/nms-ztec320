@@ -97,6 +97,15 @@ def sync_get(table, since=None, after_id=0, limit=1000, offset=0):
     return _call('GET', f'/api/v1/sync/{table}?{urlencode(q)}')
 
 
+def sync_post(table, rows):
+    """Impor idempoten ber-id ke ACS terpisah (`POST /api/v1/sync/{tabel}`), ≤500 baris."""
+    return _call('POST', f'/api/v1/sync/{table}', {'rows': rows})
+
+
+def overview():
+    return _call('GET', '/api/v1/overview')
+
+
 def probe(url, token):
     """Uji koneksi ke ACS tertentu (tanpa menyimpan). Mengembalikan {'status':…, 'version':…}."""
     try:

@@ -3923,7 +3923,10 @@
       "sync": "Data sync",
       "syncOk": "last {{t}} ({{n}} rows updated)",
       "syncFail": "failed: {{e}}",
-      "syncNone": "waiting for first cycle (~1 min)"
+      "syncNone": "waiting for first cycle (~1 min)",
+      "migrate": "Copy NMS data to separate ACS",
+      "migrateConfirm": "Copy all local NMS ACS data to the separate ACS? Safe to repeat; NMS data is not changed. Afterwards point the modems to the new ACS.",
+      "migrated": "Done: {{n}} rows sent; local devices {{l}}, on separate ACS {{r}}."
     }
   },
   "ddm": {
