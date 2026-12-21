@@ -95,6 +95,7 @@ function Overview({ data, onSilent }: { data: AcsOverview; onSilent: (days: numb
   return (
     <div className="space-y-4">
       <ServiceNotice s={data.service} />
+      <ApiCard />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Stat label={t('acsm.devTotal')} value={d.total} />
         <Stat label={t('acsm.inform1h')} value={d.inform_1h} />
@@ -492,6 +493,24 @@ function Profiles() {
         </div>
       ))}
     </div>
+  );
+}
+
+function ApiCard() {
+  const { t } = useTranslation();
+  const base = `${window.location.origin}/api/v1/acs`;
+  const curl = `curl -H "Authorization: Bearer <TOKEN>" "${base}/devices?per_page=10"`;
+  return (
+    <Card title={t('acsm.api.title')}>
+      <div className="space-y-2 text-xs">
+        <p className="text-tx2">{t('acsm.api.desc')}</p>
+        <div className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{t('acsm.api.base')}</span><span className="font-mono truncate select-all">{base}</span></div>
+        <div className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{t('acsm.api.abilities')}</span><span className="font-mono">acs:read · acs:write</span></div>
+        <pre className="px-2 py-1 rounded bg-glass overflow-x-auto font-mono select-all">{curl}</pre>
+        <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(curl).then(() => toast.success(t('acsm.api.copied')))}>{t('acsm.api.copy')}</Button>
+        <p className="text-tx3">{t('acsm.api.hint')}</p>
+      </div>
+    </Card>
   );
 }
 

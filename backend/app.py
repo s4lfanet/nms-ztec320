@@ -57,6 +57,7 @@ from routes_acs_prov import bp as acs_prov_bp
 from routes_acs_presets import bp as acs_presets_bp
 from routes_downdetector import bp as downdetector_bp
 from routes_api_v1 import bp as api_v1_bp
+from routes_api_acs import bp as api_acs_bp
 from routes_reports import bp as reports_bp
 from metrics_service import (
     metrics_response, track_http_request, track_snmp_poll, track_sync,
@@ -102,6 +103,7 @@ app.register_blueprint(acs_prov_bp)
 app.register_blueprint(acs_presets_bp)
 app.register_blueprint(downdetector_bp)
 app.register_blueprint(api_v1_bp)
+app.register_blueprint(api_acs_bp)
 app.register_blueprint(reports_bp)
 from routes_ai import bp as ai_bp
 app.register_blueprint(ai_bp)
@@ -136,7 +138,9 @@ def _csrf_protection():
                 '/api/public/forgot-password',
                 '/api/public/register', '/api/public/register/pay',
             )
-            if request.path not in _csrf_exempt:
+            # API eksternal ber-token (Bearer) tidak memakai cookie sesi → tidak rentan CSRF.
+            bearer_api = request.path.startswith('/api/v1/') and request.headers.get('Authorization', '').startswith('Bearer ')
+            if request.path not in _csrf_exempt and not bearer_api:
                 return jsonify({'error': 'Missing X-Requested-With header'}), 403
 
 
@@ -187,7 +191,7 @@ def _reject_cli_control_chars():
 
 # Batas ukuran request (DoS). Restore database boleh lebih besar (super admin).
 _MAX_BODY_MB = int(os.environ.get('MAX_REQUEST_MB', '25') or 25)
-_BIG_BODY_PATHS = ('/api/system/restore-db', '/api/acs/files')
+_BIG_BODY_PATHS = ('/api/system/restore-db',)
 
 
 @app.before_request

@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [API eksternal Native ACS] - 2026-12-21
+
+### Ditambahkan
+- REST API `/api/v1/acs/*` (setara NBI) agar Native ACS bisa diintegrasikan dengan sistem luar: baca modem, tugas, tag; kirim refresh, reboot, ubah parameter yang diizinkan, dan ubah tag. Memakai token API (kemampuan `acs:read` / `acs:write`).
+- Kartu *Integrasi API* di tab Pengaturan ACS beserta contoh perintah; dokumentasi `docs/acs/NBI_API.md`; langkah baru di panduan Native ACS.
+
+
 ## [Hapus upgrade firmware Native ACS] - 2026-12-21
 
 ### Dihapus
