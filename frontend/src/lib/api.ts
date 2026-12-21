@@ -266,6 +266,8 @@ export const api = {
   acsTasks: (p: { status?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; tasks: AcsTaskRow[] }>(`/api/acs/tasks?${new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))}`),
   acsProfiles: () => request<{ success: boolean; reachable: boolean; message?: string; profiles: AcsProfileInfo[] }>('/api/acs/profiles'),
   acsSettings: () => request<{ success: boolean; service: AcsServiceInfo; map_minutes: number; autorefresh_hours: number; internal_url: string }>('/api/acs/settings'),
+  acsNbiAccess: () => request<NbiAccess>('/api/acs/nbi-access'),
+  acsNbiAccessSet: (enabled: boolean) => request<NbiAccess>('/api/acs/nbi-access', { method: 'POST', body: JSON.stringify({ enabled }) }),
   acsSaveSettings: (map_minutes: number, autorefresh_hours?: number) => request<{ success: boolean; map_minutes: number; autorefresh_hours: number }>('/api/acs/settings', { method: 'PUT', body: JSON.stringify(autorefresh_hours === undefined ? { map_minutes } : { map_minutes, autorefresh_hours }) }),
   acsEnrolment: () => request<{ success: boolean; policy: string | null; pending: AcsPendingDevice[] }>('/api/acs/enrolment'),
   acsEnrolApprove: (body: { device_key?: string; oui?: string; product_class?: string; serial_number?: string; manufacturer?: string }) => request<{ success: boolean; device_key: string; created: boolean }>('/api/acs/enrolment/approve', { method: 'POST', body: JSON.stringify(body) }),
@@ -1797,3 +1799,5 @@ export interface DnsOverview {
   resolver_stats: Record<string, { checked: number; failed: number; suspect: number; avg_ms: number | null }>;
   server_time: string;
 }
+
+export interface NbiAccess { success: boolean; enabled: boolean; username: string; path: string; prefix: string; owner: string; last_used_at: string | null; last_used_ip: string; missing_perms: string[]; password?: string }

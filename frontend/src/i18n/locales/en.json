@@ -3882,6 +3882,26 @@
       "copy": "Copy example command",
       "copied": "Example copied",
       "hint": "Create a token in the Customization menu (API tokens section) with acs:read (read) and/or acs:write (tasks, tags). The token owner needs view_onus; writes also need genieacs_manage and configure_onu. Factory reset and add/delete object are not available through the API."
+    },
+    "nbi": {
+      "title": "NBI access (for Salfanet Radius)",
+      "desc": "Enable so apps like Salfanet Radius can use this Native ACS like GenieACS. There is no separate port: the address uses the NMS web server.",
+      "status": "Status",
+      "url": "NBI URL",
+      "user": "Username",
+      "pass": "Password",
+      "hidden": "hidden",
+      "copy": "Copy",
+      "copied": "Copied",
+      "once": "Copy the password now — it will not be shown again. If lost, regenerate it.",
+      "lastUsed": "Last used {{t}} from {{ip}}",
+      "perms": "The enabling account lacks permissions: {{p}}. Some actions will be rejected.",
+      "enable": "Enable NBI",
+      "rotate": "Regenerate password",
+      "disable": "Disable",
+      "rotateConfirm": "The old password stops working immediately. Continue?",
+      "disableConfirm": "Apps using NBI (e.g. Radius) will disconnect. Continue?",
+      "hint": "In Salfanet Radius: GenieACS settings → Native ACS (Salfanet NMS), enter the URL, username and password above. Basic read/write only; factory reset is not allowed."
     }
   },
   "ddm": {
