@@ -189,17 +189,19 @@ function RuleForm({ d, set }: { d: Draft; set: (d: Draft) => void }) {
         <h4 className="text-sm font-medium text-tx1 mb-2">{t('acsp.f.vars')}</h4>
         <div className="space-y-2">
           {d.vars.map((v, i) => (
-            <div key={i} className="grid gap-2 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto_auto] items-center">
+            <div key={i} className="grid gap-2 grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto_auto] sm:items-center rounded-lg border border-line p-2 sm:border-0 sm:p-0">
               <input className="input" aria-label={t('acsp.f.varName')} placeholder={t('acsp.f.varName')} value={v.name}
                 onChange={e => up({ vars: d.vars.map((x, j) => j === i ? { ...x, name: e.target.value } : x) })} />
               <input className="input" aria-label={t('acsp.f.varValue')} type={v.secret ? 'password' : 'text'} autoComplete="new-password"
                 placeholder={v.keep ? t('acsp.f.varKeep') : t('acsp.f.varValue')} value={v.value}
                 onChange={e => up({ vars: d.vars.map((x, j) => j === i ? { ...x, value: e.target.value } : x) })} />
+              <div className="flex items-center justify-between gap-2 sm:contents">
               <label className="flex items-center gap-1 text-xs text-tx2">
                 <input type="checkbox" checked={v.secret} onChange={e => up({ vars: d.vars.map((x, j) => j === i ? { ...x, secret: e.target.checked } : x) })} />
                 {t('acsp.f.varSecret')}
               </label>
               <Button variant="danger" aria-label={t('acsp.delete')} icon={<Trash2 size={14} />} onClick={() => up({ vars: d.vars.filter((_, j) => j !== i) })} />
+              </div>
             </div>
           ))}
           <Button variant="secondary" icon={<Plus size={14} />} onClick={() => up({ vars: [...d.vars, { name: '', value: '', secret: false, keep: false }] })}>{t('acsp.f.addVar')}</Button>
@@ -210,16 +212,18 @@ function RuleForm({ d, set }: { d: Draft; set: (d: Draft) => void }) {
         <h4 className="text-sm font-medium text-tx1 mb-2">{t('acsp.f.params')} ({d.params.length})</h4>
         <div className="space-y-2">
           {d.params.map((p, i) => (
-            <div key={i} className="grid gap-2 grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto_auto] items-center">
-              <input className="input font-mono text-xs" aria-label={t('acsp.f.path')} placeholder={t('acsp.f.path')} value={p.path}
+            <div key={i} className="grid gap-2 grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto_auto] sm:items-center rounded-lg border border-line p-2 sm:border-0 sm:p-0">
+              <input className="input font-mono text-xs w-full break-all" aria-label={t('acsp.f.path')} placeholder={t('acsp.f.path')} value={p.path}
                 onChange={e => up({ params: d.params.map((x, j) => j === i ? { ...x, path: e.target.value } : x) })} />
-              <input className="input font-mono text-xs" aria-label={t('acsp.f.value')} placeholder={t('acsp.f.value')} value={p.value}
+              <input className="input font-mono text-xs w-full" aria-label={t('acsp.f.value')} placeholder={t('acsp.f.value')} value={p.value}
                 onChange={e => up({ params: d.params.map((x, j) => j === i ? { ...x, value: e.target.value } : x) })} />
+              <div className="flex items-center justify-between gap-2 sm:contents">
               <label className="flex items-center gap-1 text-xs text-tx2">
                 <input type="checkbox" checked={p.secret} onChange={e => up({ params: d.params.map((x, j) => j === i ? { ...x, secret: e.target.checked } : x) })} />
                 {t('acsp.f.secretParam')}
               </label>
               <Button variant="danger" aria-label={t('acsp.delete')} icon={<Trash2 size={14} />} onClick={() => up({ params: d.params.filter((_, j) => j !== i) })} />
+              </div>
             </div>
           ))}
           <Button variant="secondary" icon={<Plus size={14} />}
