@@ -438,3 +438,51 @@ def test_file_repository_upload_download_and_firmware(client, monkeypatch, tmp_p
     # Izin: tamu tidak boleh unggah/hapus.
     login(client, 'tamu', GUEST_PW)
     assert up().status_code == 403
+
+
+def test_file_chunked_upload_flow_and_guards(client, monkeypatch, tmp_path):
+    monkeypatch.setenv('NMS_DATA_DIR', str(tmp_path))
+    with app.app_context():
+        _seed()
+    login(client)
+    blob = os.urandom(1_300_000)
+    r = client.post('/api/acs/files/chunked', headers=H, json={'filename': 'fw besar.bin', 'size': len(blob)})
+    assert r.status_code == 201
+    uid, cb = r.get_json()['upload_id'], r.get_json()['chunk_bytes']
+    assert cb <= 512 * 1024
+    url = f'/api/acs/files/chunked/{uid}'
+    # urutan wajib: offset salah → 409; potongan terlalu besar → 400
+    assert client.put(url + '?offset=5', headers=H, data=b'x').status_code == 409
+    assert client.put(url + '?offset=0', headers=H, data=blob[:cb + 1]).status_code == 400
+    # selesai sebelum lengkap → 409
+    assert client.put(url + '?offset=0', headers=H, data=blob[:cb]).get_json()['received'] == cb
+    assert client.post(url + '/finish', headers=H).status_code == 409
+    off = cb
+    while off < len(blob):
+        r = client.put(f'{url}?offset={off}', headers=H, data=blob[off:off + cb])
+        assert r.status_code == 200
+        off = r.get_json()['received']
+    r = client.post(url + '/finish', headers=H)
+    assert r.status_code == 201
+    f = r.get_json()['file']
+    import hashlib
+    assert f['filename'] == 'fw_besar.bin' and f['size'] == len(blob) and f['sha256'] == hashlib.sha256(blob).hexdigest()
+    left = [n for n in os.listdir(os.path.join(str(tmp_path), 'instance', 'acs_files')) if n.startswith('.cu-')]
+    assert left == []
+    anon = app.test_client()
+    path = '/' + f['url'].split('//', 1)[1].split('/', 1)[1]
+    assert anon.get(path).data == blob
+    # validasi awal & id asing
+    assert client.post('/api/acs/files/chunked', headers=H, json={'filename': 'a.bin', 'size': 0}).status_code == 400
+    assert client.post('/api/acs/files/chunked', headers=H, json={'filename': 'a.bin', 'size': 10**10}).status_code == 400
+    assert client.post('/api/acs/files/chunked', headers=H, json={'filename': 'a.bin', 'size': 5, 'file_type': 'x'}).status_code == 400
+    assert client.put('/api/acs/files/chunked/..zz?offset=0', headers=H, data=b'x').status_code == 400
+    assert client.put('/api/acs/files/chunked/' + 'a' * 24 + '?offset=0', headers=H, data=b'x').status_code == 404
+    # batal membersihkan; melebihi ukuran dinyatakan ditolak
+    uid2 = client.post('/api/acs/files/chunked', headers=H, json={'filename': 'k.bin', 'size': 3}).get_json()['upload_id']
+    assert client.put(f'/api/acs/files/chunked/{uid2}?offset=0', headers=H, data=b'abcd').status_code == 400
+    assert client.delete(f'/api/acs/files/chunked/{uid2}', headers=H).status_code == 200
+    assert client.put(f'/api/acs/files/chunked/{uid2}?offset=0', headers=H, data=b'a').status_code == 404
+    # tamu ditolak
+    login(client, 'tamu', GUEST_PW)
+    assert client.post('/api/acs/files/chunked', headers=H, json={'filename': 'a.bin', 'size': 5}).status_code == 403

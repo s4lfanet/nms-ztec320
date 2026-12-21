@@ -424,12 +424,13 @@ function Files() {
   const [picked, setPicked] = useState<File | null>(null);
   const [ftype, setFtype] = useState('1 Firmware Upgrade Image');
   const [desc, setDesc] = useState('');
+  const [pct, setPct] = useState(0);
   const [base, setBase] = useState<string | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['acs-files'] });
   const upload = useMutation({
-    mutationFn: () => api.acsFileUpload(picked!, ftype, desc),
-    onSuccess: () => { toast.success(t('acsm.files.uploaded')); setPicked(null); setDesc(''); refresh(); },
-    onError: e => toast.error((e as Error).message),
+    mutationFn: () => { setPct(0); return api.acsFileUpload(picked!, ftype, desc, setPct); },
+    onSuccess: () => { toast.success(t('acsm.files.uploaded')); setPicked(null); setDesc(''); setPct(0); refresh(); },
+    onError: e => { setPct(0); toast.error((e as Error).message); },
   });
   const del = useMutation({ mutationFn: (id: number) => api.acsFileDelete(id), onSuccess: refresh, onError: e => toast.error((e as Error).message) });
   const saveBase = useMutation({
@@ -453,7 +454,7 @@ function Files() {
               </select></label>
             <label className="block min-w-[10rem] flex-1"><span className="label-sm">{t('acsm.files.desc')}</span>
               <input className="input-field" maxLength={200} value={desc} onChange={e => setDesc(e.target.value)} /></label>
-            <Button icon={<Upload size={14} />} loading={upload.isPending} disabled={!picked} onClick={() => upload.mutate()}>{t('acsm.files.uploadBtn')}</Button>
+            <Button icon={<Upload size={14} />} loading={upload.isPending} disabled={!picked} onClick={() => upload.mutate()}>{upload.isPending && pct > 0 ? `${pct}%` : t('acsm.files.uploadBtn')}</Button>
           </div>
         </Card>
       )}
