@@ -108,18 +108,9 @@ WantedBy=multi-user.target
 
 Rollback: lihat `ROLLBACK_GUIDE.md`.
 
-## Unggah firmware & port CWMP (VPS lama dan instalasi baru)
+## Port CWMP & prasyarat biner (VPS lama dan instalasi baru)
 
-**Unggah firmware (Native ACS → Berkas)** sekarang dikirim per potongan ≤ 512 KB, jadi lolos batas body nginx bawaan (1 MB)
-**tanpa mengubah nginx** — cukup Update Sistem. Instalasi baru (`install-vps.sh`, `deploy/vps-setup.sh`) dan `deploy/update_vps.sh`
-juga sudah menyertakan `client_max_body_size 300m;` sebagai pengaman.
-
-Untuk VPS lama yang ingin menyamakan nginx secara manual (opsional):
-
-```bash
-sudo sed -i '0,/server_name .*;/s//&\n    client_max_body_size 300m;/' /etc/nginx/sites-available/salfanet-nms
-sudo nginx -t && sudo systemctl reload nginx
-```
+Upgrade firmware dan repositori berkas **tidak ada** di Native ACS NMS (dihapus); modem diperbarui lewat cara vendor/OLT.
 
 **Port CWMP 7547/tcp**: modem harus bisa menjangkau server. Batasi hanya ke jaringan manajemen modem, mis. dengan ufw:
 `sudo ufw allow from <jaringan-modem> to any port 7547 proto tcp`. URL ACS di modem: `http://<IP server>:7547/`.

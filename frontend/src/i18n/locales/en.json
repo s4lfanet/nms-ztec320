@@ -3688,7 +3688,6 @@
       "settings": "Settings",
       "provision": "Provisioning",
       "faults": "Faults",
-      "files": "Files",
       "presets": "Presets"
     },
     "svcNotConfigured": "The Native ACS service is not configured in NMS (ACS_INTERNAL_TOKEN). Existing data is still shown.",
@@ -3734,11 +3733,6 @@
       "exact": "exact match — waiting for reconciliation",
       "high": "high match — waiting for reconciliation"
     },
-    "firmware": "Firmware",
-    "fwTitle": "Upgrade firmware via ACS",
-    "fwWarn": "Modem {{dev}} will download and install firmware from this URL and reboot. Wrong firmware can brick the modem. Make sure the file matches the model and has been tested.",
-    "fwUrl": "Firmware file URL (http/https)",
-    "fwQueued": "Upgrade will be sent at the next Inform",
     "prev": "Previous",
     "next": "Next",
     "page": "Page {{p}}/{{n}} · {{total}} items",
@@ -3850,26 +3844,6 @@
       "ackAll": "Mark all handled ({{n}})",
       "acked": "{{n}} faults marked handled",
       "clearCode": "Code {{code}} ✕"
-    },
-    "files": {
-      "pick": "Firmware file",
-      "manual": "— Manual URL —",
-      "upload": "Upload file",
-      "file": "File (max {{n}} MB)",
-      "type": "Type",
-      "firmware": "Firmware",
-      "config": "Configuration",
-      "desc": "Description",
-      "uploadBtn": "Upload",
-      "uploaded": "File uploaded",
-      "copied": "URL copied",
-      "copy": "Copy URL",
-      "none": "No files yet. Upload firmware so it can be picked when upgrading a modem.",
-      "dl": "{{n}}× downloaded",
-      "delTitle": "Delete file?",
-      "delMsg": "{{name}} will be deleted and its URL will stop working.",
-      "baseTitle": "Download address for modems",
-      "baseHint": "NMS address reachable by modems (e.g. the server LAN IP). Empty = the address you are using now. Localhost is rejected for firmware."
     },
     "silent": {
       "title": "Silent modems (no Inform)",

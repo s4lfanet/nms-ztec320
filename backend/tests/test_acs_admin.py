@@ -1,4 +1,4 @@
-"""Phase 11 — menu Native ACS: ringkasan, tugas, profil, pengaturan, firmware."""
+"""Phase 11 — menu Native ACS: ringkasan, tugas, profil, pengaturan."""
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -94,34 +94,6 @@ def test_settings_forbidden_for_viewer(client):
     assert client.put('/api/acs/settings', headers=H, json={'map_minutes': 5}).status_code in (302, 401, 403)
     assert client.get('/api/acs/overview').status_code == 403
 
-
-def test_firmware_validation_lock_and_request(client, monkeypatch):
-    calls = []
-    monkeypatch.setattr(acs_client, 'create_task',
-                        lambda key, req, **kw: calls.append((key, req)) or {'id': 9, 'status': 'queued'})
-    with app.app_context():
-        oid, d1, _ = _seed()
-    login(client)
-    url = 'https://fw.example.net/HG8245/V5.bin'
-    base = f'/api/acs/devices/{d1}/firmware'
-    assert client.post(base, headers=H, json={'url': url}).status_code == 400
-    for bad in ('ftp://fw/x.bin', 'https://user:pw@fw/x.bin', 'https://fw/a b.bin', 'javascript:alert(1)'):
-        assert client.post(base, headers=H, json={'url': bad, 'confirm': 'UPGRADE FIRMWARE'}).status_code == 400, bad
-    with app.app_context():
-        onu_config.acquire(oid, 'omci', 'uji', 60)
-        db.session.commit()
-    assert client.post(base, headers=H, json={'url': url, 'confirm': 'UPGRADE FIRMWARE'}).status_code == 409
-    with app.app_context():
-        onu_config.release(oid)
-        db.session.commit()
-    r = client.post(base, headers=H, json={'url': url, 'confirm': 'UPGRADE FIRMWARE'})
-    assert r.status_code == 200
-    req = calls[-1][1]
-    assert req['rpc'] == 'Download' and req['url'] == url and req['file_type'] == '1 Firmware Upgrade Image'
-    assert client.post('/api/acs/devices/99999/firmware', headers=H, json={'url': url, 'confirm': 'UPGRADE FIRMWARE'}).status_code == 404
-
-
-# ---- Halaman perangkat Native ACS (daftar bergaya GenieACS + detail mandiri) ----
 
 def _state(did, domain, value, unit='', valid=True):
     from models import AcsDeviceState
@@ -387,102 +359,3 @@ def test_device_config_add_and_delete_objects(client, monkeypatch):
     assert client.post(url, json={'confirm': c, 'confirm_delete': 'HAPUS OBJEK', 'delete': [ppp + '9.']}, headers=H).status_code == 400
     assert client.post(url, json={'confirm': c, 'confirm_delete': 'HAPUS OBJEK', 'delete': [ppp + '1.']}, headers=H).status_code == 200
     assert any(x['rpc'] == 'DeleteObject' for x in calls)
-
-
-def test_file_repository_upload_download_and_firmware(client, monkeypatch, tmp_path):
-    import io
-    monkeypatch.setenv('NMS_DATA_DIR', str(tmp_path))
-    calls = []
-    monkeypatch.setattr(acs_client, 'create_task',
-                        lambda key, req, **kw: calls.append((key, req)) or {'id': 9, 'status': 'queued'})
-    with app.app_context():
-        _, d1, _ = _seed()
-    login(client)
-    # URL dasar kustom (alamat yang dijangkau modem); tanpa ini alamat browser (localhost) ditolak untuk firmware.
-    assert client.put('/api/acs/settings', headers=H, json={'files_base_url': 'ftp://x'}).status_code == 400
-    r = client.put('/api/acs/settings', headers=H, json={'files_base_url': 'http://192.168.54.131:5000/'})
-    assert r.get_json()['files_base_url'] == 'http://192.168.54.131:5000'
-    blob = os.urandom(5000)
-
-    def up(data=blob, name='HG8145V5 v1.bin', ftype='1 Firmware Upgrade Image'):
-        return client.post('/api/acs/files', headers=H, data={'file': (io.BytesIO(data), name), 'file_type': ftype,
-                                                              'description': 'uji'}, content_type='multipart/form-data')
-    r = up()
-    assert r.status_code == 201
-    f = r.get_json()['file']
-    assert f['filename'] == 'HG8145V5_v1.bin' and f['size'] == 5000 and f['sha256'] and f['url'].endswith('/HG8145V5_v1.bin')
-    assert up(b'').status_code == 400 and up(name='x.bin', ftype='bukan').status_code == 400
-    # Unduhan modem: tanpa login, token wajib, dukung Range.
-    anon = app.test_client()
-    assert f['url'].startswith('http://192.168.54.131:5000/acs-files/')
-    path = f['url'].split('//', 1)[1].split('/', 1)[1]
-    ok = anon.get('/' + path)
-    assert ok.status_code == 200 and ok.data == blob and ok.headers['Cache-Control'] == 'no-store'
-    part = anon.get('/' + path, headers={'Range': 'bytes=10-19'})
-    assert part.status_code == 206 and part.data == blob[10:20]
-    bad = path.replace(f['url'].split('/')[-2], 'salah')
-    assert anon.get('/' + bad).status_code == 404
-    assert anon.get(f'/acs-files/{f["id"]}/{f["url"].split("/")[-2]}/lain.bin').status_code == 404
-    lst = client.get('/api/acs/files').get_json()
-    assert lst['files'][0]['downloads'] == 1
-    # Firmware dari berkas repositori (file_size terisi, URL dari berkas).
-    r = client.post(f'/api/acs/devices/{d1}/firmware', headers=H, json={'file_id': f['id'], 'confirm': 'UPGRADE FIRMWARE'})
-    assert r.status_code == 200
-    req = calls[-1][1]
-    assert req['url'] == f['url'] and req['file_size'] == 5000
-    assert client.post(f'/api/acs/devices/{d1}/firmware', headers=H, json={'file_id': 9999, 'confirm': 'UPGRADE FIRMWARE'}).status_code == 404
-    # Hapus: berkas hilang dari DB dan disk; unduhan lama 404.
-    assert client.delete(f'/api/acs/files/{f["id"]}', headers=H).status_code == 200
-    assert not os.path.exists(os.path.join(str(tmp_path), 'instance', 'acs_files', f'{f["id"]}.bin'))
-    assert anon.get('/' + path).status_code == 404
-    # Izin: tamu tidak boleh unggah/hapus.
-    login(client, 'tamu', GUEST_PW)
-    assert up().status_code == 403
-
-
-def test_file_chunked_upload_flow_and_guards(client, monkeypatch, tmp_path):
-    monkeypatch.setenv('NMS_DATA_DIR', str(tmp_path))
-    with app.app_context():
-        _seed()
-    login(client)
-    blob = os.urandom(1_300_000)
-    r = client.post('/api/acs/files/chunked', headers=H, json={'filename': 'fw besar.bin', 'size': len(blob)})
-    assert r.status_code == 201
-    uid, cb = r.get_json()['upload_id'], r.get_json()['chunk_bytes']
-    assert cb <= 512 * 1024
-    url = f'/api/acs/files/chunked/{uid}'
-    # urutan wajib: offset salah → 409; potongan terlalu besar → 400
-    assert client.put(url + '?offset=5', headers=H, data=b'x').status_code == 409
-    assert client.put(url + '?offset=0', headers=H, data=blob[:cb + 1]).status_code == 400
-    # selesai sebelum lengkap → 409
-    assert client.put(url + '?offset=0', headers=H, data=blob[:cb]).get_json()['received'] == cb
-    assert client.post(url + '/finish', headers=H).status_code == 409
-    off = cb
-    while off < len(blob):
-        r = client.put(f'{url}?offset={off}', headers=H, data=blob[off:off + cb])
-        assert r.status_code == 200
-        off = r.get_json()['received']
-    r = client.post(url + '/finish', headers=H)
-    assert r.status_code == 201
-    f = r.get_json()['file']
-    import hashlib
-    assert f['filename'] == 'fw_besar.bin' and f['size'] == len(blob) and f['sha256'] == hashlib.sha256(blob).hexdigest()
-    left = [n for n in os.listdir(os.path.join(str(tmp_path), 'instance', 'acs_files')) if n.startswith('.cu-')]
-    assert left == []
-    anon = app.test_client()
-    path = '/' + f['url'].split('//', 1)[1].split('/', 1)[1]
-    assert anon.get(path).data == blob
-    # validasi awal & id asing
-    assert client.post('/api/acs/files/chunked', headers=H, json={'filename': 'a.bin', 'size': 0}).status_code == 400
-    assert client.post('/api/acs/files/chunked', headers=H, json={'filename': 'a.bin', 'size': 10**10}).status_code == 400
-    assert client.post('/api/acs/files/chunked', headers=H, json={'filename': 'a.bin', 'size': 5, 'file_type': 'x'}).status_code == 400
-    assert client.put('/api/acs/files/chunked/..zz?offset=0', headers=H, data=b'x').status_code == 400
-    assert client.put('/api/acs/files/chunked/' + 'a' * 24 + '?offset=0', headers=H, data=b'x').status_code == 404
-    # batal membersihkan; melebihi ukuran dinyatakan ditolak
-    uid2 = client.post('/api/acs/files/chunked', headers=H, json={'filename': 'k.bin', 'size': 3}).get_json()['upload_id']
-    assert client.put(f'/api/acs/files/chunked/{uid2}?offset=0', headers=H, data=b'abcd').status_code == 400
-    assert client.delete(f'/api/acs/files/chunked/{uid2}', headers=H).status_code == 200
-    assert client.put(f'/api/acs/files/chunked/{uid2}?offset=0', headers=H, data=b'a').status_code == 404
-    # tamu ditolak
-    login(client, 'tamu', GUEST_PW)
-    assert client.post('/api/acs/files/chunked', headers=H, json={'filename': 'a.bin', 'size': 5}).status_code == 403

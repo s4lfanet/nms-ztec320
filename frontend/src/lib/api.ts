@@ -108,7 +108,6 @@ export interface AcsPreset {
 
 export interface AcsTagRule { tag: string; field: string; op: 'equals' | 'contains'; value: string }
 
-export interface AcsFileInfo { id: number; filename: string; file_type: string; description: string | null; size: number; sha256: string; downloads: number; last_download_at: string | null; created_at: string | null; created_by: string | null; url?: string }
 export interface AcsFaultRow extends AcsTaskRow { device_id?: number; serial?: string; model?: string | null; name?: string | null }
 export interface AcsFaultGroup { fault_code: number | null; fault_string: string | null; count: number }
 export interface AcsTaskRow { id: number; device_key: string; rpc: string; status: string; attempts: number; fault_code: number | null; fault_string: string | null; created_by: string | null; created_at: string | null; finished_at: string | null; onu: { id: number; name: string } | null }
@@ -291,48 +290,9 @@ export const api = {
   acsApplyTagRules: () => request<{ success: boolean; added: number }>('/api/acs/tag-rules/apply', { method: 'POST' }),
   acsFaults: (p: { acked?: boolean; code?: string; page?: number; per_page?: number }) => request<{ success: boolean; total: number; page: number; per_page: number; groups: AcsFaultGroup[]; faults: AcsFaultRow[] }>(`/api/acs/faults?${new URLSearchParams(Object.entries({ acked: p.acked ? '1' : '', code: p.code ?? '', page: String(p.page ?? 1), per_page: String(p.per_page ?? 50) }).filter(([, v]) => v !== '') as [string, string][])}`),
   acsFaultsAck: (body: { task_ids?: number[]; all?: boolean; code?: string }) => request<{ success: boolean; acked: number }>('/api/acs/faults/ack', { method: 'POST', body: JSON.stringify(body) }),
-  acsFirmware: (deviceId: number, src: { url?: string; file_id?: number }, confirm: string) => request<{ success: boolean; task: { id: number } }>(`/api/acs/devices/${deviceId}/firmware`, { method: 'POST', body: JSON.stringify({ ...src, confirm }) }),
   acsPins: () => request<{ success: boolean; pins: string[]; max: number }>('/api/acs/pins'),
   acsSavePins: (pins: string[]) => request<{ success: boolean; pins: string[] }>('/api/acs/pins', { method: 'PUT', body: JSON.stringify({ pins }) }),
   acsSilent: () => request<{ success: boolean; total: number; never: number; buckets: { days: number; count: number }[] }>('/api/acs/silent'),
-  acsFiles: () => request<{ success: boolean; files: AcsFileInfo[]; max_mb: number; base_url: string }>('/api/acs/files'),
-  // Unggah bertahap (potongan ≤ 512 KB) agar lolos batas body nginx bawaan 1 MB tanpa mengubah nginx.
-  acsFileUpload: async (file: File, fileType: string, description: string, onProgress?: (pct: number) => void) => {
-    const hdr = { 'X-Requested-With': 'XMLHttpRequest' };
-    const call = async (url: string, init: RequestInit) => {
-      const res = await fetch(`${BASE}${url}`, { credentials: 'include', ...init });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new ApiError(data.message || `HTTP ${res.status}`, data.error_code, res.status, data);
-      return data;
-    };
-    const st = await call('/api/acs/files/chunked', {
-      method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: file.name, file_type: fileType, description, size: file.size }),
-    }) as { upload_id: string; chunk_bytes: number };
-    const base = `/api/acs/files/chunked/${st.upload_id}`;
-    try {
-      let off = 0, tries = 0;
-      while (off < file.size) {
-        const end = Math.min(off + st.chunk_bytes, file.size);
-        try {
-          const r = await call(`${base}?offset=${off}`, { method: 'PUT', headers: { ...hdr, 'Content-Type': 'application/octet-stream' }, body: file.slice(off, end) });
-          off = r.received; tries = 0;
-          onProgress?.(Math.round((off / file.size) * 100));
-        } catch (e) {
-          // 409 = server sudah punya lebih banyak/sedikit; sinkronkan lalu lanjut. Gangguan jaringan: ulang maks 3×.
-          const received = e instanceof ApiError && e.status === 409 ? (e.data as { received?: number } | undefined)?.received : undefined;
-          if (typeof received === 'number') { off = received; if (++tries > 3) throw e; continue; }
-          if (e instanceof ApiError || ++tries > 3) throw e;
-        }
-      }
-      return await call(`${base}/finish`, { method: 'POST', headers: hdr }) as { success: boolean; file: AcsFileInfo };
-    } catch (e) {
-      call(base, { method: 'DELETE', headers: hdr }).catch(() => undefined);
-      throw e;
-    }
-  },
-  acsFileDelete: (id: number) => request<{ success: boolean }>(`/api/acs/files/${id}`, { method: 'DELETE' }),
-  acsFilesBaseUrl: (files_base_url: string) => request<{ success: boolean; files_base_url: string }>('/api/acs/settings', { method: 'PUT', body: JSON.stringify({ files_base_url }) }),
   onuAcsCancelTask: (id: number, taskId: number) => request<{ success: boolean; message?: string }>(`/api/onu/${id}/acs/tasks/${taskId}/cancel`, { method: 'POST' }),
   acsDevice: (id: number) => request<AcsDeviceDetail>(`/api/acs/devices/${id}`),
   acsDeviceAction: (id: number, action: AcsAction, confirm?: string) => request<{ success: boolean; task: { id: number; status: string }; delivery: string; connection_request?: AcsCrResult }>(`/api/acs/devices/${id}/action`, { method: 'POST', body: JSON.stringify(confirm ? { action, confirm } : { action }) }),
