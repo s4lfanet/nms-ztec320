@@ -101,9 +101,11 @@ export function AcsPresetPanel() {
           </div>
         </Card>
       ))}
-      <Modal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? t('acsr.edit') : t('acsr.add')}>
+      <Modal open={!!draft} onClose={() => setDraft(null)} size="2xl" title={draft?.id ? t('acsr.edit') : t('acsr.add')}>
         {draft && (
           <div className="space-y-3 text-xs">
+            <div className="grid gap-4 lg:grid-cols-2 items-start">
+            <div className="space-y-3">
             <label className="block"><span className="label-sm">{t('acsr.name')}</span>
               <input className="input-field" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
             <div><span className="label-sm">{t('acsr.events')}</span>
@@ -125,10 +127,11 @@ export function AcsPresetPanel() {
               <label className="block"><span className="label-sm">{t('acsr.requireTag')}</span>
                 <input className="input-field" value={draft.require_tag} onChange={e => setDraft({ ...draft, require_tag: e.target.value })} /></label>
             </div>
+            </div>
             <div className="space-y-2"><span className="label-sm">{t('acsr.actions')}</span>
               {draft.actions.map((a, i) => (
-                <div key={i} className="flex gap-2">
-                  <select className="input-field" value={a.type} aria-label={t('acsr.actionType')}
+                <div key={i} className="flex flex-wrap gap-2">
+                  <select className="input-field w-auto" value={a.type} aria-label={t('acsr.actionType')}
                     onChange={e => setAct(i, { type: e.target.value as AcsPresetAction['type'] })}>
                     {(q.data?.actions ?? []).map(x => <option key={x} value={x}>{t(`acsr.a.${x}`)}</option>)}
                   </select>
@@ -150,6 +153,7 @@ export function AcsPresetPanel() {
                 </div>
               ))}
               <Button variant="secondary" disabled={draft.actions.length >= 6} onClick={() => setDraft({ ...draft, actions: [...draft.actions, { type: 'add_tag', tag: '' }] })}>{t('acsr.addAction')}</Button>
+            </div>
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setDraft(null)}>{t('common.cancel')}</Button>

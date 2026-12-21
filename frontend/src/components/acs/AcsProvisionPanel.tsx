@@ -149,7 +149,7 @@ export function AcsProvisionPanel() {
         )}
       </Modal>
 
-      <Modal open={!!draft} onClose={() => setDraft(null)} size="xl" title={draft?.id ? t('acsp.edit') : t('acsp.new')}
+      <Modal open={!!draft} onClose={() => setDraft(null)} size="2xl" title={draft?.id ? t('acsp.edit') : t('acsp.new')}
         footer={draft && (<>
           <Button variant="secondary" onClick={() => setDraft(null)}>{t('acsp.f.cancel')}</Button>
           <Button loading={save.isPending} onClick={() => save.mutate(draft)}>{t('acsp.f.save')}</Button>
@@ -170,8 +170,8 @@ function RuleForm({ d, set }: { d: Draft; set: (d: Draft) => void }) {
     </label>
   );
   return (
-    <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {field(t('acsp.f.name'), 'name')}
         <label className="block text-sm">
           <span className="text-tx2">{t('acsp.f.model')}</span>
@@ -184,6 +184,7 @@ function RuleForm({ d, set }: { d: Draft; set: (d: Draft) => void }) {
         {field(t('acsp.f.skip'), 'skip_products')}
       </div>
 
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start">
       <section>
         <h4 className="text-sm font-medium text-tx1 mb-2">{t('acsp.f.vars')}</h4>
         <div className="space-y-2">
@@ -225,6 +226,7 @@ function RuleForm({ d, set }: { d: Draft; set: (d: Draft) => void }) {
             onClick={() => up({ params: [...d.params, { path: '{root}.', value: '', type: 'string', secret: false, optional: true }] })}>{t('acsp.f.addParam')}</Button>
         </div>
       </section>
+      </div>
     </div>
   );
 }
