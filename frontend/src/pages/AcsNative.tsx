@@ -496,6 +496,52 @@ function Profiles() {
   );
 }
 
+function RemoteAcsCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ['acs-remote'], queryFn: api.acsRemote });
+  const [url, setUrl] = useState<string | null>(null);
+  const [token, setToken] = useState('');
+  const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const body = () => ({ url: url ?? data?.url ?? '', token });
+  const save = useMutation({
+    mutationFn: () => api.acsRemoteSet(body()),
+    onSuccess: r => { toast.success(t('acsm.remote.saved')); setToken(''); setUrl(null); qc.setQueryData(['acs-remote'], r); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const clear = useMutation({
+    mutationFn: () => api.acsRemoteSet({ clear: true }),
+    onSuccess: r => { setToken(''); setUrl(null); setResult(null); qc.setQueryData(['acs-remote'], r); },
+    onError: e => toast.error((e as Error).message),
+  });
+  const test = useMutation({
+    mutationFn: () => api.acsRemoteTest(body()),
+    onSuccess: r => setResult(r.success ? { ok: true, msg: t('acsm.remote.ok', { v: String((r.info as { version?: string } | undefined)?.version ?? '') }) } : { ok: false, msg: r.error ?? '' }),
+    onError: e => setResult({ ok: false, msg: (e as Error).message }),
+  });
+  if (!data) return null;
+  return (
+    <Card title={t('acsm.remote.title')}>
+      <div className="space-y-2 text-xs">
+        <p className="text-tx2">{t('acsm.remote.desc')}</p>
+        <div className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{t('acsm.remote.mode')}</span><span className="font-mono">{data.active ? t('acsm.remote.modeRemote') : t('acsm.remote.modeLocal')}</span></div>
+        {data.env_override && <p className="text-warning">{t('acsm.remote.env')}</p>}
+        <label className="block"><span className="text-tx3">{t('acsm.remote.url')}</span>
+          <input className="input-field" placeholder="http://192.168.54.140:7549" value={url ?? data.url} onChange={e => setUrl(e.target.value)} /></label>
+        <label className="block"><span className="text-tx3">{t('acsm.remote.token')}</span>
+          <input className="input-field" type="password" autoComplete="new-password" placeholder={data.token_set ? t('acsm.remote.tokenKeep') : ''} value={token} onChange={e => setToken(e.target.value)} /></label>
+        {result && <p className={result.ok ? 'text-success' : 'text-danger'}>{result.msg}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" loading={test.isPending} onClick={() => test.mutate()}>{t('acsm.remote.test')}</Button>
+          <Button loading={save.isPending} onClick={() => save.mutate()}>{t('acsm.remote.save')}</Button>
+          {(data.url || data.token_set) && <Button variant="secondary" loading={clear.isPending} onClick={() => { if (window.confirm(t('acsm.remote.clearConfirm'))) clear.mutate(); }}>{t('acsm.remote.clear')}</Button>}
+        </div>
+        <p className="text-tx3">{t('acsm.remote.hint')}</p>
+      </div>
+    </Card>
+  );
+}
+
 function NbiAccessCard() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -596,6 +642,7 @@ function Settings() {
         </div>
       </Card>
       {hasPerm('genieacs_manage') && <Enrolment />}
+      {hasPerm('genieacs_manage') && <RemoteAcsCard />}
       {hasPerm('genieacs_manage') && <NbiAccessCard />}
       <Card title={t('acsm.mapping')}>
         <div className="flex flex-wrap items-end gap-2 text-sm">

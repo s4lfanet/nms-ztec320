@@ -3902,6 +3902,24 @@
       "rotateConfirm": "The old password stops working immediately. Continue?",
       "disableConfirm": "Apps using NBI (e.g. Radius) will disconnect. Continue?",
       "hint": "In Salfanet Radius: GenieACS settings → Native ACS (Salfanet NMS), enter the URL, username and password above. Basic read/write only; factory reset is not allowed."
+    },
+    "remote": {
+      "title": "Separate ACS server",
+      "desc": "Use a Native ACS running on another server (standalone app). Enter that server's internal API address and token.",
+      "mode": "Mode",
+      "modeLocal": "Local ACS (built into NMS)",
+      "modeRemote": "Separate ACS",
+      "env": "The ACS_INTERNAL_TOKEN environment variable is set and overrides this setting.",
+      "url": "ACS internal API address",
+      "token": "Token (ACS_INTERNAL_TOKEN)",
+      "tokenKeep": "Token stored — leave empty to keep it",
+      "test": "Test connection",
+      "save": "Save",
+      "saved": "Separate ACS settings saved",
+      "ok": "Connected to ACS {{v}}",
+      "clear": "Remove & return to local ACS",
+      "clearConfirm": "Remove the separate ACS settings and use the local ACS again?",
+      "hint": "The token is stored encrypted and never shown again. For now only commands (tasks, connection requests) go to the separate ACS; data sync comes next."
     }
   },
   "ddm": {
