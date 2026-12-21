@@ -42,3 +42,25 @@ curl -H "Authorization: Bearer $TOKEN" "https://nms.contoh.id/api/v1/acs/devices
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
      -d '{"name":"refresh"}' https://nms.contoh.id/api/v1/acs/devices/ZTEG0000B002/tasks
 ```
+
+
+## Mode kompatibel GenieACS NBI (`/api/v1/acs/nbi`)
+
+Untuk aplikasi yang sudah bisa bicara ke GenieACS (contoh: **Salfanet Radius**), Native ACS menyediakan lapisan
+yang meniru NBI GenieACS. Aplikasi cukup diarahkan ke alamat NMS dan memakai token Bearer — tanpa ubah kode.
+
+- Alamat dasar: `http://<ip-nms>:<port>/api/v1/acs/nbi` (atau `https://<domain-nms>/api/v1/acs/nbi`)
+- Autentikasi: `Authorization: Bearer snms_...`, atau HTTP Basic dengan **username bebas dan kata sandi = token** (agar klien GenieACS yang hanya bisa Basic tetap jalan) (buat di NMS → Kustomisasi, kemampuan `acs:read,acs:write`).
+  Factory reset hanya jalan bila token juga punya kemampuan `acs:reset` (tidak termasuk `*`).
+- `GET /devices?query=<json>&projection=a,b&limit=&skip=` — dokumen berbentuk GenieACS
+  (`_id`, `_deviceId`, `_lastInform`, parameter bertingkat dengan `_value`/`_type`/`_writable`).
+  Query yang didukung: `_id`, `_deviceId._SerialNumber/_Manufacturer/_OUI/_ProductClass`, `_lastInform`
+  (`$gt/$gte/$lt/$lte`), path parameter (`path` atau `path._value`), operator `$eq $ne $in $nin $regex`,
+  serta `$or` / `$and`. Operator lain ditolak (400).
+- `POST /devices/<id>/tasks[?connection_request]` — `getParameterValues`, `refreshObject`, `setParameterValues`
+  (maks 20 pasang, hanya parameter yang diizinkan), `reboot`, `factoryReset`, `addObject`, `deleteObject`.
+  `download` (firmware) tidak didukung (501).
+- `GET /tasks`, `DELETE /tasks/<id>`, `GET /faults` (dari tugas gagal).
+- `presets`, `provisions`, `virtual_parameters`, `files`, `config`: daftar selalu kosong dan tulis ditolak (501) —
+  di Native ACS gunakan menu Provisioning/Preset di NMS.
+- Nilai parameter rahasia tidak pernah dikembalikan. Semua aksi dicatat sebagai `nbi:<nama token>`.

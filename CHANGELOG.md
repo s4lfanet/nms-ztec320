@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [Mode kompatibel GenieACS NBI] - 2026-12-21
+
+### Ditambahkan
+- `/api/v1/acs/nbi/*`: lapisan yang meniru GenieACS NBI di atas Native ACS, sehingga Salfanet Radius (atau aplikasi lain berbasis GenieACS) bisa memakai Native ACS NMS cukup dengan mengganti alamat dan token. Mendukung daftar/filter perangkat, refresh, baca/ubah parameter, reboot, tambah/hapus objek, daftar tugas dan fault. Factory reset hanya untuk token berkemampuan `acs:reset`.
+
 ## [API eksternal Native ACS] - 2026-12-21
 
 ### Ditambahkan
