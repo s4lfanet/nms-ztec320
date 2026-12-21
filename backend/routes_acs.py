@@ -393,6 +393,18 @@ def remote_set():
     return jsonify(_remote_payload())
 
 
+@bp.route('/api/acs/remote/migrate', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def remote_migrate():
+    """Salin data ACS lokal NMS ke ACS terpisah (idempoten; data lokal tidak diubah)."""
+    import acs_migrate
+    res = acs_migrate.run()
+    log_action('acs_remote_migrate', 'acs', detail='ok' if res.get('ok') else 'gagal')
+    res['success'] = bool(res.get('ok'))
+    return jsonify(res)
+
+
 @bp.route('/api/acs/remote/test', methods=['POST'])
 @login_required
 @permission_required(_MANAGE)

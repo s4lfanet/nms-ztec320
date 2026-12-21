@@ -268,6 +268,7 @@ export const api = {
   acsSettings: () => request<{ success: boolean; service: AcsServiceInfo; map_minutes: number; autorefresh_hours: number; internal_url: string }>('/api/acs/settings'),
   acsRemote: () => request<AcsRemote>('/api/acs/remote'),
   acsRemoteSet: (body: { url?: string; token?: string; clear?: boolean }) => request<AcsRemote>('/api/acs/remote', { method: 'POST', body: JSON.stringify(body) }),
+  acsRemoteMigrate: () => request<AcsMigrate>('/api/acs/remote/migrate', { method: 'POST', body: '{}' }),
   acsRemoteTest: (body: { url?: string; token?: string }) => request<AcsRemoteTest>('/api/acs/remote/test', { method: 'POST', body: JSON.stringify(body) }),
   acsNbiAccess: () => request<NbiAccess>('/api/acs/nbi-access'),
   acsNbiAccessSet: (enabled: boolean) => request<NbiAccess>('/api/acs/nbi-access', { method: 'POST', body: JSON.stringify({ enabled }) }),
@@ -1804,5 +1805,6 @@ export interface DnsOverview {
 }
 
 export interface AcsRemote { success: boolean; url: string; token_set: boolean; env_override: boolean; active: boolean; sync?: { at?: string; ok?: boolean; error?: string | null; counts?: Record<string, number> } }
+export interface AcsMigrate { success: boolean; ok?: boolean; error?: string; sent?: Record<string, number>; local_total?: number; remote_total?: number | null }
 export interface AcsRemoteTest { success: boolean; error?: string; info?: Record<string, unknown> }
 export interface NbiAccess { success: boolean; enabled: boolean; username: string; path: string; prefix: string; owner: string; last_used_at: string | null; last_used_ip: string; missing_perms: string[]; password?: string }

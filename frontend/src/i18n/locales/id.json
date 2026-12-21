@@ -3923,7 +3923,10 @@
       "sync": "Sinkronisasi data",
       "syncOk": "terakhir {{t}} ({{n}} baris diperbarui)",
       "syncFail": "gagal: {{e}}",
-      "syncNone": "menunggu siklus pertama (±1 menit)"
+      "syncNone": "menunggu siklus pertama (±1 menit)",
+      "migrate": "Salin data NMS ke ACS terpisah",
+      "migrateConfirm": "Salin semua data ACS lokal NMS ke ACS terpisah? Aman diulang; data di NMS tidak diubah. Setelah itu arahkan modem ke ACS baru.",
+      "migrated": "Selesai: {{n}} baris dikirim; perangkat lokal {{l}}, di ACS terpisah {{r}}."
     }
   },
   "ddm": {

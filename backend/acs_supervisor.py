@@ -408,6 +408,12 @@ class Supervisor:
             self._stop('mode eksternal')
             self.state, self.message = 'external', 'ACS dikelola di luar NMS (ACS_INTERNAL_TOKEN diset)'
             return
+        import acs_remote
+        if acs_remote.active():
+            db.session.remove()
+            self._stop('mode ACS terpisah')
+            self.state, self.message = 'remote', 'ACS dijalankan di server terpisah (Native ACS → Pengaturan)'
+            return
         cfg = settings(include_secrets=True)
         db.session.remove()
         if not cfg['acs_enabled']:

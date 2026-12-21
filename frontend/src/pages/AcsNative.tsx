@@ -519,6 +519,13 @@ function RemoteAcsCard() {
     onSuccess: r => setResult(r.success ? { ok: true, msg: t('acsm.remote.ok', { v: String((r.info as { version?: string } | undefined)?.version ?? '') }) } : { ok: false, msg: r.error ?? '' }),
     onError: e => setResult({ ok: false, msg: (e as Error).message }),
   });
+  const migrate = useMutation({
+    mutationFn: () => api.acsRemoteMigrate(),
+    onSuccess: r => setResult(r.success
+      ? { ok: true, msg: t('acsm.remote.migrated', { n: Object.values(r.sent ?? {}).reduce((a, b) => a + b, 0), l: r.local_total ?? 0, r: r.remote_total ?? '?' }) }
+      : { ok: false, msg: r.error ?? '' }),
+    onError: e => setResult({ ok: false, msg: (e as Error).message }),
+  });
   if (!data) return null;
   return (
     <Card title={t('acsm.remote.title')}>
@@ -542,6 +549,7 @@ function RemoteAcsCard() {
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" loading={test.isPending} onClick={() => test.mutate()}>{t('acsm.remote.test')}</Button>
           <Button loading={save.isPending} onClick={() => save.mutate()}>{t('acsm.remote.save')}</Button>
+          {data.active && <Button variant="secondary" loading={migrate.isPending} onClick={() => { if (window.confirm(t('acsm.remote.migrateConfirm'))) migrate.mutate(); }}>{t('acsm.remote.migrate')}</Button>}
           {(data.url || data.token_set) && <Button variant="secondary" loading={clear.isPending} onClick={() => { if (window.confirm(t('acsm.remote.clearConfirm'))) clear.mutate(); }}>{t('acsm.remote.clear')}</Button>}
         </div>
         <p className="text-tx3">{t('acsm.remote.hint')}</p>
