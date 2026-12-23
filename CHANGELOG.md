@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Menu Native ACS dihapus
+
+- Menu dan halaman Native ACS di NMS dihapus. Alamat lama `/dashboard/acs` diarahkan ke TR069 Profile.
+- Server Native ACS (alamat, token, pindah data, pemetaan ONU) kini diatur di Templates → TR069 Profile, di halaman yang sama dengan GenieACS.
+- Panel Native ACS di Detail ONU tetap ada. Daftar semua modem, tugas, dan gangguan dibuka di web Native ACS.
+
 ## [Installer: venv Lama] - 2026-12-23
 
 - `install-vps.sh` tidak lagi gagal di Pillow pada server yang `.venv`-nya dibuat dengan Python 3.10: venv dibuat ulang otomatis.

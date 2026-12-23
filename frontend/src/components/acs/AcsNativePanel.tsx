@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { linkAcs } from '../../lib/acsLink';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { ExternalLink, Link2, Link2Off, Power, RefreshCw, RotateCcw, Router, TriangleAlert } from 'lucide-react';
+import { Link2, Link2Off, Power, RefreshCw, RotateCcw, Router, TriangleAlert } from 'lucide-react';
 import { api, type AcsAction } from '../../lib/api';
 import { timeAgo } from '../../lib/utils';
 import { crNotify } from '../../lib/acsCr';
@@ -115,12 +114,7 @@ export function AcsNativePanel({ onuId }: { onuId: number }) {
               [t('acsn.linkedBy'), map?.linked_by || t('acsn.auto')],
             ]} />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] text-tx3">{t('acsn.source')}</p>
-            <Link to={`/dashboard/acs/devices/${d.id}`} className="inline-flex items-center gap-1 text-xs text-accent">
-              <ExternalLink size={12} />{t('acsd.openAcs')}
-            </Link>
-          </div>
+          <p className="text-[11px] text-tx3">{t('acsn.source')}</p>
 
           {data.state && data.state.items.length > 0 && (
             <StateList items={data.state.items} oltRx={data.olt?.onu_rx_power ?? null} />

@@ -100,7 +100,6 @@
     "onuTemplates": "ONU templates",
     "devices": "SNMP Monitoring",
     "aiVoice": "AI Voice Assistant",
-    "acsNative": "Native ACS (TR-069)",
     "downDetector": "Down Detector"
   },
   "topbar": {
@@ -3687,7 +3686,7 @@
       "settings": "Settings",
       "faults": "Faults"
     },
-    "svcNotConfigured": "No Native ACS server configured. Enter its URL and token under Settings → ACS server.",
+    "svcNotConfigured": "No Native ACS server configured. Enter its URL and token under Templates → TR069 Profile → ACS server.",
     "svcDown": "The Native ACS service cannot be reached",
     "svcOk": "Service running (v{{v}}) · database {{db}} · schema {{schema}}",
     "cwmpOn": "CWMP on {{bind}} · {{n}} sessions",
@@ -3815,7 +3814,7 @@
       "migrateConfirm": "Copy all old NMS ACS data to the ACS server? Safe to repeat; NMS data is not changed. Afterwards point the modems to the ACS server.",
       "migrated": "Done: {{n}} rows sent; local devices {{l}}, on separate ACS {{r}}."
     },
-    "moveNotice": "The built-in ACS has been removed from NMS. Install Native ACS on a separate server, enter its URL and token under Settings → ACS server, move the data, then point modems to the new server. Until then modems are not served. Guide: docs/PINDAH_ACS_TERPISAH.md",
+    "moveNotice": "The built-in ACS has been removed from NMS. Install Native ACS on a separate server, enter its URL and token under Templates → TR069 Profile → ACS server, move the data, then point modems to the new server. Until then modems are not served. Guide: docs/PINDAH_ACS_TERPISAH.md",
     "web": {
       "title": "Web Native ACS",
       "desc": "Presets, provisioning, enrolment and tag rules are managed in the ACS server web UI.",

@@ -150,7 +150,7 @@ def diagnose_onu(onu):
         'flapping_physical': 'Jadwalkan pengecekan fisik (konektor, kabel, adaptor).',
         'flapping_pppoe': 'Reboot/ganti modem; cek log router untuk sesi ganda.',
         'flapping_optical': 'Jadwalkan pengecekan fisik.',
-        'acs_wan_down': 'Cek PPPoE/WAN di modem (panel Native ACS → Ubah lewat ACS) dan akun di billing.',
+        'acs_wan_down': 'Cek PPPoE/WAN di modem (panel Native ACS di Detail ONU → Ubah lewat ACS) dan akun di billing.',
         'acs_rx_mismatch': 'Bandingkan dengan pengukuran power meter di lokasi; bila profil vendor salah, perbaiki satuannya.',
         'acs_alive_olt_offline': 'Sinkronkan OLT dulu sebelum mengirim teknisi.',
     }
