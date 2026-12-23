@@ -1,7 +1,7 @@
 """Pengaturan ACS di server terpisah (mode remote): URL + token API internal, disimpan di SystemConfig.
 
 Token dienkripsi (`encrypt_field`) dan tidak pernah dikembalikan oleh API/log. Prioritas koneksi di
-`acs_client._conn`: environment → pengaturan ini → supervisor lokal.
+`acs_client._conn`: environment → pengaturan ini.
 """
 from urllib.parse import urlparse
 

@@ -2,7 +2,7 @@
 
 Jangan dijalankan terhadap ACS produksi dan jangan menautkan perangkat simulasi ke inventaris
 ONU pelanggan. Hasil uji dengan simulator **bukan** bukti kecocokan modem fisik: path ekstensi
-vendor dan satuan RX di sini adalah tiruan (lihat `docs/acs/EXISTING_SYSTEM_AUDIT.md` §6).
+vendor dan satuan RX di sini adalah tiruan.
 
 ## `simulate-cpe.js` (Phase 5a)
 
@@ -43,4 +43,4 @@ Perilaku protokol:
 ## `simulate-cpe.legacy.js`
 
 Simulator asli dari pemilik, disimpan apa adanya sebagai acuan Phase 0. Kelemahannya
-tercatat di `docs/acs/EXISTING_SYSTEM_AUDIT.md` §6.
+tercatat di repo native-acs-rust.

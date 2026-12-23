@@ -63,20 +63,6 @@ def test_tasks_list_filter_and_onu_names(client):
     assert client.get('/api/acs/tasks?status=nope').status_code == 400
 
 
-def test_profiles_with_and_without_service(client, monkeypatch):
-    with app.app_context():
-        _seed()
-    login(client)
-    monkeypatch.setattr(acs_client, 'profiles', lambda: {'profiles': [{'key': 'huawei-tr098', 'status': 'unverified'},
-                                                                      {'key': 'generic-tr181', 'status': 'unverified'}]})
-    r = client.get('/api/acs/profiles').get_json()
-    assert r['reachable'] and {p['key']: p['devices'] for p in r['profiles']} == {'huawei-tr098': 1, 'generic-tr181': 0}
-
-    def down():
-        raise acs_client.AcsUnavailable('layanan Native ACS tidak dapat dihubungi')
-    monkeypatch.setattr(acs_client, 'profiles', down)
-    r = client.get('/api/acs/profiles').get_json()
-    assert r['reachable'] is False and {p['key'] for p in r['profiles']} == {'huawei-tr098', 'zte-tr098'}
 
 
 def test_settings_super_admin_only_and_clamped(client):
@@ -162,7 +148,6 @@ def test_device_action_and_cancel_work_without_onu_link(client, monkeypatch):
     assert client.post(f'/api/acs/devices/{d2}/tasks/4/cancel', headers=H).status_code == 200
 
 
-# ---- Pengambilan parameter otomatis (acs_autorefresh) ----
 
 def _gpv(key, status, ago_h):
     t = _now() - timedelta(hours=ago_h)
@@ -171,81 +156,12 @@ def _gpv(key, status, ago_h):
                            priority=0, attempts=1, max_attempts=3, created_at=t, finished_at=t if status != 'queued' else None))
 
 
-def test_autorefresh_due_rules(client):
-    import acs_autorefresh
-    from models import AcsDevice
-    with app.app_context():
-        _seed()
-        AcsTask.query.filter_by(rpc='GetParameterValues').delete()   # buang tugas GPV bawaan _seed
-        d1, d2 = AcsDevice.query.order_by(AcsDevice.id).all()
-        d1.data_model = d2.data_model = 'tr098'
-        d2.last_inform_at = _now()          # d2 online juga
-        db.session.commit()
-        # belum pernah diambil → keduanya jatuh tempo
-        assert {d.device_key for d in acs_autorefresh.due_devices(interval_h=6)} == {d1.device_key, d2.device_key}
-        _gpv(d1.device_key, 'completed', 1)         # baru selesai → tidak jatuh tempo
-        _gpv(d2.device_key, 'queued', 0)            # masih antre → tidak dobel
-        db.session.commit()
-        assert acs_autorefresh.due_devices(interval_h=6) == []
-        # selesai >6 jam lalu → jatuh tempo; gagal 2 jam lalu → diulang lebih cepat (1 jam)
-        AcsTask.query.filter_by(device_key=d1.device_key).delete()
-        AcsTask.query.filter_by(device_key=d2.device_key).delete()
-        _gpv(d1.device_key, 'completed', 7)
-        _gpv(d2.device_key, 'failed', 2)
-        db.session.commit()
-        assert {d.device_key for d in acs_autorefresh.due_devices(interval_h=6)} == {d1.device_key, d2.device_key}
-        assert acs_autorefresh.due_devices(interval_h=0) == []        # dimatikan
 
 
-def test_autorefresh_cycle_queues_gpv_with_profile_roots(client, monkeypatch):
-    import acs_autorefresh
-    from models import AcsDevice
-    calls = []
-    monkeypatch.setattr(acs_client, 'configured', lambda: True)
-    monkeypatch.setattr(acs_client, 'profile', lambda key: {'refresh': ['InternetGatewayDevice.WANDevice.']})
-    monkeypatch.setattr(acs_client, 'create_task',
-                        lambda key, req, created_by=None, idempotency_key=None, priority=0: calls.append((key, req, created_by, idempotency_key)) or {'id': 1})
-    with app.app_context():
-        _seed()
-        AcsTask.query.filter_by(rpc='GetParameterValues').delete()
-        d1 = AcsDevice.query.order_by(AcsDevice.id).first()
-        d1.data_model, d1.profile_key = 'tr098', 'huawei-tr098'
-        db.session.commit()
-        st = acs_autorefresh.run_cycle()
-        assert st['queued'] == 1 and st['error'] is None
-    key, req, by, idem = calls[0]
-    assert key == d1.device_key and req == {'rpc': 'GetParameterValues', 'names': ['InternetGatewayDevice.WANDevice.']}
-    assert by == 'nms-auto' and idem.startswith(f'auto{d1.id}-')
 
 
-def test_autorefresh_service_down_stops_cycle_quietly(client, monkeypatch):
-    import acs_autorefresh
-    from models import AcsDevice
-    monkeypatch.setattr(acs_client, 'configured', lambda: True)
-    monkeypatch.setattr(acs_client, 'profile', lambda key: None)
-
-    def down(*a, **k):
-        raise acs_client.AcsUnavailable('mati')
-    monkeypatch.setattr(acs_client, 'create_task', down)
-    with app.app_context():
-        _seed()
-        AcsTask.query.filter_by(rpc='GetParameterValues').delete()
-        AcsDevice.query.update({'data_model': 'tr098', 'last_inform_at': _now()})
-        db.session.commit()
-        st = acs_autorefresh.run_cycle()
-    assert st['queued'] == 0 and st['error'] == 'mati'
 
 
-def test_settings_autorefresh_hours_roundtrip(client):
-    with app.app_context():
-        _seed()
-    login(client)
-    assert client.get('/api/acs/settings').get_json()['autorefresh_hours'] == 6
-    r = client.put('/api/acs/settings', json={'autorefresh_hours': 12}, headers=H).get_json()
-    assert r['autorefresh_hours'] == 12 and r['map_minutes'] == 10
-    assert client.put('/api/acs/settings', json={'autorefresh_hours': 9999}, headers=H).get_json()['autorefresh_hours'] == 168
-    assert client.put('/api/acs/settings', json={'autorefresh_hours': 'x'}, headers=H).status_code == 400
-    assert client.put('/api/acs/settings', json={}, headers=H).status_code == 400
 
 
 # ---- Konfigurasi dari halaman perangkat (acs_config) ----

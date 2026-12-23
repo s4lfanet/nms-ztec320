@@ -1,7 +1,7 @@
 """Hibrida OMCI/ACS (Phase 9): kunci per ONU, kepemilikan domain, perubahan via Native ACS
 dengan verifikasi baca-ulang.
 
-Aturan (docs/acs/INTEGRATION_ARCHITECTURE.md §7):
+Aturan hibrida OMCI/ACS:
 - Satu operasi konfigurasi per ONU pada satu waktu, apa pun metodenya (409 bila terkunci).
 - Domain (wifi/lan/wan) punya pemilik = metode terakhir yang berhasil mengubahnya. Mengubah
   lewat metode lain butuh konfirmasi eksplisit (`override_owner`).

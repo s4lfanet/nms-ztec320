@@ -49,6 +49,11 @@ else
     fi
     cd ..
 fi
+# ACS bawaan sudah dibuang: ingatkan bila server ini masih mendengar di port CWMP lama.
+if pgrep -f 'salfanet-acs' >/dev/null 2>&1; then
+    echo "PERHATIAN: ACS bawaan akan berhenti setelah restart. Pindahkan modem ke server Native ACS"
+    echo "           (docs/PINDAH_ACS_TERPISAH.md)."
+fi
 echo "=== Restart ==="
 systemctl restart salfanet-nms
 sleep 5

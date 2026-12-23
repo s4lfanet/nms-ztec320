@@ -3,21 +3,18 @@ import { linkAcs } from '../lib/acsLink';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link2, RefreshCw, Router, Search, Tag, Trash2 } from 'lucide-react';
+import { Link2, RefreshCw, Router, Search, Tag } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Badge, Button, Card, EmptyState, LoadingOverlay, Modal, Notice, Tabs } from '../components/ui';
 import { toast } from '../components/Toast';
-import { api, type AcsOverview, type AcsTagRule, type AcsServiceInfo, type AcsServiceSettings, type AcsTaskRow } from '../lib/api';
-import { confirm } from '../components/ConfirmDialog';
+import { api, type AcsOverview, type AcsServiceInfo, type AcsTaskRow } from '../lib/api';
 import { timeAgo } from '../lib/utils';
 import { useHasPerm } from '../hooks/useHasPerm';
-import { AcsPresetPanel } from '../components/acs/AcsPresetPanel';
-import { AcsProvisionPanel } from '../components/acs/AcsProvisionPanel';
 import { OnlineDot, RxValue, useRxRanges } from '../components/acs/AcsParts';
 
-type TabKey = 'overview' | 'devices' | 'tasks' | 'faults' | 'profiles' | 'provision' | 'presets' | 'settings';
-const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'faults', 'profiles', 'provision', 'presets', 'settings'];
+type TabKey = 'overview' | 'devices' | 'tasks' | 'faults' | 'settings';
+const TABS: TabKey[] = ['overview', 'devices', 'tasks', 'faults', 'settings'];
 const TASK_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'accent' | 'neutral'> = {
   queued: 'info', running: 'accent', completed: 'success', failed: 'danger', unknown: 'warning', expired: 'neutral', cancelled: 'neutral',
 };
@@ -57,12 +54,15 @@ export function AcsNative() {
       {tab === 'devices' && <Devices preset={preset} />}
       {tab === 'tasks' && <Tasks />}
       {tab === 'faults' && <Faults />}
-      {tab === 'profiles' && <Profiles />}
-      {tab === 'provision' && <AcsProvisionPanel />}
-      {tab === 'presets' && <AcsPresetPanel />}
       {tab === 'settings' && <Settings />}
     </PageContainer>
   );
+}
+
+/** Data ACS lama masih ada di NMS tetapi server Native ACS belum diatur (ACS bawaan sudah dibuang). */
+function MigrationNotice() {
+  const { t } = useTranslation();
+  return <Notice tone="warn">{t('acsm.moveNotice')}</Notice>;
 }
 
 function ServiceNotice({ s }: { s: AcsServiceInfo }) {
@@ -95,7 +95,7 @@ function Overview({ data, onSilent }: { data: AcsOverview; onSilent: (days: numb
   return (
     <div className="space-y-4">
       <ServiceNotice s={data.service} />
-      <ApiCard />
+      {data.needs_migration && <MigrationNotice />}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Stat label={t('acsm.devTotal')} value={d.total} />
         <Stat label={t('acsm.inform1h')} value={d.inform_1h} />
@@ -166,7 +166,6 @@ function Devices({ preset }: { preset?: { filter: string; days: number } }) {
   const qc = useQueryClient();
   const hasPerm = useHasPerm();
   const canManage = hasPerm('genieacs_manage');
-  const [rulesOpen, setRulesOpen] = useState(false);
   const rx = useRxRanges();
   const [filter, setFilter] = useState(preset?.filter ?? 'all');
   const [days, setDays] = useState(preset?.days ?? 7);
@@ -219,9 +218,7 @@ function Devices({ preset }: { preset?: { filter: string; days: number } }) {
         {canManage && data && data.devices.length > 0 && (
           <Button variant="secondary" icon={<Tag size={14} />} onClick={() => setBulk({ add: '', remove: '' })}>{t('acsm.tag.bulk')}</Button>
         )}
-        {canManage && <Button variant="secondary" icon={<Tag size={14} />} onClick={() => setRulesOpen(true)}>{t('acsm.rules.btn')}</Button>}
       </div>
-      {canManage && <TagRules open={rulesOpen} onClose={() => setRulesOpen(false)} />}
       <Modal open={!!bulk} onClose={() => setBulk(null)} title={t('acsm.tag.bulkTitle', { n: data?.devices.length ?? 0 })}>
         <div className="space-y-3 text-xs">
           <label className="block"><span className="label-sm">{t('acsm.tag.add')}</span>
@@ -314,63 +311,6 @@ function Devices({ preset }: { preset?: { filter: string; days: number } }) {
         </div>
       )}
     </div>
-  );
-}
-
-const RULE_FIELDS = ['manufacturer', 'oui', 'product_class', 'model_name'] as const;
-
-/** Aturan tag otomatis: modem yang cocok diberi tag (hanya menambah; tidak menyentuh modem). */
-function TagRules({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const [rules, setRules] = useState<AcsTagRule[]>([]);
-  const { isLoading } = useQuery({
-    queryKey: ['acs-tag-rules', open], enabled: open, staleTime: 0,
-    queryFn: async () => { const r = await api.acsTagRules(); setRules(r.rules); return r; },
-  });
-  const save = useMutation({
-    mutationFn: async (apply: boolean) => {
-      await api.acsSetTagRules(rules);
-      return apply ? api.acsApplyTagRules() : null;
-    },
-    onSuccess: r => {
-      toast.success(r ? t('acsm.rules.applied', { n: r.added }) : t('acsm.rules.saved'));
-      qc.invalidateQueries({ queryKey: ['acs-tags'] }); qc.invalidateQueries({ queryKey: ['acs-devices'] });
-      onClose();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const set = (i: number, patch: Partial<AcsTagRule>) => setRules(rs => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  return (
-    <Modal open={open} onClose={onClose} title={t('acsm.rules.title')}>
-      <div className="space-y-3 text-xs">
-        <p className="text-tx3">{t('acsm.rules.hint')}</p>
-        {isLoading ? <LoadingOverlay /> : rules.map((r, i) => (
-          <div key={i} className="grid grid-cols-2 gap-2 rounded border border-line p-2">
-            <select className="input-field" value={r.field} onChange={e => set(i, { field: e.target.value })} aria-label={t('acsm.rules.field')}>
-              {RULE_FIELDS.map(f => <option key={f} value={f}>{t(`acsm.rules.f.${f}`)}</option>)}
-            </select>
-            <select className="input-field" value={r.op} onChange={e => set(i, { op: e.target.value as AcsTagRule['op'] })} aria-label={t('acsm.rules.op')}>
-              <option value="equals">{t('acsm.rules.equals')}</option>
-              <option value="contains">{t('acsm.rules.contains')}</option>
-            </select>
-            <input className="input-field" value={r.value} onChange={e => set(i, { value: e.target.value })} placeholder={t('acsm.rules.value')} />
-            <div className="flex gap-2">
-              <input className="input-field" value={r.tag} onChange={e => set(i, { tag: e.target.value })} placeholder={t('acsm.rules.tag')} />
-              <Button variant="secondary" icon={<Trash2 size={14} />} onClick={() => setRules(rs => rs.filter((_, j) => j !== i))} aria-label={t('common.delete')} />
-            </div>
-          </div>
-        ))}
-        {!isLoading && rules.length === 0 && <p className="text-tx3">{t('acsm.rules.empty')}</p>}
-        <Button variant="secondary" disabled={rules.length >= 30}
-          onClick={() => setRules(rs => [...rs, { tag: '', field: 'manufacturer', op: 'contains', value: '' }])}>{t('acsm.rules.add')}</Button>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate(false)}>{t('acsm.rules.save')}</Button>
-          <Button loading={save.isPending} onClick={() => save.mutate(true)}>{t('acsm.rules.saveApply')}</Button>
-        </div>
-      </div>
-    </Modal>
   );
 }
 
@@ -471,31 +411,6 @@ function Tasks() {
   );
 }
 
-function Profiles() {
-  const { t } = useTranslation();
-  const { data, isLoading } = useQuery({ queryKey: ['acs-profiles'], queryFn: api.acsProfiles });
-  if (isLoading) return <LoadingOverlay />;
-  if (!data) return null;
-  return (
-    <div className="space-y-2">
-      {!data.reachable && <Notice tone="warn">{t('acsm.profilesOffline')}</Notice>}
-      <p className="text-xs text-tx3">{t('acsm.profilesHint')}</p>
-      {data.profiles.map(p => (
-        <div key={p.key} className="text-xs px-3 py-2 rounded bg-glass">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-mono font-medium">{p.key}</span>
-            {p.version !== undefined && <span className="text-tx3">v{p.version}</span>}
-            {p.status && <Badge variant={p.status === 'unverified' ? 'warning' : p.status === 'unsupported' ? 'danger' : 'success'}>{t(`acsn.pst.${p.status}`, p.status)}</Badge>}
-            <span className="text-tx3">{p.vendor}{p.data_model ? ` · ${p.data_model.toUpperCase()}` : ''} · {t('acsm.devCount', { n: p.devices })}</span>
-          </div>
-          {p.domains && p.domains.length > 0 && <div className="text-tx3 mt-0.5">{p.domains.map(d => t(`acsn.dom.${d}`, d)).join(', ')}</div>}
-          {p.notes && <div className="mt-0.5">{p.notes}</div>}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function RemoteAcsCard() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -558,75 +473,17 @@ function RemoteAcsCard() {
   );
 }
 
-function NbiAccessCard() {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const { data } = useQuery({ queryKey: ['acs-nbi-access'], queryFn: api.acsNbiAccess });
-  const [pw, setPw] = useState<string | null>(null);
-  const set = useMutation({
-    mutationFn: (en: boolean) => api.acsNbiAccessSet(en),
-    onSuccess: r => { setPw(r.password ?? null); qc.setQueryData(['acs-nbi-access'], { ...r, password: undefined }); },
-    onError: e => toast.error((e as Error).message),
-  });
-  if (!data) return null;
-  const url = `${window.location.origin}${data.path}`;
-  const copy = (v: string) => navigator.clipboard?.writeText(v).then(() => toast.success(t('acsm.nbi.copied')));
-  const rows: [string, string][] = [[t('acsm.nbi.url'), url], [t('acsm.nbi.user'), data.username], [t('acsm.nbi.pass'), pw ?? (data.enabled ? `${data.prefix}…  (${t('acsm.nbi.hidden')})` : '-')]];
-  return (
-    <Card title={t('acsm.nbi.title')}>
-      <div className="space-y-2 text-xs">
-        <p className="text-tx2">{t('acsm.nbi.desc')}</p>
-        <div className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{t('acsm.nbi.status')}</span><span className="font-mono">{data.enabled ? t('acsn.on') : t('acsn.off')}</span></div>
-        {data.enabled && rows.map(([k, v]) => (
-          <div key={k} className="flex justify-between items-center gap-2 px-2 py-1 rounded bg-glass">
-            <span className="text-tx3">{k}</span>
-            <span className="font-mono truncate select-all">{v}</span>
-            {!(k === t('acsm.nbi.pass') && !pw) && <button className="text-accent shrink-0" onClick={() => copy(v)}>{t('acsm.nbi.copy')}</button>}
-          </div>
-        ))}
-        {pw && <p className="text-warning">{t('acsm.nbi.once')}</p>}
-        {data.enabled && data.last_used_at && <p className="text-tx3">{t('acsm.nbi.lastUsed', { t: new Date(data.last_used_at).toLocaleString(), ip: data.last_used_ip || '-' })}</p>}
-        {data.missing_perms.length > 0 && <p className="text-warning">{t('acsm.nbi.perms', { p: data.missing_perms.join(', ') })}</p>}
-        <div className="flex flex-wrap gap-2">
-          {!data.enabled && <Button loading={set.isPending} onClick={() => set.mutate(true)}>{t('acsm.nbi.enable')}</Button>}
-          {data.enabled && <Button variant="secondary" loading={set.isPending} onClick={() => { if (window.confirm(t('acsm.nbi.rotateConfirm'))) set.mutate(true); }}>{t('acsm.nbi.rotate')}</Button>}
-          {data.enabled && <Button variant="secondary" loading={set.isPending} onClick={() => { if (window.confirm(t('acsm.nbi.disableConfirm'))) { setPw(null); set.mutate(false); } }}>{t('acsm.nbi.disable')}</Button>}
-        </div>
-        <p className="text-tx3">{t('acsm.nbi.hint')}</p>
-      </div>
-    </Card>
-  );
-}
-
-function ApiCard() {
-  const { t } = useTranslation();
-  const base = `${window.location.origin}/api/v1/acs`;
-  const curl = `curl -H "Authorization: Bearer <TOKEN>" "${base}/devices?per_page=10"`;
-  return (
-    <Card title={t('acsm.api.title')}>
-      <div className="space-y-2 text-xs">
-        <p className="text-tx2">{t('acsm.api.desc')}</p>
-        <div className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{t('acsm.api.base')}</span><span className="font-mono truncate select-all">{base}</span></div>
-        <div className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{t('acsm.api.abilities')}</span><span className="font-mono">acs:read · acs:write</span></div>
-        <pre className="px-2 py-1 rounded bg-glass overflow-x-auto font-mono select-all">{curl}</pre>
-        <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(curl).then(() => toast.success(t('acsm.api.copied')))}>{t('acsm.api.copy')}</Button>
-        <p className="text-tx3">{t('acsm.api.hint')}</p>
-      </div>
-    </Card>
-  );
-}
-
 function Settings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const hasPerm = useHasPerm();
   const isAdmin = hasPerm('super_admin');
   const { data, isLoading } = useQuery({ queryKey: ['acs-settings'], queryFn: api.acsSettings });
+  const remote = useQuery({ queryKey: ['acs-remote'], queryFn: api.acsRemote, enabled: hasPerm('genieacs_manage') });
   const [mins, setMins] = useState<number | null>(null);
-  const [hrs, setHrs] = useState<number | null>(null);
   const save = useMutation({
-    mutationFn: () => api.acsSaveSettings(mins ?? data!.map_minutes, hrs ?? data!.autorefresh_hours),
-    onSuccess: r => { toast.success(t('acsm.saved')); setMins(r.map_minutes); setHrs(r.autorefresh_hours); qc.invalidateQueries({ queryKey: ['acs-settings'] }); },
+    mutationFn: () => api.acsSaveSettings(mins ?? data!.map_minutes),
+    onSuccess: r => { toast.success(t('acsm.saved')); setMins(r.map_minutes); qc.invalidateQueries({ queryKey: ['acs-settings'] }); },
     onError: e => toast.error((e as Error).message),
   });
   const rec = useMutation({
@@ -635,174 +492,27 @@ function Settings() {
     onError: e => toast.error((e as Error).message),
   });
   if (isLoading || !data) return <LoadingOverlay />;
-  const st = data.service.status;
+  const webUrl = remote.data?.url;
   return (
     <div className="space-y-4">
-      {isAdmin && <ServiceCard />}
+      {data.needs_migration && <MigrationNotice />}
       <ServiceNotice s={data.service} />
-      <Card title={t('acsm.svcConfig')}>
-        <div className="space-y-1 text-xs">
-          {[
-            [t('acsm.internalUrl'), data.internal_url],
-            [t('acsm.cwmpBind'), st?.cwmp.enabled ? st.cwmp.bind : t('acsm.cwmpOff')],
-            [t('acsm.cwmpAuth'), st ? (st.cwmp.auth ? t('acsn.on') : t('acsn.off')) : '-'],
-            [t('acsm.secretEnc'), st ? (st.task_queue.secret_encryption ? t('acsn.on') : t('acsn.off')) : '-'],
-            [t('acsm.enrolPolicy'), st?.cwmp.enrolment ? t(`acsm.enrol.${st.cwmp.enrolment}`) : '-'],
-            [t('acsm.rateLimit'), st?.cwmp.enabled ? (st.cwmp.informs_per_min ? t('acsm.perMin', { n: st.cwmp.informs_per_min }) : t('acsn.off')) : '-'],
-            [t('acsm.authBlock'), st?.cwmp.enabled ? (st.cwmp.auth_fail_max ? t('acsm.authBlockVal', { n: st.cwmp.auth_fail_max, b: st.cwmp.blocked_ips ?? 0 }) : t('acsn.off')) : '-'],
-            [t('acsm.connReq'), st ? (st.connection_request?.enabled ? (st.connection_request.require_peer_match ? t('acsm.crPeer') : t('acsn.on')) : t('acsn.off')) : '-'],
-          ].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-2 px-2 py-1 rounded bg-glass"><span className="text-tx3">{k}</span><span className="font-mono truncate">{v}</span></div>
-          ))}
-          <p className="text-tx3 pt-1">{t('acsm.envHint')}</p>
-        </div>
-      </Card>
-      {hasPerm('genieacs_manage') && <Enrolment />}
       {hasPerm('genieacs_manage') && <RemoteAcsCard />}
-      {hasPerm('genieacs_manage') && <NbiAccessCard />}
+      {webUrl && (
+        <Card title={t('acsm.web.title')}>
+          <p className="text-xs text-tx2 mb-2">{t('acsm.web.desc')}</p>
+          <a className="btn-secondary inline-block text-xs" href={webUrl} target="_blank" rel="noreferrer">{t('acsm.web.open')}</a>
+        </Card>
+      )}
       <Card title={t('acsm.mapping')}>
         <div className="flex flex-wrap items-end gap-2 text-sm">
           <label className="block"><span className="label-sm">{t('acsm.mapMinutes')}</span>
             <input className="input-field w-32" type="number" min={0} max={1440} disabled={!isAdmin} value={mins ?? data.map_minutes} onChange={e => setMins(Number(e.target.value))} /></label>
-          <label className="block"><span className="label-sm">{t('acsm.autoRefreshHours')}</span>
-            <input className="input-field w-32" type="number" min={0} max={168} disabled={!isAdmin} value={hrs ?? data.autorefresh_hours ?? 6} onChange={e => setHrs(Number(e.target.value))} /></label>
           {isAdmin && <Button loading={save.isPending} onClick={() => save.mutate()}>{t('acsm.save')}</Button>}
           {hasPerm('genieacs_manage') && <Button variant="secondary" icon={<RefreshCw size={14} />} loading={rec.isPending} onClick={() => rec.mutate()}>{t('acsm.reconcileNow')}</Button>}
         </div>
         <p className="text-xs text-tx3 mt-2">{t('acsm.mapHint')}</p>
-        <p className="text-xs text-tx3 mt-1">{t('acsm.autoRefreshHint')}</p>
       </Card>
     </div>
   );
 }
-
-/** Persetujuan perangkat untuk kebijakan `known_only` (Phase 13). */
-function Enrolment() {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const { data, isLoading, error } = useQuery({ queryKey: ['acs-enrolment'], queryFn: api.acsEnrolment, refetchInterval: 30_000, retry: false });
-  const [form, setForm] = useState({ oui: '', product_class: '', serial_number: '' });
-  const done = (msg: string) => { toast.success(msg); qc.invalidateQueries({ queryKey: ['acs-enrolment'] }); qc.invalidateQueries({ queryKey: ['acs-settings'] }); };
-  const approve = useMutation({
-    mutationFn: (b: Parameters<typeof api.acsEnrolApprove>[0]) => api.acsEnrolApprove(b),
-    onSuccess: r => { done(r.created ? t('acsm.approved', { key: r.device_key }) : t('acsm.alreadyKnown')); setForm({ oui: '', product_class: '', serial_number: '' }); },
-    onError: e => toast.error((e as Error).message),
-  });
-  const dismiss = useMutation({
-    mutationFn: (k: string) => api.acsEnrolDismiss(k),
-    onSuccess: () => done(t('acsm.dismissed')),
-    onError: e => toast.error((e as Error).message),
-  });
-  if (isLoading) return <LoadingOverlay />;
-  if (error || !data) return <Card title={t('acsm.enrolTitle')}><Notice tone="warn">{(error as Error)?.message || t('acsm.svcDown')}</Notice></Card>;
-  const knownOnly = data.policy === 'known_only';
-  return (
-    <Card title={t('acsm.enrolTitle')}>
-      <p className="text-xs text-tx3 mb-3">{knownOnly ? t('acsm.enrolKnownHint') : t('acsm.enrolOpenHint')}</p>
-      {knownOnly && (data.pending.length === 0
-        ? <EmptyState title={t('acsm.noPending')} />
-        : <ul className="divide-y divide-line mb-3">
-            {data.pending.map(p => (
-              <li key={p.device_key} className="py-2 flex flex-wrap items-center gap-2 text-sm">
-                <div className="min-w-0 flex-1">
-                  <div className="font-mono truncate">{p.serial_number}</div>
-                  <div className="text-xs text-tx3 truncate">{[p.manufacturer, p.product_class, p.oui].filter(Boolean).join(' / ')} — {p.last_ip} — {t('acsm.attempts', { n: p.attempts })}, {timeAgo(new Date(p.last_seen * 1000).toISOString())}</div>
-                </div>
-                <Button loading={approve.isPending && approve.variables?.device_key === p.device_key}
-                  onClick={() => confirm({ title: t('acsm.approveTitle'), message: t('acsm.approveMsg', { key: p.device_key }), confirmLabel: t('acsm.approve') }).then(ok => ok && approve.mutate({ device_key: p.device_key }))}>{t('acsm.approve')}</Button>
-                <Button variant="ghost" onClick={() => dismiss.mutate(p.device_key)}>{t('acsm.dismiss')}</Button>
-              </li>
-            ))}
-          </ul>)}
-      {knownOnly && (
-        <form className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end" onSubmit={e => { e.preventDefault(); approve.mutate(form); }}>
-          <label className="block"><span className="label-sm">OUI</span><input className="input-field" value={form.oui} onChange={e => setForm({ ...form, oui: e.target.value.trim() })} required maxLength={16} /></label>
-          <label className="block"><span className="label-sm">{t('acsm.productClass')}</span><input className="input-field" value={form.product_class} onChange={e => setForm({ ...form, product_class: e.target.value.trim() })} maxLength={64} /></label>
-          <label className="block"><span className="label-sm">{t('acsm.serial')}</span><input className="input-field" value={form.serial_number} onChange={e => setForm({ ...form, serial_number: e.target.value.trim() })} required maxLength={64} /></label>
-          <Button type="submit" variant="secondary" loading={approve.isPending && !approve.variables?.device_key}>{t('acsm.preRegister')}</Button>
-        </form>
-      )}
-    </Card>
-  );
-}
-
-const STATE_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
-  running: 'success', starting: 'info', downloading: 'info', crashed: 'danger', error: 'danger', no_binary: 'warning', disabled: 'neutral', external: 'info', idle: 'neutral',
-};
-
-/** Layanan ACS yang dijalankan NMS sebagai proses anak (Phase 15) — hanya super admin. */
-function ServiceCard() {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['acs-service'], queryFn: api.acsService, refetchInterval: 5_000 });
-  const [form, setForm] = useState<(Partial<AcsServiceSettings> & { cwmp_password?: string; cr_password?: string }) | null>(null);
-  const [showLog, setShowLog] = useState(false);
-  const save = useMutation({
-    mutationFn: (body: Record<string, unknown>) => api.acsSaveService(body),
-    onSuccess: r => { toast.success(t('acsm.svcSaved')); setForm(null); qc.setQueryData(['acs-service'], r); qc.invalidateQueries({ queryKey: ['acs-settings'] }); },
-    onError: e => toast.error((e as Error).message),
-  });
-  const restart = useMutation({
-    mutationFn: () => api.acsRestartService(),
-    onSuccess: () => { toast.info(t('acsm.svcRestarting')); qc.invalidateQueries({ queryKey: ['acs-service'] }); },
-    onError: e => toast.error((e as Error).message),
-  });
-  if (isLoading || !data) return <LoadingOverlay />;
-  const sv = data.supervisor;
-  const cur = { ...data.settings, ...(form ?? {}) };
-  const set = (k: string, v: unknown) => setForm({ ...(form ?? {}), [k]: v });
-  const field = (k: keyof AcsServiceSettings, label: string, type = 'text', extra: Record<string, unknown> = {}) => (
-    <label className="block"><span className="label-sm">{label}</span>
-      <input className="input-field" type={type} value={String(cur[k] ?? '')} onChange={e => set(k, type === 'number' ? Number(e.target.value) : e.target.value)} {...extra} /></label>
-  );
-  const pwField = (k: 'cwmp_password' | 'cr_password', has: boolean, label: string) => (
-    <label className="block"><span className="label-sm">{label}</span>
-      <input className="input-field" type="password" autoComplete="new-password" value={form?.[k] ?? ''} placeholder={has ? t('acsm.pwKeep') : ''} onChange={e => set(k, e.target.value)} /></label>
-  );
-  return (
-    <Card title={t('acsm.svcTitle')}>
-      {data.external
-        ? <Notice tone="info">{t('acsm.svcExternal')}</Notice>
-        : <>
-          <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
-            <Badge variant={STATE_VARIANT[sv.state] ?? 'neutral'}>{t(`acsm.svcState.${sv.state}`, { defaultValue: sv.state })}</Badge>
-            {sv.pid && <span className="text-xs text-tx3">PID {sv.pid}{sv.uptime_seconds != null ? ` · ${t('acsm.svcUptime', { m: Math.floor(sv.uptime_seconds / 60) })}` : ''}</span>}
-            {sv.binary.source && <span className="text-xs text-tx3">{t(`acsm.svcSrc.${sv.binary.source}`, { defaultValue: sv.binary.source })}{sv.binary.tree ? ` (acs-${sv.binary.tree})` : ''}</span>}
-            {sv.restarts > 0 && <span className="text-xs text-tx3">{t('acsm.svcRestarts', { n: sv.restarts, code: sv.last_exit ?? '-' })}</span>}
-            <span className="flex-1" />
-            {data.settings.enabled && <Button variant="secondary" icon={<RefreshCw size={14} />} loading={restart.isPending} onClick={() => restart.mutate()}>{t('acsm.svcRestart')}</Button>}
-          </div>
-          {sv.message && <p className="text-xs text-tx2 mb-1">{sv.message}</p>}
-          {sv.download_error && <Notice tone="warn">{sv.download_error}</Notice>}
-          <form className="space-y-3 mt-3" onSubmit={e => { e.preventDefault(); if (form) save.mutate(form); }}>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={!!cur.enabled} onChange={e => set('enabled', e.target.checked)} />
-              {t('acsm.svcEnable')}
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {field('cwmp_bind_ip', t('acsm.svcBindIp'))}
-              {field('cwmp_port', t('acsm.svcPort'), 'number', { min: 1, max: 65535 })}
-              {field('internal_port', t('acsm.svcInternalPort'), 'number', { min: 1, max: 65535 })}
-              {field('cwmp_username', t('acsm.svcCwmpUser'), 'text', { autoComplete: 'off' })}
-              {pwField('cwmp_password', data.settings.has_cwmp_password, t('acsm.svcCwmpPw'))}
-              <label className="block"><span className="label-sm">{t('acsm.enrolPolicy')}</span>
-                <select className="input-field" value={cur.enrolment} onChange={e => set('enrolment', e.target.value)}>
-                  <option value="open">{t('acsm.enrol.open')}</option>
-                  <option value="known_only">{t('acsm.enrol.known_only')}</option>
-                </select></label>
-              {field('informs_per_min', t('acsm.rateLimit'), 'number', { min: 0, max: 100000 })}
-            </div>
-            {field('cr_allow_cidrs', t('acsm.svcCrCidrs'), 'text', { placeholder: '10.0.0.0/8, 100.64.0.0/10' })}
-            <p className="text-xs text-tx3">{t('acsm.svcHint', { port: cur.cwmp_port })}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={!form} loading={save.isPending}>{t('acsm.save')}</Button>
-              {form && <Button variant="ghost" onClick={() => setForm(null)}>{t('acsm.svcCancel')}</Button>}
-              <Button variant="ghost" onClick={() => setShowLog(v => !v)}>{showLog ? t('acsm.svcHideLog') : t('acsm.svcShowLog')}</Button>
-            </div>
-          </form>
-          {showLog && <pre className="mt-3 max-h-64 overflow-auto rounded bg-surface p-2 text-[11px] leading-snug whitespace-pre-wrap break-all">{sv.log_tail.length ? sv.log_tail.join('\n') : t('acsm.svcNoLog')}</pre>}
-        </>}
-    </Card>
-  );
-}
-

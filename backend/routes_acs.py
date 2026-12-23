@@ -22,7 +22,7 @@ import onu_config
 import acs_mapping
 from helpers import log_action, permission_required, utc_iso
 from models import (SystemConfig, AcsConfigChange, AcsDeviceCr, AcsDeviceLabel, AcsDevice, AcsDeviceEvent, AcsDeviceTag, AcsDeviceMap, AcsDeviceState, AcsMapHistory,
-                    AcsParameter, AcsTask, ApiToken, ONU, db)
+                    AcsParameter, AcsTask, ONU, db)
 
 bp = Blueprint('acs', __name__)
 _VIEW = 'view_onus'
@@ -303,55 +303,6 @@ def pins_put():
 
 
 # ── Akses NBI untuk aplikasi eksternal (mis. Salfanet Radius) ────────────────
-NBI_TOKEN_NAME = 'nbi-radius'
-NBI_USERNAME = 'radius'
-NBI_ABILITIES = 'acs:read,acs:write'
-
-
-def _nbi_token():
-    return (ApiToken.query.filter_by(name=NBI_TOKEN_NAME, revoked=False).order_by(ApiToken.id.desc()).first())
-
-
-def _nbi_payload(tok):
-    owner = tok.user if tok else current_user
-    missing = [p for p in (_VIEW, _MANAGE, 'configure_onu')
-               if not (owner.is_super_admin or owner.has_permission(p))]
-    return {'success': True, 'enabled': bool(tok and tok.is_valid()), 'username': NBI_USERNAME, 'path': '/api/v1/acs/nbi',
-            'prefix': tok.prefix if tok else '', 'owner': owner.username if tok else '',
-            'last_used_at': utc_iso(tok.last_used_at) if tok else None, 'last_used_ip': tok.last_used_ip if tok else '',
-            'missing_perms': missing}
-
-
-@bp.route('/api/acs/nbi-access', methods=['GET'])
-@login_required
-@permission_required(_MANAGE)
-def nbi_access_get():
-    return jsonify(_nbi_payload(_nbi_token()))
-
-
-@bp.route('/api/acs/nbi-access', methods=['POST'])
-@login_required
-@permission_required(_MANAGE)
-def nbi_access_set():
-    """Aktifkan/nonaktifkan/buat ulang akses NBI. Kata sandi (token) hanya dikembalikan sekali, saat dibuat."""
-    enabled = bool((request.get_json(silent=True) or {}).get('enabled'))
-    for old in ApiToken.query.filter_by(name=NBI_TOKEN_NAME, revoked=False).all():
-        old.revoked = True
-    password = None
-    tok = None
-    if enabled:
-        password = ApiToken.generate_token()
-        tok = ApiToken(name=NBI_TOKEN_NAME, token_hash=ApiToken.hash_token(password), prefix=password[:12],
-                       user_id=current_user.id, abilities=NBI_ABILITIES)
-        db.session.add(tok)
-    db.session.commit()
-    log_action('acs_nbi_access', 'acs', detail='aktif/dibuat ulang' if enabled else 'dinonaktifkan')
-    out = _nbi_payload(tok)
-    if password:
-        out['password'] = password
-    return jsonify(out)
-
-
 # ── ACS di server terpisah (mode remote) ─────────────────────────────────────
 def _remote_payload():
     import acs_remote
@@ -373,7 +324,7 @@ def remote_get():
 @login_required
 @permission_required(_MANAGE)
 def remote_set():
-    """Simpan URL + token ACS terpisah. Token kosong = pertahankan yang lama; `clear` = hapus (kembali ke ACS lokal)."""
+    """Simpan URL + token ACS terpisah. Token kosong = pertahankan yang lama; `clear` = hapus pengaturan server."""
     import acs_remote
     d = request.get_json(silent=True) or {}
     try:

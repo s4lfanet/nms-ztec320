@@ -59,48 +59,10 @@ def test_blocked_or_down_connection_request_keeps_task_queued(client, monkeypatc
     assert r['success'] and r['delivery'] == 'next_inform' and r['connection_request']['status'] == 'unavailable'
 
 
-def test_enrolment_list_approve_dismiss(client, monkeypatch):
-    seen = {}
-    monkeypatch.setattr(acs_client, 'enrolment', lambda: {'policy': 'known_only', 'pending': [
-        {'device_key': '00E0FC-HG8245-X1', 'serial_number': 'X1', 'attempts': 3}]})
-
-    def approve(device_key=None, by=None, **ident):
-        seen['approve'] = (device_key, by, ident)
-        return {'device_key': device_key or f"{ident['oui']}-{ident.get('product_class')}-{ident['serial_number']}",
-                'device_id': 5, 'created': True}
-    monkeypatch.setattr(acs_client, 'enrolment_approve', approve)
-    monkeypatch.setattr(acs_client, 'enrolment_dismiss', lambda k: {'removed': True})
-    login(client)
-    r = client.get('/api/acs/enrolment').get_json()
-    assert r['policy'] == 'known_only' and r['pending'][0]['attempts'] == 3
-    r = client.post('/api/acs/enrolment/approve', json={'device_key': '00E0FC-HG8245-X1'}, headers=H).get_json()
-    assert r['success'] and seen['approve'][0] == '00E0FC-HG8245-X1' and seen['approve'][1] == 'admin'
-    # Daftarkan lebih dulu dengan identitas.
-    r = client.post('/api/acs/enrolment/approve', json={'oui': '00E0FC', 'product_class': 'HG8245',
-                                                        'serial_number': 'X2'}, headers=H).get_json()
-    assert r['success'] and seen['approve'][2]['serial_number'] == 'X2'
-    bad = client.post('/api/acs/enrolment/approve', json={'oui': '00E0FC', 'serial_number': 'x;rm'}, headers=H)
-    assert bad.status_code == 400
-    assert client.post('/api/acs/enrolment/approve', json={}, headers=H).status_code == 400
-    r = client.post('/api/acs/enrolment/dismiss', json={'device_key': '00E0FC-HG8245-X1'}, headers=H).get_json()
-    assert r['removed']
-    with app.app_context():
-        acts = {a.action for a in ActionLog.query.all()}
-    assert {'acs_enrolment_approve', 'acs_enrolment_dismiss'} <= acts
 
 
-def test_enrolment_service_down_is_reported(client, monkeypatch):
-    monkeypatch.delenv('ACS_INTERNAL_TOKEN', raising=False)
-    login(client)
-    r = client.get('/api/acs/enrolment')
-    assert r.status_code == 503 and r.get_json()['pending'] == []
 
 
-def test_enrolment_requires_manage_permission(client):
-    from test_acs_mapping import GUEST_PW
-    login(client, 'tamu', GUEST_PW)
-    assert client.get('/api/acs/enrolment').status_code == 403
-    assert client.post('/api/acs/enrolment/approve', json={'device_key': 'x'}, headers=H).status_code == 403
 
 
 def test_secret_leaf_covers_pwd_token_community():

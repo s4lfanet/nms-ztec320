@@ -135,9 +135,9 @@ def test_mati_bila_tak_diaktifkan(tmp_path):
 
 
 def test_tanpa_biner_memakai_python_dan_mengunduh(tmp_path, monkeypatch):
-    monkeypatch.setattr(fr._acs, 'platform_supported', lambda: True)
-    monkeypatch.setattr(fr._acs, 'REPO_ROOT', str(tmp_path / 'repo'))        # abaikan hasil build lokal di mesin ini
-    monkeypatch.setattr(fr._acs, 'BACKEND', str(tmp_path / 'be'))
+    monkeypatch.setattr(fr._rel, 'platform_supported', lambda: True)
+    monkeypatch.setattr(fr._rel, 'REPO_ROOT', str(tmp_path / 'repo'))        # abaikan hasil build lokal di mesin ini
+    monkeypatch.setattr(fr._rel, 'BACKEND', str(tmp_path / 'be'))
     calls = []
     m = fr.Manager(bin_dir=str(tmp_path), tree_fn=lambda: 'abcdef123456', downloader=lambda d, t: calls.append((d, t)))
     assert m.should_run(CFG) is False            # belum ada biner → Python tetap jalan
@@ -147,7 +147,7 @@ def test_tanpa_biner_memakai_python_dan_mengunduh(tmp_path, monkeypatch):
 
 
 def test_gagal_berulang_kembali_ke_python(tmp_path, monkeypatch):
-    monkeypatch.setattr(fr._acs, 'platform_supported', lambda: True)
+    monkeypatch.setattr(fr._rel, 'platform_supported', lambda: True)
     m = _mgr(tmp_path, lambda: FakeProc(lines=[json.dumps({'type': 'error', 'msg': 'bind gagal'}) + '\n'], code=3))
     agg = fc.Aggregator(resolve=resolve)
     t = 1000.0
@@ -163,7 +163,7 @@ def test_gagal_berulang_kembali_ke_python(tmp_path, monkeypatch):
 
 
 def test_batch_digabung_dan_detak_jantung(tmp_path, monkeypatch):
-    monkeypatch.setattr(fr._acs, 'platform_supported', lambda: True)
+    monkeypatch.setattr(fr._rel, 'platform_supported', lambda: True)
     lines = [json.dumps({'type': 'hello'}) + '\n',
              json.dumps({'type': 'batch', 'svc': [[1700000100, 'r', 1, '8.8.8.8', 4, 2]], 'cli': [], 'exp': {'r': [5, 2, 1]}}) + '\n']
     m = _mgr(tmp_path, lambda: FakeProc(lines=lines))
