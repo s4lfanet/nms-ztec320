@@ -9,10 +9,9 @@ from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
-import acs_autorefresh
 import acs_client
 from helpers import log_action, permission_required, super_admin_required, utc_iso
-from models import (AcsConfigChange, AcsDevice, AcsDeviceLabel, AcsDeviceMap, AcsDeviceTag, AcsFaultAck, AcsTask, ONU,
+from models import (AcsConfigChange, AcsDevice, AcsDeviceCr, AcsDeviceLabel, AcsDeviceMap, AcsDeviceTag, AcsFaultAck, AcsTask, ONU,
                     SystemConfig, db)
 
 bp = Blueprint('acs_admin', __name__)
@@ -24,6 +23,11 @@ MAP_MINUTES = ('acs_map_minutes', 10, 0, 1440)
 
 def _now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _needs_migration():
+    """Data ACS lama ada di DB NMS tetapi server Native ACS terpisah belum diatur."""
+    return not acs_client.configured() and db.session.query(AcsDevice.id).first() is not None
 
 
 def _service():
@@ -66,7 +70,7 @@ def overview():
               .order_by(AcsTask.id.desc()).limit(10).all())
     pending_changes = db.session.query(func.count(AcsConfigChange.id)).filter(AcsConfigChange.status == 'pending').scalar() or 0
     return jsonify({
-        'success': True, 'service': _service(),
+        'success': True, 'service': _service(), 'needs_migration': _needs_migration(),
         'devices': {'total': total, 'inform_1h': since(1), 'inform_24h': since(24), 'silent_24h': total - since(24),
                     'mapped': mapped, 'unmapped': total - mapped, 'stale_map': stale_map},
         'profiles': profiles, 'models': models,
@@ -114,29 +118,12 @@ def tasks():
                     'tasks': [_task_row(t, names) for t in rows]})
 
 
-@bp.route('/api/acs/profiles', methods=['GET'])
-@login_required
-@permission_required(_VIEW)
-def profiles():
-    counts = dict(db.session.query(AcsDevice.profile_key, func.count(AcsDevice.id)).group_by(AcsDevice.profile_key))
-    try:
-        items = acs_client.profiles().get('profiles', [])
-        reachable = True
-    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
-        return jsonify({'success': True, 'reachable': False, 'message': str(e),
-                        'profiles': [{'key': k, 'devices': n} for k, n in counts.items() if k]})
-    for p in items:
-        p['devices'] = counts.get(p['key'], 0)
-    return jsonify({'success': True, 'reachable': reachable, 'profiles': items})
-
-
 @bp.route('/api/acs/settings', methods=['GET'])
 @login_required
 @permission_required(_VIEW)
 def get_settings():
-    return jsonify({'success': True, 'service': _service(),
+    return jsonify({'success': True, 'service': _service(), 'needs_migration': _needs_migration(),
                     'map_minutes': _cfg_int(*MAP_MINUTES),
-                    'autorefresh_hours': acs_autorefresh.hours(),
                     'internal_url': acs_client.base_url()})
 
 
@@ -145,137 +132,82 @@ def get_settings():
 @super_admin_required
 def put_settings():
     data = request.get_json(silent=True) or {}
-    changes = {}
-    if 'map_minutes' in data or 'autorefresh_hours' not in data:
-        try:
-            v = int(data.get('map_minutes'))
-        except (TypeError, ValueError):
-            return jsonify({'success': False, 'message': 'map_minutes harus angka'}), 400
-        changes[MAP_MINUTES[0]] = max(MAP_MINUTES[2], min(MAP_MINUTES[3], v))
-    if 'autorefresh_hours' in data:
-        try:
-            h = int(data.get('autorefresh_hours'))
-        except (TypeError, ValueError):
-            return jsonify({'success': False, 'message': 'autorefresh_hours harus angka'}), 400
-        lo, hi = acs_autorefresh.SETTING[2], acs_autorefresh.SETTING[3]
-        changes[acs_autorefresh.SETTING[0]] = max(lo, min(hi, h))
-    for key, val in changes.items():
-        row = SystemConfig.query.filter_by(key=key).first()
-        if row is None:
-            row = SystemConfig(key=key)
-            db.session.add(row)
-        row.value = str(val)
+    try:
+        v = int(data.get('map_minutes'))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'message': 'map_minutes harus angka'}), 400
+    v = max(MAP_MINUTES[2], min(MAP_MINUTES[3], v))
+    row = SystemConfig.query.filter_by(key=MAP_MINUTES[0]).first()
+    if row is None:
+        row = SystemConfig(key=MAP_MINUTES[0])
+        db.session.add(row)
+    row.value = str(v)
     db.session.commit()
-    log_action('acs_settings', 'acs', target='Native ACS', detail=', '.join(f'{k}={v}' for k, v in changes.items()))
-    return jsonify({'success': True, 'map_minutes': _cfg_int(*MAP_MINUTES), 'autorefresh_hours': acs_autorefresh.hours()})
+    log_action('acs_settings', 'acs', target='Native ACS', detail=f'{MAP_MINUTES[0]}={v}')
+    return jsonify({'success': True, 'map_minutes': _cfg_int(*MAP_MINUTES)})
 
 
-# ------------------------------------------------------------------ pendaftaran (Phase 13)
+# ---------- Kredensial Connection Request & label per modem ----------
+@bp.route('/api/acs/devices/<int:device_id>/cr', methods=['GET', 'PUT', 'DELETE'])
+@login_required
+@permission_required(_VIEW)
+def device_cr(device_id):
+    """Kredensial Connection Request khusus modem ini (dicoba sebelum yang global). Password tidak pernah dikirim balik."""
+    if db.session.get(AcsDevice, device_id) is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    row = AcsDeviceCr.query.filter_by(device_id=device_id).first()
+    if request.method != 'GET':
+        if not (current_user.has_permission(_MANAGE) and current_user.has_permission('configure_onu')):
+            return jsonify({'success': False, 'message': 'butuh izin kelola ACS + configure_onu'}), 403
+        if request.method == 'DELETE':
+            if row:
+                db.session.delete(row)
+                db.session.commit()
+            log_action('acs_cr_delete', 'acs', target=str(device_id))
+            return jsonify({'success': True, 'username': '', 'has_password': False})
+        d = request.get_json(silent=True) or {}
+        user, pw = str(d.get('username') or '').strip(), d.get('password')
+        if not user or len(user) > 128 or re.search(r'[\x00-\x1f"\\\\]', user):
+            return jsonify({'success': False, 'message': 'username tidak valid'}), 400
+        if pw is not None and (len(str(pw)) > 128 or re.search(r'[\x00-\x1f"\\\\]', str(pw))):
+            return jsonify({'success': False, 'message': 'password tidak valid'}), 400
+        if row is None:
+            if not pw:
+                return jsonify({'success': False, 'message': 'password wajib diisi'}), 400
+            row = AcsDeviceCr(device_id=device_id, username=user)
+            db.session.add(row)
+        row.username = user
+        if pw:
+            row.password = str(pw)
+        row.updated_at, row.updated_by = datetime.now(timezone.utc).replace(tzinfo=None), getattr(current_user, 'username', None)
+        db.session.commit()
+        log_action('acs_cr_set', 'acs', target=str(device_id), detail='kredensial Connection Request modem diperbarui')
+    return jsonify({'success': True, 'username': row.username if row else '', 'has_password': bool(row and row._password_enc)})
 
-_IDENT = re.compile(r'^[A-Za-z0-9._:/ -]{1,64}$')
 
-
-@bp.route('/api/acs/enrolment', methods=['GET'])
+@bp.route('/api/acs/devices/<int:device_id>/label', methods=['PUT'])
 @login_required
 @permission_required(_MANAGE)
-def enrolment():
-    """Kebijakan pendaftaran + perangkat yang ditolak `known_only` dan menunggu persetujuan."""
-    try:
-        r = acs_client.enrolment()
-    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
-        return jsonify({'success': False, 'message': str(e), 'policy': None, 'pending': []}), 503
-    return jsonify({'success': True, 'policy': r.get('policy'), 'pending': r.get('pending') or []})
-
-
-@bp.route('/api/acs/enrolment/approve', methods=['POST'])
-@login_required
-@permission_required(_MANAGE)
-def enrolment_approve():
-    """Setujui entri daftar tunggu (`device_key`) atau daftarkan lebih dulu (`oui`+`serial_number`)."""
-    data = request.get_json(silent=True) or {}
-    key = (data.get('device_key') or '').strip()
-    ident = {k: (data.get(k) or '').strip() for k in ('oui', 'product_class', 'serial_number', 'manufacturer')}
-    if not key:
-        if not ident['oui'] or not ident['serial_number']:
-            return jsonify({'success': False, 'message': 'isi OUI dan serial number'}), 400
-        bad = [k for k in ('oui', 'product_class', 'serial_number') if ident[k] and not _IDENT.match(ident[k])]
-        if bad:
-            return jsonify({'success': False, 'message': f'format tidak valid: {", ".join(bad)}'}), 400
-    try:
-        r = acs_client.enrolment_approve(device_key=key or None, by=current_user.username,
-                                         **({} if key else ident))
-    except acs_client.AcsUnavailable as e:
-        return jsonify({'success': False, 'message': str(e)}), 503
-    except acs_client.AcsRejected as e:
-        return jsonify({'success': False, 'message': str(e)}), 400
-    log_action('acs_enrolment_approve', 'acs', target=r.get('device_key'),
-               detail='baru' if r.get('created') else 'sudah terdaftar')
-    return jsonify({'success': True, **r})
-
-
-@bp.route('/api/acs/enrolment/dismiss', methods=['POST'])
-@login_required
-@permission_required(_MANAGE)
-def enrolment_dismiss():
-    key = ((request.get_json(silent=True) or {}).get('device_key') or '').strip()
-    if not key:
-        return jsonify({'success': False, 'message': 'device_key wajib'}), 400
-    try:
-        r = acs_client.enrolment_dismiss(key)
-    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
-        return jsonify({'success': False, 'message': str(e)}), 503
-    log_action('acs_enrolment_dismiss', 'acs', target=key)
-    return jsonify({'success': True, 'removed': bool(r.get('removed'))})
-
-
-# ------------------------------------------------------------------ layanan (Phase 15)
-
-def _service_payload():
-    import acs_supervisor
-    cfg = acs_supervisor.settings()
-    return {'success': True, 'external': acs_supervisor.external_mode(),
-            'settings': {'enabled': cfg['acs_enabled'], 'cwmp_bind_ip': cfg['acs_cwmp_bind_ip'],
-                         'cwmp_port': cfg['acs_cwmp_port'], 'internal_port': cfg['acs_internal_port'],
-                         'cwmp_username': cfg['acs_cwmp_username'], 'has_cwmp_password': cfg['has_cwmp_password'],
-                         'enrolment': cfg['acs_enrolment'], 'informs_per_min': cfg['acs_informs_per_min'],
-                         'cr_username': cfg['acs_cr_username'], 'has_cr_password': cfg['has_cr_password'],
-                         'cr_allow_cidrs': cfg['acs_cr_allow_cidrs']},
-            'supervisor': acs_supervisor.SUPERVISOR.status()}
-
-
-@bp.route('/api/acs/service', methods=['GET'])
-@login_required
-@super_admin_required
-def service_get():
-    """Pengaturan & status proses ACS yang dijalankan NMS. Kata sandi tidak pernah dikirim."""
-    return jsonify(_service_payload())
-
-
-@bp.route('/api/acs/service', methods=['PUT'])
-@login_required
-@super_admin_required
-def service_put():
-    import acs_supervisor
-    data = request.get_json(silent=True) or {}
-    changes, errors = acs_supervisor.validate(data, acs_supervisor.settings())
-    if errors:
-        return jsonify({'success': False, 'message': '; '.join(errors)}), 400
-    acs_supervisor.save(changes)
-    # Detail log tanpa nilai rahasia.
-    log_action('acs_service_settings', 'acs', detail=', '.join(sorted(
-        k.replace('_enc', '') + ('=***' if k.endswith('_enc') else f'={v}') for k, v in changes.items())) or '-')
-    return jsonify(_service_payload())
-
-
-@bp.route('/api/acs/service/restart', methods=['POST'])
-@login_required
-@super_admin_required
-def service_restart():
-    import acs_supervisor
-    acs_supervisor.SUPERVISOR.restart()
-    log_action('acs_service_restart', 'acs')
-    return jsonify({'success': True})
-
+def device_label(device_id):
+    """Label modem (dipakai bila tidak tertaut ke ONU; kosong = hapus). Tidak mengubah apa pun di OLT/modem."""
+    if db.session.get(AcsDevice, device_id) is None:
+        return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
+    label = str((request.get_json(silent=True) or {}).get('label') or '').strip()
+    if len(label) > 100 or re.search(r'[\x00-\x1f]', label):
+        return jsonify({'success': False, 'message': 'label maks 100 karakter tanpa karakter kontrol'}), 400
+    row = AcsDeviceLabel.query.filter_by(device_id=device_id).first()
+    if not label:
+        if row:
+            db.session.delete(row)
+    else:
+        if row is None:
+            row = AcsDeviceLabel(device_id=device_id, label=label, updated_at=datetime.now(timezone.utc).replace(tzinfo=None))
+            db.session.add(row)
+        row.label, row.updated_by = label, getattr(current_user, 'username', None)
+        row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.session.commit()
+    log_action('acs_label', 'acs', target=str(device_id), detail=label[:100])
+    return jsonify({'success': True, 'label': label or None})
 
 
 # ---------- Tag modem ----------
@@ -370,41 +302,6 @@ def tags_bulk():
     log_action('acs_tags_bulk', 'acs', detail=f'+{add} -{rem} pada {len(valid)} modem'[:200])
     return jsonify({'success': True, 'devices': len(valid), 'added': added, 'removed': removed, 'skipped': skipped})
 
-
-@bp.route('/api/acs/tag-rules', methods=['GET'])
-@login_required
-@permission_required(_VIEW)
-def tag_rules_get():
-    import acs_tagrules
-    return jsonify({'success': True, 'rules': acs_tagrules.load(), 'fields': list(acs_tagrules.FIELDS),
-                    'max': acs_tagrules.MAX_RULES})
-
-
-@bp.route('/api/acs/tag-rules', methods=['PUT'])
-@login_required
-@permission_required(_MANAGE)
-def tag_rules_put():
-    """Simpan aturan tag otomatis (maks 30). Hanya menambah tag ke modem yang cocok; tidak menyentuh modem."""
-    import acs_tagrules
-    rules, err = acs_tagrules.validate((request.get_json(silent=True) or {}).get('rules'), _norm_tags)
-    if err:
-        return jsonify({'success': False, 'message': err}), 400
-    acs_tagrules.save(rules)
-    log_action('acs_tag_rules', 'acs', detail=f'{len(rules)} aturan')
-    return jsonify({'success': True, 'rules': rules})
-
-
-@bp.route('/api/acs/tag-rules/apply', methods=['POST'])
-@login_required
-@permission_required(_MANAGE)
-def tag_rules_apply():
-    import acs_tagrules
-    n = acs_tagrules.apply(max_tags=MAX_TAGS)
-    log_action('acs_tag_rules_apply', 'acs', detail=f'{n} tag ditambahkan')
-    return jsonify({'success': True, 'added': n})
-
-
-# ---------- Fault ----------
 
 @bp.route('/api/acs/faults', methods=['GET'])
 @login_required

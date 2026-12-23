@@ -389,27 +389,11 @@ echo "    journalctl -u ${APP_NAME} -f"
 echo ""
 echo "  Config:  ${APP_DIR}/backend/.env"
 echo ""
-# ── Native ACS (TR-069) ──
-# ACS berjalan sebagai proses anak NMS; biner diunduh otomatis saat layanan diaktifkan
-# (Native ACS → Pengaturan). Cek prasyaratnya sekarang agar tidak baru ketahuan nanti.
+# ── ACS (TR-069) ──
+# NMS tidak lagi membawa ACS sendiri; pasang Native ACS di server terpisah.
 echo ""
-echo "  Native ACS (TR-069):"
-_ACS_ARCH=$(uname -m)
-if [ "$_ACS_ARCH" = "x86_64" ] || [ "$_ACS_ARCH" = "amd64" ]; then
-    echo "    ✅ Arsitektur ${_ACS_ARCH}: biner rilis tersedia"
-else
-    echo "    ⚠️  Arsitektur ${_ACS_ARCH}: biner rilis hanya untuk x86_64. Bangun sendiri"
-    echo "       (cd ${APP_DIR}/acs && cargo build --release) atau set ACS_BINARY di environment service."
-fi
-if curl -s -m 8 -o /dev/null -I https://github.com 2>/dev/null; then
-    echo "    ✅ GitHub dapat dijangkau (biner ACS diunduh otomatis)"
-else
-    echo "    ⚠️  GitHub tidak dapat dijangkau dari server ini — biner ACS tidak bisa diunduh otomatis."
-fi
-echo "    Aktifkan di: Native ACS → Pengaturan → Layanan. URL ACS untuk modem:"
-echo "      http://${SERVER_IP}:7547/   (port CWMP bisa diubah di Pengaturan)"
-echo "    Buka port 7547/tcp HANYA untuk jaringan manajemen modem, mis. bila memakai ufw:"
-echo "      ufw allow from <jaringan-modem> to any port 7547 proto tcp"
+echo "  ACS (TR-069): jalankan Native ACS di server terpisah, lalu isi alamat + token di"
+echo "  NMS: Native ACS → Pengaturan → Server ACS. Panduan: ${APP_DIR}/docs/PINDAH_ACS_TERPISAH.md"
 echo ""
 if [ -n "$DOMAIN" ]; then
     echo "  HTTPS:   sudo certbot --nginx -d ${DOMAIN}"

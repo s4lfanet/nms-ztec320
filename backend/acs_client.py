@@ -1,11 +1,9 @@
-"""Klien API internal layanan Native ACS (`acs/`, Rust).
+"""Klien API internal Native ACS yang berjalan di server terpisah (repo native-acs-rust).
 
-Alamat & token dari environment (layanan ACS dikelola di luar NMS):
-``ACS_INTERNAL_URL`` (bawaan ``http://127.0.0.1:7549``) dan ``ACS_INTERNAL_TOKEN``. Tanpa itu,
-dari pengaturan supervisor (`acs_supervisor`, ACS dijalankan NMS sebagai proses anak).
-Tanpa token, NMS tetap menampilkan data ACS dari DB, tetapi tidak dapat
-mengirim perintah. Tidak ada retry otomatis: membuat tugas dua kali dicegah
-oleh ``idempotency_key``, jadi pemanggil cukup mengulang permintaan bila perlu.
+Alamat & token: environment ``ACS_INTERNAL_URL`` + ``ACS_INTERNAL_TOKEN``, atau pengaturan
+di web (Native ACS → Pengaturan → Server ACS, lihat `acs_remote`). Tanpa token, NMS tetap
+menampilkan salinan data ACS dari DB, tetapi tidak dapat mengirim perintah. Tidak ada retry
+otomatis: tugas ganda dicegah ``idempotency_key``, jadi pemanggil cukup mengulang permintaan.
 """
 import os
 
@@ -29,17 +27,15 @@ class AcsRejected(Exception):
 
 
 def _conn():
-    """(url, token) — environment, lalu pengaturan remote (acs_remote), lalu supervisor NMS."""
+    """(url, token): environment, lalu pengaturan server ACS. Token kosong = belum diatur."""
     tok = os.environ.get('ACS_INTERNAL_TOKEN', '').strip()
     if tok:
         return (os.environ.get('ACS_INTERNAL_URL') or DEFAULT_URL).rstrip('/'), tok
     import acs_remote
-    r_url, r_tok = acs_remote.load()
-    if r_url and r_tok:
-        return r_url, r_tok
-    import acs_supervisor
-    url, tok = acs_supervisor.client_config()
-    return (url or DEFAULT_URL), (tok or '')
+    url, tok = acs_remote.load()
+    if url and tok:
+        return url, tok
+    return DEFAULT_URL, ''
 
 
 def configured():
@@ -53,7 +49,7 @@ def _base():
 def _call(method, path, json_body=None, timeout=None):
     base, token = _conn()
     if not token:
-        raise AcsUnavailable('layanan Native ACS belum diaktifkan (Native ACS → Pengaturan → Layanan)')
+        raise AcsUnavailable('server Native ACS belum diatur (Native ACS → Pengaturan → Server ACS)')
     try:
         r = httpx.request(method, base + path, json=json_body, timeout=timeout or (SYNC_TIMEOUT if path.startswith('/api/v1/sync/') else TIMEOUT),
                           headers={'Authorization': f'Bearer {token}'})

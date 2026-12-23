@@ -12,7 +12,7 @@ from models import AcsParameter
 # Tipe xsd yang diterima layanan ACS (huruf kecil -> kanonik).
 _XSD = {'string': 'string', 'int': 'int', 'unsignedint': 'unsignedInt', 'long': 'long',
         'unsignedlong': 'unsignedLong', 'boolean': 'boolean'}
-_SECRET_LEAF = ('password', 'passphrase', 'presharedkey', 'pwd', 'token', 'community')  # selaras dengan acs/src/persist.rs::is_secret_path
+_SECRET_LEAF = ('password', 'passphrase', 'presharedkey', 'pwd', 'token', 'community')  # selaras dengan is_secret_path di repo native-acs-rust
 
 _IGD = r'InternetGatewayDevice\.'
 # (kunci bagian, regex basis instans, [(suffix, jenis, bisa-diubah)])

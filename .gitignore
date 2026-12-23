@@ -81,7 +81,7 @@ AGENTS.md
 # Playwright MCP page snapshots
 .playwright-mcp/
 
-# Native ACS (Rust)
+# Sisa build ACS bawaan lama
 acs/target/
 tools/cpe-simulator/node_modules/
 flowparse/target/

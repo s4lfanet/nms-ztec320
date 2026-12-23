@@ -505,7 +505,6 @@ def run_link_poller(app):
         last_rx_anomaly = 0.0
         last_acs_map = time.time() - 8 * 60  # pemetaan ACS pertama ±2 menit setelah start
         last_acs_mirror = 0.0  # salinan ACS terpisah (mode remote)
-        last_acs_auto = time.time() - 4 * 60  # pengambilan parameter ACS pertama ±1 menit setelah start
         last_acs_sync = time.time() - 25 * 60  # sinkron ACS pertama ±5 menit setelah start
         while True:
             interval = _cfg_int('link_check_interval', 45, 15, 600)
@@ -572,39 +571,6 @@ def run_link_poller(app):
                 except Exception as e:
                     db.session.rollback()
                     logger.warning('acs sync failed: %s', e)
-            # Ambil parameter modem Native ACS secara berkala (RX/TX, PPPoE, WiFi, host LAN) — lihat acs_autorefresh.
-            if time.time() - last_acs_auto > 300:
-                last_acs_auto = time.time()
-                try:
-                    import acs_autorefresh
-                    acs_autorefresh.run_cycle()
-                except Exception as e:
-                    db.session.rollback()
-                    logger.warning('acs auto-refresh failed: %s', e)
-                try:
-                    import acs_tagrules
-                    acs_tagrules.run_cycle()
-                except Exception as e:
-                    db.session.rollback()
-                    logger.warning('acs tag rules failed: %s', e)
-                try:
-                    import acs_presets
-                    acs_presets.run_cycle()
-                except Exception as e:
-                    db.session.rollback()
-                    logger.warning('acs presets failed: %s', e)
-                try:
-                    import acs_workflows
-                    acs_workflows.run_cycle()
-                except Exception as e:
-                    db.session.rollback()
-                    logger.warning('acs workflows failed: %s', e)
-                try:
-                    import acs_provision
-                    acs_provision.run_cycle()
-                except Exception as e:
-                    db.session.rollback()
-                    logger.warning('acs provisioning failed: %s', e)
             if time.time() - last_prune > 3600:
                 last_prune = time.time()
                 try:

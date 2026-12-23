@@ -556,7 +556,7 @@ export const guides: Guide[] = [
     steps: [
       {
         title: 'Native ACS vs GenieACS',
-        content: 'ACS URL di profile biasanya mengarah ke **Native ACS** bawaan NMS (`http://<IP server>:<port CWMP>/`). **GenieACS eksternal bersifat opsional**: bagian GenieACS (panel TR-069 di Detail ONU dan pengaturannya) hanya tampil penuh bila `genieacs_nbi_url` diisi, dan terlipat bila tidak dipakai.',
+        content: 'ACS URL di profile biasanya mengarah ke server **Native ACS** terpisah (`http://<IP server ACS>:<port CWMP>/`). **GenieACS eksternal bersifat opsional**: bagian GenieACS (panel TR-069 di Detail ONU dan pengaturannya) hanya tampil penuh bila `genieacs_nbi_url` diisi, dan terlipat bila tidak dipakai.',
       },
       {
         title: 'Profile List',
@@ -725,66 +725,28 @@ export const guides: Guide[] = [
     category: 'ACS',
     page: '/dashboard/acs',
     title: 'Panduan Native ACS',
-    description: 'Server TR-069 bawaan NMS: kelola modem, tag, provisioning, preset, dan workflow',
+    description: 'Menghubungkan NMS ke server Native ACS terpisah dan memakai datanya',
     steps: [
       {
-        title: 'Apa itu Native ACS',
-        content: 'Native ACS adalah server TR-069/CWMP bawaan NMS (ditulis dengan Rust). Modem melapor (**Inform**) ke ACS ini, lalu NMS bisa membaca parameter, mengubah setelan, dan reboot. **GenieACS eksternal tidak wajib** — semua fitur di panduan ini jalan tanpanya.\n\nURL ACS yang diisi di modem: `http://<IP server NMS>:<port CWMP>/` (port lihat tab **Pengaturan**). Interval Inform paling pas **300 detik**.',
+        title: 'Server ACS terpisah',
+        content: 'NMS tidak membawa ACS sendiri. Pasang **Native ACS** (repo `native-acs-rust`) di server lain, lalu di NMS buka **Native ACS → Pengaturan → Server ACS**: isi alamat API internal (mis. `http://10.0.0.9:7549`) dan token `ACS_INTERNAL_TOKEN` dari server ACS, tekan **Tes koneksi**, lalu **Simpan**.',
       },
       {
-        title: 'Tab Ringkasan',
-        content: 'Menampilkan status layanan (berjalan/berhenti, versi, database), jumlah perangkat, Inform 1 jam terakhir, modem **diam** (tanpa Inform > 24 jam), perangkat belum/sudah tertaut ke ONU, tugas gagal 24 jam, dan sebaran per profil/model.\n\nKlik kartu **Modem diam** untuk langsung membuka daftar modem yang lama tidak lapor.',
+        title: 'Pindahkan data lama',
+        content: 'Bila NMS sebelumnya memakai ACS bawaan, tekan **Pindahkan data lama ke server ACS**, lalu arahkan URL ACS di modem (atau profil TR069 di OLT) ke server Native ACS. Panduan lengkap: `docs/PINDAH_ACS_TERPISAH.md`.',
       },
       {
-        title: 'Tab Perangkat',
-        content: 'Daftar semua modem: serial, MAC, model, IP, status, Inform terakhir, dan ONU yang tertaut. Cari lewat serial/MAC/model/IP/nama ONU, atau filter: tertaut, belum tertaut, tautan basi, tautan manual, online, offline, diam.\n\nPemetaan **ONU ↔ modem** dibuat otomatis (rekonsiliasi). Hanya kecocokan pasti/tinggi yang ditautkan otomatis; tautan manual tidak pernah ditimpa. Klik **Rekonsiliasi sekarang** di tab Pengaturan bila perlu.',
+        title: 'Yang tetap di NMS',
+        content: 'Daftar dan detail modem, pemetaan ke ONU, label, tag, tugas, fault, reboot, ambil parameter, dan ubah konfigurasi (WiFi, WAN). Data modem disalin dari server ACS sekitar tiap 1 menit, jadi status tidak real-time.',
       },
       {
-        title: 'Tag & Aturan Tag',
-        content: 'Tag adalah label bebas pada modem (maks 20 per modem) untuk pengelompokan, mis. `zte`, `lantai-2`, `uji-coba`. Tambah satu per satu di detail modem, atau **Tag massal** untuk semua modem di halaman yang tampil.\n\nTombol **Aturan tag** membuat tag otomatis: pilih kolom (vendor, OUI, product class, model), cara cocok (sama dengan/mengandung), nilai, dan tag-nya. Aturan hanya **menambah** tag, dicek ±5 menit, atau langsung lewat **Simpan & terapkan**.',
-      },
-      {
-        title: 'Detail Modem',
-        content: 'Klik modem untuk melihat hardware, jumlah Inform, parameter (RX/TX optik, PPPoE, WiFi, host), dan **Label** (nama bebas). Dari sini bisa: **Ambil parameter** (refresh), reboot, ganti SSID/password, dan membuka ONU terkait. Versi firmware modem ditampilkan, tetapi upgrade firmware tidak tersedia di NMS.\n\nSerial dan MAC modem ditampilkan dan dipakai untuk pemetaan. Parameter yang ditandai **rahasia** tidak pernah disimpan; password Connection Request hanya disimpan sementara di memori.',
-      },
-      {
-        title: 'Tab Tugas & Fault',
-        content: '**Tugas** = antrean perintah ke modem (refresh, set parameter, reboot). Perintah dikirim saat modem lapor atau lewat Connection Request. Tugas yang gagal diulang bertahap (jeda 1 menit, 2, 4, … maks 1 jam).\n\n**Fault** berisi tugas gagal/tak pasti. Setelah penyebabnya dibereskan, klik **Tandai ditangani** (atau **Tandai semua ditangani**).',
-      },
-      {
-        title: 'Tab Profil',
-        content: 'Profil bawaan layanan ACS per vendor/model. Status profil baru naik setelah diuji di modem fisik, jadi cek dulu di satu modem sebelum dipakai massal.',
-      },
-      {
-        title: 'Tab Provisioning',
-        content: 'Aturan yang **menulis parameter** ke modem lewat SetParameterValues (ACS URL, Connection Request, NTP, admin web, dll.). Aturan bawaan sudah terpasang tetapi **nonaktif** dan **simulasi (dry-run)**.\n\n1. Centang **Aktif** (masih simulasi, tidak menulis).\n2. Klik **Pratinjau** — lihat modem mana yang akan berubah/sudah sesuai/diblokir/gagal.\n3. Bila benar, ubah **Mode** ke **Terapkan** lalu ketik kata konfirmasi `AKTIFKAN PROVISIONING`.\n\nButuh izin `configure_onu`. Mulailah dari satu aturan dan satu model modem.',
-      },
-      {
-        title: 'Tab Preset',
-        content: 'Preset bereaksi pada **event Inform** (BOOTSTRAP, BOOT, PERIODIC, CONNECTION REQUEST, dll.) dengan filter vendor/produk/tag. Aksinya: tambah/hapus tag, ambil parameter (hanya baca), jalankan aturan Provisioning, atau jalankan workflow. Preset tidak menulis parameter modem sendiri.\n\nSama seperti provisioning: **Aktifkan** (dry-run, hanya menghitung "Cocok") → **Cek filter** → **Jalankan sungguhan** dengan konfirmasi `AKTIFKAN PRESET`. Preset hanya memproses event setelah aktif (tanpa memutar ulang riwayat). Tombol **Pasang bawaan** memasang ulang preset standar.',
-      },
-      {
-        title: 'Workflow per modem',
-        content: 'Di detail modem ada kartu **Workflow** untuk rangkaian langkah yang dijalankan bertahap dan diverifikasi (satu perintah, tunggu, baca ulang): **Nokia PPPoE** (buat WAN PPPoE: VLAN, username, password), **FiberHome ACL**, dan **ZTE HTTP WAN**.\n\nHanya jalan atas klik operator + konfirmasi `JALANKAN WORKFLOW` (izin `configure_onu`), maks 24 langkah/30 menit, satu workflow per modem. Password PPPoE dienkripsi dan tidak pernah ditampilkan. Uji dulu pada satu modem.',
-      },
-      {
-        title: 'Tab Pengaturan',
-        content: 'Layanan: aktif/nonaktif, port CWMP, user/password CWMP, kredensial Connection Request, mulai ulang, dan log layanan. **Pendaftaran perangkat**: *Terbuka* (semua modem lolos autentikasi diterima) atau *Hanya yang disetujui* (modem baru menunggu persetujuan Anda). **Interval rekonsiliasi** pemetaan ONU dan **ambil parameter otomatis** tiap N jam juga diatur di sini.',
-      },
-      {
-        title: 'Integrasi API (setara NBI)',
-        content: 'Sistem eksternal (billing, dashboard, skrip) bisa memakai REST API `/api/v1/acs/*` dengan token Bearer: baca modem, tugas, dan tag (`acs:read`), serta kirim **refresh**, **reboot**, **ubah parameter** yang diizinkan, dan ubah tag (`acs:write`). Buat token di menu **Kustomisasi**. Contoh perintah dan alamat dasar ada di kartu *Integrasi API* pada tab **Pengaturan**; dokumentasi lengkap di `docs/acs/NBI_API.md`. Factory reset dan hapus objek tidak tersedia lewat API.',
-      },
-      {
-        title: 'Dipakai Salfanet Radius (mode GenieACS)',
-        content: 'Salfanet Radius bisa memakai Native ACS ini sebagai pengganti GenieACS. Di NMS: **ACS Native → Pengaturan → kartu Akses NBI** → tekan **Aktifkan NBI**, lalu salin URL, username (`radius`), dan password (hanya tampil sekali; bila hilang, *Buat ulang password*). Tidak ada port terpisah — alamat NBI memakai web NMS. Di Radius: **Pengaturan → GenieACS** → pilih penyedia *Native ACS (NMS)*, tempel ketiganya, lalu tekan **Tes koneksi**. Untuk kebutuhan khusus (mis. izin factory reset `acs:reset`) buat token manual di **Kustomisasi**. Preset, Provision, dan Virtual Parameter tidak dipakai di mode ini — atur lewat tab Provisioning/Preset di NMS. Detail endpoint ada di `docs/acs/NBI_API.md`.',
+        title: 'Yang diatur di web Native ACS',
+        content: 'Preset, provisioning, pendaftaran modem, aturan tag, serta port dan kata sandi CWMP. Buka lewat tombol **Buka web Native ACS** di tab Pengaturan.',
       },
     ],
     tips: [
-      'Setelah semua modem terdaftar, ubah pendaftaran ke *Hanya yang disetujui* (`ACS_ENROLMENT=known_only`) agar modem asing tidak ikut mendaftar',
-      'CWMP berjalan lewat HTTP + Basic auth tanpa TLS — batasi port CWMP hanya untuk jaringan manajemen modem',
-      'Provisioning, Preset, dan Workflow selalu mulai dari simulasi; uji di satu modem sebelum diterapkan luas',
-      'Perubahan lewat Update Sistem (biner ACS terbaru diunduh dan bawaan seed terpasang otomatis) — tidak ada langkah manual di VPS',
+      'Alamat server ACS harus bisa dijangkau dari server NMS; tombol web juga harus bisa dijangkau dari komputer Anda',
+      'CWMP berjalan lewat HTTP tanpa TLS kecuali Anda memasang proxy, jadi batasi ke jaringan manajemen modem',
     ],
   },
   {

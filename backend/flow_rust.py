@@ -18,7 +18,7 @@ import sys
 import threading
 import time
 
-import acs_supervisor as _acs
+import release_binary as _rel
 from extensions import logger
 
 EXE = 'salfanet-flowd.exe' if os.name == 'nt' else 'salfanet-flowd'
@@ -34,38 +34,38 @@ RETRY_DOWNLOAD_S = 600
 MAX_QUEUE = 200
 
 
-def flowparse_tree(root=_acs.REPO_ROOT):
+def flowparse_tree(root=_rel.REPO_ROOT):
     """Hash tree git folder `flowparse/` (12 karakter) — kunci rilis biner; None tanpa git.
-    Memakai `acs_supervisor.git_tree` (PATH diperluas; unit systemd hanya memberi PATH venv)."""
-    return _acs.git_tree('flowparse', root)
+    Memakai `release_binary.git_tree` (PATH diperluas; unit systemd hanya memberi PATH venv)."""
+    return _rel.git_tree('flowparse', root)
 
 
 def resolve_binary(bin_dir, tree):
     """(path, sumber) atau (None, alasan). Tidak mengunduh."""
     env_bin = os.environ.get('FLOWD_BINARY', '').strip()
     if env_bin:
-        return (env_bin, 'env') if _acs._executable(env_bin) else (None, f'FLOWD_BINARY tidak ditemukan: {env_bin}')
+        return (env_bin, 'env') if _rel._executable(env_bin) else (None, f'FLOWD_BINARY tidak ditemukan: {env_bin}')
     dirs = [os.path.join(getattr(sys, '_MEIPASS', ''), 'bin')] if getattr(sys, '_MEIPASS', None) else []
-    dirs += [os.path.join(_acs.REPO_ROOT, 'bin'), os.path.join(_acs.BACKEND, 'bin')]
+    dirs += [os.path.join(_rel.REPO_ROOT, 'bin'), os.path.join(_rel.BACKEND, 'bin')]
     for d in dirs:
-        if _acs._executable(os.path.join(d, EXE)):
+        if _rel._executable(os.path.join(d, EXE)):
             return os.path.join(d, EXE), 'bundled'
-    dev = os.path.join(_acs.REPO_ROOT, 'flowparse', 'target', 'release', EXE)
-    if _acs._executable(dev):
+    dev = os.path.join(_rel.REPO_ROOT, 'flowparse', 'target', 'release', EXE)
+    if _rel._executable(dev):
         return dev, 'local-build'
     if tree:
         p = os.path.join(bin_dir, f'{FILE_PREFIX}{tree}')
-        if _acs._executable(p):
+        if _rel._executable(p):
             return p, 'release'
-    prev = sorted((os.path.join(bin_dir, f) for f in _acs._listdir(bin_dir)
+    prev = sorted((os.path.join(bin_dir, f) for f in _rel._listdir(bin_dir)
                    if f.startswith(FILE_PREFIX) and not f.endswith('.part')), key=os.path.getmtime, reverse=True)
-    prev = [p for p in prev if _acs._executable(p)]
+    prev = [p for p in prev if _rel._executable(p)]
     return (prev[0], 'previous') if prev else (None, 'biner belum tersedia')
 
 
 def _bin_dir():
-    return os.path.join(_acs.BACKEND, 'instance', 'bin') if os.path.isdir(os.path.join(_acs.BACKEND, 'instance')) \
-        else os.path.join(_acs.BACKEND, 'bin')
+    return os.path.join(_rel.BACKEND, 'instance', 'bin') if os.path.isdir(os.path.join(_rel.BACKEND, 'instance')) \
+        else os.path.join(_rel.BACKEND, 'bin')
 
 
 def nets_csv(text):
@@ -80,7 +80,7 @@ class Manager:
         self.bin_dir = bin_dir
         self.tree_fn = tree_fn
         self.popen = popen
-        self.downloader = downloader or (lambda d, t: _acs.download(d, t, asset=RELEASE_ASSET, tag=TAG, file_prefix=FILE_PREFIX))
+        self.downloader = downloader or (lambda d, t: _rel.download(d, t, asset=RELEASE_ASSET, tag=TAG, file_prefix=FILE_PREFIX))
         self.proc = None
         self.sig = None
         self.queue = collections.deque(maxlen=MAX_QUEUE)
@@ -111,7 +111,7 @@ class Manager:
             self.state = 'fallback'
             self.message = self.message or 'flowd gagal berulang; memakai jalur Python sementara'
             return False
-        if not _acs.platform_supported() and not os.environ.get('FLOWD_BINARY'):
+        if not _rel.platform_supported() and not os.environ.get('FLOWD_BINARY'):
             self.state, self.message = 'unsupported', 'platform tanpa biner rilis; memakai jalur Python'
             return False
         self._ensure_binary(now)
@@ -123,7 +123,7 @@ class Manager:
         return self._tree_val
 
     def _ensure_binary(self, now):
-        if self.binary and _acs._executable(self.binary):
+        if self.binary and _rel._executable(self.binary):
             return
         bin_dir = self.bin_dir or _bin_dir()
         tree = self._tree(now)

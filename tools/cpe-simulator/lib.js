@@ -57,7 +57,7 @@ export function wanIpFor(idx) {
   return `100.${b2}.${block % 256}.${host}`;
 }
 
-// Format optik meniru modem nyata (survei GenieACS produksi, docs/acs/GENIEACS_PARAMETER_SURVEY.md):
+// Format optik meniru modem nyata (survei GenieACS produksi):
 //  - Huawei/ZTE GPON/FiberHome: RX/TX teks dBm, suhu °C di `TransceiverTemperature` (bukan `Temperature`).
 //  - ZTE EPON (F609): node ekstensi CMCC, RX/TX bilangan bulat 0,1 µW (`uw_x10`), suhu 1/256 °C (`temp: 'celsius_x256'`).
 export const VENDORS = [

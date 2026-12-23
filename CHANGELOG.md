@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [ACS Bawaan Dibuang] - 2026-12-23
+### Perubahan yang perlu tindakan
+- **ACS bawaan NMS dihapus.** NMS hanya terhubung ke server **Native ACS** terpisah. Setelah update, port 7547 di NMS tidak lagi melayani modem. Pasang Native ACS dan pindahkan modem dulu atau segera sesudahnya (`docs/PINDAH_ACS_TERPISAH.md`).
+- Dihapus dari NMS: layanan CWMP, tab Profil/Provisioning/Preset, workflow, aturan tag otomatis, pendaftaran modem, akses NBI (dipakai Salfanet Radius), dan API `/api/v1/acs`. Fitur yang setara diatur di web Native ACS.
+- Tetap ada: daftar/detail modem, pemetaan ONU, label, tag, tugas, fault, reboot, ubah WiFi/WAN, dan pindah data lama.
+- Data `acs_*` di database tidak dihapus.
+
+
 ## [ACS Terpisah - Migrasi Data] - 2026-12-21
 ### Ditambahkan
 - Tombol **Salin data NMS ke ACS terpisah** di kartu "ACS di server terpisah": mengirim data ACS lokal (perangkat, parameter, state, event, tugas) ke ACS di server lain dengan `id` sama. Aman diulang dan data di NMS tidak diubah.

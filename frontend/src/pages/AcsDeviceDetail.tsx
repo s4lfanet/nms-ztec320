@@ -11,7 +11,6 @@ import { crNotify } from '../lib/acsCr';
 import { toast } from '../components/Toast';
 import { confirm } from '../components/ConfirmDialog';
 import { useHasPerm } from '../hooks/useHasPerm';
-import { AcsWorkflowCard } from '../components/acs/AcsWorkflowCard';
 import { api, type AcsAction } from '../lib/api';
 import { timeAgo } from '../lib/utils';
 import { AcsConfigPanel, AcsHostsPanel } from '../components/acs/AcsConfigPanel';
@@ -96,7 +95,6 @@ export function AcsDeviceDetail() {
 
       {canManage && !map && <LabelEditor deviceId={d.id} label={d.label ?? ''} />}
       <TagEditor deviceId={d.id} tags={d.tags ?? []} canManage={canManage} />
-      <AcsWorkflowCard deviceId={d.id} manufacturer={d.manufacturer} canWrite={canManage && hasPerm('configure_onu')} />
       {map?.stale && <Notice tone="warn" className="mb-3">{t('acsn.stale')}</Notice>}
       {!data.service_configured && <Notice tone="info" className="mb-3">{t('acsn.serviceMissing')}</Notice>}
 
