@@ -49,7 +49,11 @@ def save(url=None, token=None):
     """Simpan URL (dan token bila diisi). `url=''` + `token=''` = hapus pengaturan."""
     from models import db, encrypt_field
     if url is not None:
-        _put(URL_KEY, normalize_url(url) if url else '')
+        new = normalize_url(url) if url else ''
+        if new != _get(URL_KEY):
+            import acs_sync
+            acs_sync.reset_cursors()
+        _put(URL_KEY, new)
     if token is not None:
         _put(TOKEN_KEY, encrypt_field(token.strip()) if token.strip() else '')
     db.session.commit()

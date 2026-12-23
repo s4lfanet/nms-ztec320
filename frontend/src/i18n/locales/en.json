@@ -3719,6 +3719,7 @@
     },
     "searchDev": "Search serial, MAC, model, IP, ONU name…",
     "noDevices": "No devices yet",
+    "syncStale": "Sync with the ACS server failed, the data below may be stale: {{e}}",
     "noDevicesDesc": "Devices appear once a modem sends an Inform to Native ACS.",
     "never": "never",
     "staleMapOne": "stale link",

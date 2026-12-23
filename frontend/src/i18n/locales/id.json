@@ -3719,6 +3719,7 @@
     },
     "searchDev": "Cari serial, MAC, model, IP, nama ONU…",
     "noDevices": "Belum ada perangkat",
+    "syncStale": "Sinkron dengan server ACS gagal, data di bawah mungkin usang: {{e}}",
     "noDevicesDesc": "Perangkat muncul setelah modem mengirim Inform ke Native ACS.",
     "never": "belum pernah",
     "staleMapOne": "tautan basi",

@@ -232,6 +232,7 @@ function Devices({ preset }: { preset?: { filter: string; days: number } }) {
           </div>
         </div>
       </Modal>
+      {data?.sync && !data.sync.ok && <p className="text-xs text-warning" role="alert">{t('acsm.syncStale', { e: data.sync.error ?? '' })}</p>}
       {isLoading ? <LoadingOverlay /> : !data || data.devices.length === 0 ? (
         <EmptyState icon={Router} title={t('acsm.noDevices')} description={t('acsm.noDevicesDesc')} />
       ) : (
