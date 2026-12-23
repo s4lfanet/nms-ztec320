@@ -28,6 +28,26 @@ def status():
     return jsonify({'success': True, 'configured': genieacs_client.configured()})
 
 
+@bp.route('/api/acs/provider', methods=['GET'])
+@login_required
+def get_provider():
+    import acs_provider
+    return jsonify({'success': True, 'provider': acs_provider.current()})
+
+
+@bp.route('/api/acs/provider', methods=['POST'])
+@login_required
+@permission_required(_PERM)
+def set_provider():
+    import acs_provider
+    choice = (request.get_json(silent=True) or {}).get('provider')
+    if choice not in acs_provider.CHOICES:
+        return jsonify({'success': False, 'message': 'pilihan integrasi tidak dikenal'}), 400
+    acs_provider.save(choice)
+    log_action('acs_provider', 'settings', detail=f'Integrasi ACS: {choice}')
+    return jsonify({'success': True, 'provider': choice})
+
+
 @bp.route('/api/genieacs/settings', methods=['GET'])
 @login_required
 def get_settings():

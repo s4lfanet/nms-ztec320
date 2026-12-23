@@ -1,7 +1,7 @@
 """Klien API internal Native ACS yang berjalan di server terpisah (repo native-acs-rust).
 
 Alamat & token: environment ``ACS_INTERNAL_URL`` + ``ACS_INTERNAL_TOKEN``, atau pengaturan
-di web (Templates → TR069 Profile → Server ACS, lihat `acs_remote`). Tanpa token, NMS tetap
+di web (Integrasi ACS, lihat `acs_remote`). Tanpa token, NMS tetap
 menampilkan salinan data ACS dari DB, tetapi tidak dapat mengirim perintah. Tidak ada retry
 otomatis: tugas ganda dicegah ``idempotency_key``, jadi pemanggil cukup mengulang permintaan.
 """
@@ -49,7 +49,7 @@ def _base():
 def _call(method, path, json_body=None, timeout=None):
     base, token = _conn()
     if not token:
-        raise AcsUnavailable('server Native ACS belum diatur (Templates → TR069 Profile → Server ACS)')
+        raise AcsUnavailable('server Native ACS belum diatur (Integrasi ACS)')
     try:
         r = httpx.request(method, base + path, json=json_body, timeout=timeout or (SYNC_TIMEOUT if path.startswith('/api/v1/sync/') else TIMEOUT),
                           headers={'Authorization': f'Bearer {token}'})

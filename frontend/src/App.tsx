@@ -26,6 +26,7 @@ const AlertSettings = lazy(() => import('./pages/AlertSettings').then(m => ({ de
 const FtthInfrastructure = lazy(() => import('./pages/FtthInfrastructure').then(m => ({ default: m.FtthInfrastructure })));
 const Templates = lazy(() => import('./pages/Templates').then(m => ({ default: m.default })));
 const DownDetector = lazy(() => import('./pages/DownDetector').then(m => ({ default: m.DownDetector })));
+const AcsIntegration = lazy(() => import('./pages/AcsIntegration').then(m => ({ default: m.AcsIntegration })));
 const Tr069Profile = lazy(() => import('./pages/Tr069Profile').then(m => ({ default: m.default })));
 const ActionLogs = lazy(() => import('./pages/ActionLogs').then(m => ({ default: m.ActionLogs })));
 const DevicesPage = lazy(() => import('./pages/Devices').then(m => ({ default: m.Devices })));
@@ -63,6 +64,7 @@ const routePermissions: Record<string, string> = {
   '/dashboard/templates/tr069-profile': 'manage_tr069',
   '/dashboard/down-detector': 'view_dashboard',
   '/dashboard/logs': 'manage_users',
+  '/dashboard/settings/acs': 'manage_tr069',
   '/dashboard/settings/alerts': 'customization',
   // Cloudflare Tunnel and System Update backend routes are gated by
   // super_admin_required (not a regular permission), so the frontend guard
@@ -225,7 +227,8 @@ export default function App() {
         <Route path="ftth" element={<FtthInfrastructure />} />
         <Route path="templates" element={<Templates />} />
         <Route path="templates/tr069-profile" element={<Tr069Profile />} />
-        <Route path="acs/*" element={<Navigate to="/dashboard/templates/tr069-profile" replace />} />
+        <Route path="settings/acs" element={<AcsIntegration />} />
+        <Route path="acs/*" element={<Navigate to="/dashboard/settings/acs" replace />} />
         <Route path="down-detector" element={<DownDetector />} />
         <Route path="traffic" element={<Traffic />} />
         <Route path="logs" element={<ActionLogs />} />

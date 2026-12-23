@@ -705,4 +705,4 @@ ViewOnu, UserManagement, Tr069Profile, RegisterWizard, OltSettings, OltConfigura
 - Perintah ACS dikirim lewat `_create_task`/`_cancel_task` di `routes_acs.py` agar salinan langsung disegarkan.
 - Retensi dan jendela online mengikuti `persist.rs`, `tasks.rs`, `devices.rs` di repo native-acs-rust; ubah bersamaan.
 
-- **Tidak ada menu/halaman Native ACS di NMS** (permintaan pemilik). Integrasi hanya: `components/acs/NativeAcsSettings.tsx` di halaman TR069 Profile dan `AcsNativePanel` di Detail ONU. Jangan tambahkan lagi menu ACS; catatan lama tentang `pages/AcsNative.tsx` / `AcsDeviceDetail.tsx` sudah tidak berlaku.
+- **Tidak ada menu/halaman Native ACS di NMS** (permintaan pemilik). Integrasi hanya: menu Integrasi ACS (`pages/AcsIntegration.tsx`, pilihan `acs_provider.py`) dan `AcsNativePanel` di Detail ONU. TR069 Profile hanya berisi profil. Jangan tambahkan lagi menu ACS; catatan lama tentang `pages/AcsNative.tsx` / `AcsDeviceDetail.tsx` sudah tidak berlaku.

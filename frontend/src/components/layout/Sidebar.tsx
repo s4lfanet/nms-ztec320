@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Server, Radio,
-  Sliders, ChevronDown, ChevronRight, ChevronLeft, X, Zap, ScrollText, Activity, BookOpen, MonitorSmartphone, Terminal as TerminalIcon, Heart, Siren, BarChart3, LayoutTemplate, History, Router, Send, Mic, Globe } from 'lucide-react';
+  Sliders, ChevronDown, ChevronRight, ChevronLeft, X, Zap, ScrollText, Activity, BookOpen, MonitorSmartphone, Terminal as TerminalIcon, Heart, Siren, BarChart3, LayoutTemplate, History, Router, Send, Mic, Globe, Cable } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 import { cn } from '../../lib/utils';
@@ -34,6 +34,7 @@ const ICON_COLOR: Record<string, string> = {
   'nav.oltLogs': '#6366f1',
   'nav.alertHistory': '#f97316',
   'nav.activityLog': '#64748b',
+  'nav.acsIntegration': '#0ea5e9',
   'nav.system': '#a855f7',
   'nav.guide': '#ca8a04',
 };
@@ -84,6 +85,7 @@ const navItems: NavItem[] = [
   { section: 'nav.secTools', labelKey: 'nav.oltLogs', icon: <MonitorSmartphone size={20} />, path: '/dashboard/olt-logs', permission: 'view_dashboard' },
   { section: 'nav.secTools', labelKey: 'nav.alertHistory', icon: <History size={20} />, path: '/dashboard/alerts/history', permission: 'view_dashboard' },
   { section: 'nav.secTools', labelKey: 'nav.activityLog', icon: <ScrollText size={20} />, path: '/dashboard/logs', permission: 'manage_users' },
+  { section: 'nav.secSettings', labelKey: 'nav.acsIntegration', icon: <Cable size={20} />, path: '/dashboard/settings/acs', permission: 'manage_tr069' },
   {
     section: 'nav.secSettings', labelKey: 'nav.system', icon: <Sliders size={20} />, permission: undefined,
     children: [

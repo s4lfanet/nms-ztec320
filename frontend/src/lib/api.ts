@@ -74,6 +74,8 @@ export interface FlowClientDetail { success: boolean; ip: string; user: string; 
 export interface FlowIfaces { success: boolean; exporters: { exporter: string; name: string; interfaces: { if_index: number; name: string }[] }[] }
 
 
+export type AcsProvider = 'genieacs' | 'native';
+
 // ---- Native ACS (Phase 8) ----
 export interface AcsMapInfo { onu_id: number; onu_name: string | null; onu_serial: string | null; confidence: string; reason: string | null; pinned: boolean; stale: boolean; linked_at: string | null; linked_by: string | null; checked_at: string | null }
 export interface AcsDeviceInfo { tags?: string[]; label?: string | null; id: number; device_key: string; manufacturer: string; oui: string; product_class: string; serial_number: string; mac_address: string | null; model_name: string | null; software_version: string | null; hardware_version: string | null; data_model: string | null; last_ip: string | null; inform_count: number; first_seen_at: string | null; last_inform_at: string | null; last_boot_at: string | null; profile: { key: string; version: number | null; status: string | null } | null; map: AcsMapInfo | null }
@@ -229,6 +231,8 @@ export const api = {
   onuAcs: (id: number) => request<OnuAcsResponse>(`/api/onu/${id}/acs`),
   onuAcsAction: (id: number, action: AcsAction, confirm?: string) => request<{ success: boolean; message?: string; task: { id: number; status: string }; delivery: string; connection_request?: AcsCrResult }>(`/api/onu/${id}/acs/action`, { method: 'POST', body: JSON.stringify(confirm ? { action, confirm } : { action }) }),
   onuAcsConfig: (id: number, body: Record<string, unknown>) => request<{ success: boolean; change: AcsConfigChangeInfo; delivery: string; connection_request?: AcsCrResult }>(`/api/onu/${id}/acs/config`, { method: 'POST', body: JSON.stringify(body) }),
+  acsProvider: () => request<{ success: boolean; provider: AcsProvider }>('/api/acs/provider'),
+  acsProviderSet: (provider: AcsProvider) => request<{ success: boolean; provider: AcsProvider }>('/api/acs/provider', { method: 'POST', body: JSON.stringify({ provider }) }),
   acsOverview: () => request<AcsOverview & { success: boolean }>('/api/acs/overview'),
   ddOverview: () => request<DdOverview>('/api/downdetector/overview'),
   ddHistory: (id: number, hours: number) => request<DdHistory>(`/api/downdetector/targets/${id}/history?hours=${hours}`),
