@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Menu Integrasi ACS
+
+- Menu baru Integrasi ACS: pilih GenieACS atau Native ACS. Hanya pengaturan dan panel ONU dari pilihan itu yang tampil.
+- TR069 Profile kembali hanya berisi profil TR069.
+
 ## Menu Native ACS dihapus
 
 - Menu dan halaman Native ACS di NMS dihapus. Alamat lama `/dashboard/acs` diarahkan ke TR069 Profile.

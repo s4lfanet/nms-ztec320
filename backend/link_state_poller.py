@@ -541,9 +541,8 @@ def run_link_poller(app):
             if sync_min and time.time() - last_acs_sync > sync_min * 60:
                 last_acs_sync = time.time()
                 try:
-                    nbi = SystemConfig.query.filter_by(key='genieacs_nbi_url').first()
-                    if nbi and nbi.value:
-                        import genieacs_client
+                    import genieacs_client
+                    if genieacs_client.configured():
                         genieacs_client.sync_device_maps()
                 except Exception as e:
                     db.session.rollback()

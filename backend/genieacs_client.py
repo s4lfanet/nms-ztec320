@@ -26,8 +26,9 @@ def _nbi_config():
 
 
 def configured():
-    """GenieACS eksternal (opsional) aktif hanya bila URL NBI diisi. Native ACS tidak bergantung padanya."""
-    return bool(_nbi_config()[0])
+    """GenieACS aktif hanya bila dipilih di menu Integrasi ACS dan URL NBI diisi."""
+    import acs_provider
+    return acs_provider.current() == 'genieacs' and bool(_nbi_config()[0])
 
 
 def _auth(user, pwd):

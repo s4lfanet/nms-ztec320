@@ -488,7 +488,8 @@ def onu_acs(onu_id):
     if onu is None:
         return jsonify({'success': False, 'message': 'ONU tidak ditemukan'}), 404
     # Panel hanya relevan bila Native ACS pernah menerima perangkat.
-    enabled = db.session.query(AcsDevice.id).first() is not None
+    import acs_provider
+    enabled = acs_provider.current() == 'native' and db.session.query(AcsDevice.id).first() is not None
     out = {'success': True, 'enabled': enabled, 'service_configured': acs_client.configured(),
            'device': None, 'candidates': [], 'params': [], 'events': [], 'tasks': []}
     if not enabled:

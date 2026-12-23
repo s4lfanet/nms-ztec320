@@ -100,7 +100,8 @@
     "onuTemplates": "Template ONU",
     "devices": "Monitoring SNMP",
     "aiVoice": "Asisten Suara AI",
-    "downDetector": "Down Detector"
+    "downDetector": "Down Detector",
+    "acsIntegration": "Integrasi ACS"
   },
   "topbar": {
     "syncAgo": "Sinkron {{ago}}",
@@ -3686,7 +3687,7 @@
       "settings": "Pengaturan",
       "faults": "Fault"
     },
-    "svcNotConfigured": "Server Native ACS belum diatur. Isi alamat dan token di Templates → TR069 Profile → Server ACS.",
+    "svcNotConfigured": "Server Native ACS belum diatur. Isi alamat dan token di Integrasi ACS.",
     "svcDown": "Layanan Native ACS tidak dapat dihubungi",
     "svcOk": "Layanan berjalan (v{{v}}) · database {{db}} · skema {{schema}}",
     "cwmpOn": "CWMP aktif di {{bind}} · {{n}} sesi",
@@ -3814,7 +3815,7 @@
       "migrateConfirm": "Salin semua data ACS lama di NMS ke server ACS? Aman diulang; data di NMS tidak diubah. Setelah itu arahkan modem ke server ACS.",
       "migrated": "Selesai: {{n}} baris dikirim; perangkat lokal {{l}}, di ACS terpisah {{r}}."
     },
-    "moveNotice": "ACS bawaan sudah tidak ada di NMS. Pasang Native ACS di server terpisah, isi alamat dan token di Templates → TR069 Profile → Server ACS, tekan pindahkan data, lalu arahkan modem ke server baru. Selama belum, modem tidak terlayani. Panduan: docs/PINDAH_ACS_TERPISAH.md",
+    "moveNotice": "ACS bawaan sudah tidak ada di NMS. Pasang Native ACS di server terpisah, isi alamat dan token di Integrasi ACS, tekan pindahkan data, lalu arahkan modem ke server baru. Selama belum, modem tidak terlayani. Panduan: docs/PINDAH_ACS_TERPISAH.md",
     "web": {
       "title": "Web Native ACS",
       "desc": "Preset, provisioning, pendaftaran modem, dan aturan tag diatur di web server ACS.",
@@ -4229,5 +4230,15 @@
       "failed": "Gagal",
       "cancelled": "Dibatalkan"
     }
+  },
+  "acsi": {
+    "title": "Integrasi ACS",
+    "desc": "Pilih ACS yang dipakai NMS untuk mengelola modem",
+    "choose": "ACS yang dipakai",
+    "genieacs": "GenieACS",
+    "genieacsDesc": "ACS biasa, dihubungkan lewat NBI (port 7557)",
+    "native": "Native ACS",
+    "nativeDesc": "ACS Salfanet (native-acs-rust) di server terpisah",
+    "saved": "Pilihan integrasi disimpan"
   }
 }

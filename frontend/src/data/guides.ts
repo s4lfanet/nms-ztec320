@@ -556,7 +556,7 @@ export const guides: Guide[] = [
     steps: [
       {
         title: 'Native ACS vs GenieACS',
-        content: 'ACS URL di profile biasanya mengarah ke server **Native ACS** terpisah (`http://<IP server ACS>:<port CWMP>/`). **GenieACS eksternal bersifat opsional**: bagian GenieACS (panel TR-069 di Detail ONU dan pengaturannya) hanya tampil penuh bila `genieacs_nbi_url` diisi, dan terlipat bila tidak dipakai.',
+        content: 'ACS URL di profile biasanya mengarah ke server **Native ACS** terpisah (`http://<IP server ACS>:<port CWMP>/`). ACS yang dipakai (**GenieACS** atau **Native ACS**) dipilih di menu **Integrasi ACS**.',
       },
       {
         title: 'Profile List',
@@ -723,13 +723,13 @@ export const guides: Guide[] = [
   {
     id: 'acs-native',
     category: 'ACS',
-    page: '/dashboard/templates/tr069-profile',
+    page: '/dashboard/settings/acs',
     title: 'Panduan Native ACS',
     description: 'Menghubungkan NMS ke server Native ACS terpisah dan memakai datanya',
     steps: [
       {
         title: 'Server ACS terpisah',
-        content: 'NMS tidak membawa ACS sendiri. Pasang **Native ACS** (repo `native-acs-rust`) di server lain, lalu di NMS buka **Templates → TR069 Profile**, bagian **Server ACS**: isi alamat API internal (mis. `http://10.0.0.9:7549`) dan token `ACS_INTERNAL_TOKEN` dari server ACS, tekan **Tes koneksi**, lalu **Simpan**.',
+        content: 'NMS tidak membawa ACS sendiri. Pasang **Native ACS** (repo `native-acs-rust`) di server lain, lalu di NMS buka menu **Integrasi ACS**, pilih **Native ACS**: isi alamat API internal (mis. `http://10.0.0.9:7549`) dan token `ACS_INTERNAL_TOKEN` dari server ACS, tekan **Tes koneksi**, lalu **Simpan**.',
       },
       {
         title: 'Pindahkan data lama',
@@ -741,7 +741,7 @@ export const guides: Guide[] = [
       },
       {
         title: 'Yang dikerjakan di web Native ACS',
-        content: 'Daftar semua modem, tugas, gangguan, preset, provisioning, pendaftaran modem, aturan tag, serta port dan kata sandi CWMP. Buka lewat tombol **Buka web Native ACS** di halaman TR069 Profile.',
+        content: 'Daftar semua modem, tugas, gangguan, preset, provisioning, pendaftaran modem, aturan tag, serta port dan kata sandi CWMP. Buka lewat tombol **Buka web Native ACS** di menu Integrasi ACS.',
       },
     ],
     tips: [
