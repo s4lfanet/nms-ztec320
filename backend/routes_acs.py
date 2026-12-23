@@ -16,6 +16,8 @@ import time
 import os
 
 import acs_client
+import acs_remote
+import acs_sync
 import acs_config
 import acs_state
 import onu_config
@@ -30,7 +32,7 @@ _MANAGE = 'genieacs_manage'
 FILTERS = ('all', 'mapped', 'unmapped', 'stale', 'manual', 'online', 'offline', 'silent')
 # Perangkat dianggap online bila Inform terakhirnya lebih baru dari jendela ini (satu aturan
 # untuk penanda di daftar, penyaring, dan halaman detail).
-ONLINE_WINDOW_S = 7200
+ONLINE_WINDOW_S = 7200  # interval Inform tidak diketahui
 
 
 def _user():
@@ -94,11 +96,47 @@ def _num(v):
         return None
 
 
-def _is_online(d, now=None):
+def _online_window(interval):
+    """Sama dengan Native ACS (src/devices.rs): 2× interval + 60 dtk, antara 3 menit dan 2 hari."""
+    return min(172800, max(180, 2 * interval + 60)) if interval else ONLINE_WINDOW_S
+
+
+def _intervals(ids=None):
+    """{device_id: PeriodicInformInterval} yang dilaporkan modem (satu query)."""
+    q = db.session.query(AcsParameter.device_id, AcsParameter.value).filter(
+        AcsParameter.path.like('%ManagementServer.PeriodicInformInterval'))
+    if ids is not None:
+        q = q.filter(AcsParameter.device_id.in_(ids))
+    out = {}
+    for did, v in q:
+        if str(v).isdigit() and int(v) > 0:
+            out[did] = int(v)
+    return out
+
+
+def _is_online(d, now=None, intervals=None):
     if not d.last_inform_at:
         return False
     now = now or datetime.now(timezone.utc).replace(tzinfo=None)
-    return (now - d.last_inform_at).total_seconds() <= ONLINE_WINDOW_S
+    iv = intervals if intervals is not None else _intervals([d.id])
+    return (now - d.last_inform_at).total_seconds() <= _online_window(iv.get(d.id))
+
+
+def _online_ids():
+    now, iv = datetime.now(timezone.utc).replace(tzinfo=None), _intervals()
+    return [d.id for d in db.session.query(AcsDevice.id, AcsDevice.last_inform_at) if _is_online(d, now, iv)]
+
+
+def _create_task(*args, **kwargs):
+    task = acs_client.create_task(*args, **kwargs)
+    acs_sync.refresh_tasks()
+    return task
+
+
+def _cancel_task(task_id, by=None):
+    task = acs_client.cancel_task(task_id, by=by)
+    acs_sync.refresh_tasks()
+    return task
 
 
 def device_tags(ids):
@@ -158,9 +196,8 @@ def list_devices():
         cut = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
         q = q.filter(or_(AcsDevice.last_inform_at.is_(None), AcsDevice.last_inform_at < cut))
     elif flt in ('online', 'offline'):
-        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=ONLINE_WINDOW_S)
-        q = q.filter(AcsDevice.last_inform_at >= cutoff) if flt == 'online' else \
-            q.filter(or_(AcsDevice.last_inform_at.is_(None), AcsDevice.last_inform_at < cutoff))
+        ids = _online_ids()
+        q = q.filter(AcsDevice.id.in_(ids) if flt == 'online' else AcsDevice.id.notin_(ids))
     tag = (request.args.get('tag') or '').strip().lower()
     if tag:
         q = q.filter(AcsDevice.id.in_(db.session.query(AcsDeviceTag.device_id).filter(AcsDeviceTag.tag == tag)))
@@ -205,7 +242,8 @@ def list_devices():
             cls, _, cands = acs_mapping.evaluate(acs_mapping.device_evidence(d, params.get(d.id, [])), idx)
             by_id[d.id]['classification'] = cls
             by_id[d.id]['candidates'] = [dict(c, onu_name=names.get(c['onu_id'])) for c in cands[:5]]
-    return jsonify({'success': True, 'total': total, 'page': page, 'per_page': per_page, 'devices': items})
+    return jsonify({'success': True, 'total': total, 'page': page, 'per_page': per_page, 'devices': items,
+                    'sync': acs_sync.status() if acs_remote.active() else None})
 
 
 ACTIONS = ('refresh', 'reboot', 'factory_reset')
@@ -517,7 +555,7 @@ def _dispatch_action(d, action, user, scope, target):
     # Klik ganda dalam menit yang sama tidak membuat tugas kedua.
     idem = f'{scope}-{action}-{int(time.time() // 60)}'
     try:
-        task = acs_client.create_task(d.device_key, req, created_by=user, idempotency_key=idem)
+        task = _create_task(d.device_key, req, created_by=user, idempotency_key=idem)
     except acs_client.AcsUnavailable as e:
         return jsonify({'success': False, 'message': str(e)}), 503
     except acs_client.AcsRejected as e:
@@ -562,7 +600,7 @@ def onu_acs_cancel(onu_id, task_id):
     if t is None or t.device_key != d.device_key:
         return jsonify({'success': False, 'message': 'tugas tidak ditemukan untuk ONU ini'}), 404
     try:
-        task = acs_client.cancel_task(task_id, by=_user())
+        task = _cancel_task(task_id, by=_user())
     except acs_client.AcsUnavailable as e:
         return jsonify({'success': False, 'message': str(e)}), 503
     except acs_client.AcsRejected as e:
@@ -607,7 +645,7 @@ def device_cancel_task(device_id, task_id):
     if d is None or t is None or t.device_key != d.device_key:
         return jsonify({'success': False, 'message': 'tugas tidak ditemukan untuk perangkat ini'}), 404
     try:
-        task = acs_client.cancel_task(task_id, by=_user())
+        task = _cancel_task(task_id, by=_user())
     except acs_client.AcsUnavailable as e:
         return jsonify({'success': False, 'message': str(e)}), 503
     except acs_client.AcsRejected as e:
@@ -693,26 +731,26 @@ def device_config_apply(device_id):
     created = []
     try:
         if params:
-            t = acs_client.create_task(d.device_key, {'rpc': 'SetParameterValues', 'params': params,
+            t = _create_task(d.device_key, {'rpc': 'SetParameterValues', 'params': params,
                                                       'parameter_key': f'nms-cfg-{bucket}'[:32]},
                                        created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-set-{bucket}')
             created.append(t.get('id'))
             if names:
-                created.append(acs_client.create_task(
+                created.append(_create_task(
                     d.device_key, {'rpc': 'GetParameterValues', 'names': names},
                     created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-ver-{bucket}').get('id'))
         for i, obj in enumerate(adds):
-            created.append(acs_client.create_task(
+            created.append(_create_task(
                 d.device_key, {'rpc': 'AddObject', 'object': obj, 'parameter_key': f'nms-add-{bucket}'[:32]},
                 created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-add{i}-{bucket}').get('id'))
         for i, obj in enumerate(dels):
-            created.append(acs_client.create_task(
+            created.append(_create_task(
                 d.device_key, {'rpc': 'DeleteObject', 'object': obj, 'parameter_key': f'nms-del-{bucket}'[:32]},
                 created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-del{i}-{bucket}').get('id'))
         if adds or dels:  # baca ulang agar instans baru/terhapus tampil
             root = {'tr098': 'InternetGatewayDevice.', 'tr181': 'Device.'}.get(d.data_model or '')
             if root:
-                created.append(acs_client.create_task(
+                created.append(_create_task(
                     d.device_key, {'rpc': 'GetParameterValues', 'names': _refresh_roots(d, root)},
                     created_by=user, idempotency_key=f'dcfg{d.id}-{sig}-refresh-{bucket}').get('id'))
     except acs_client.AcsUnavailable as e:
@@ -886,13 +924,13 @@ def onu_acs_config(onu_id):
     db.session.commit()
     user = _user() or 'nms'
     try:
-        spv = acs_client.create_task(d.device_key, {'rpc': 'SetParameterValues', 'params': params,
+        spv = _create_task(d.device_key, {'rpc': 'SetParameterValues', 'params': params,
                                                     'parameter_key': f'nms-cfg-{ch.id}'},
                                      created_by=user, idempotency_key=f'cfg{ch.id}-spv')
         ch.spv_task_id = spv.get('id')
         db.session.commit()
         if expected:
-            ver = acs_client.create_task(d.device_key, {'rpc': 'GetParameterValues', 'names': list(expected)},
+            ver = _create_task(d.device_key, {'rpc': 'GetParameterValues', 'names': list(expected)},
                                          created_by=user, idempotency_key=f'cfg{ch.id}-verify')
             ch.verify_task_id = ver.get('id')
             db.session.commit()

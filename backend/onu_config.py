@@ -289,6 +289,15 @@ def _finish(c, status, detail=None):
         set_owner(c.onu_id, c.domain, 'acs', by=c.created_by)
 
 
+COPY_WAIT_S = 900
+
+
+def _awaiting_copy(c):
+    """Tugas dibuat di server ACS terpisah dan salinannya belum sampai."""
+    import acs_remote
+    return bool(c.created_at) and (_now() - c.created_at).total_seconds() < COPY_WAIT_S and acs_remote.active()
+
+
 def resolve(c):
     """Perbarui status perubahan dari status tugas di DB (dibaca, tanpa memanggil layanan)."""
     if c.status in TERMINAL:
@@ -300,6 +309,8 @@ def resolve(c):
         _finish(c, 'failed', 'tugas SPV tidak pernah dibuat')
         return c
     spv = db.session.get(AcsTask, c.spv_task_id)
+    if spv is None and _awaiting_copy(c):
+        return c
     if spv is None:
         _finish(c, 'failed', 'tugas SPV tidak ditemukan')
         return c
@@ -314,6 +325,8 @@ def resolve(c):
         _finish(c, 'applied', 'nilai rahasia diterima modem (tidak bisa dibaca ulang)')
         return c
     ver = db.session.get(AcsTask, c.verify_task_id) if c.verify_task_id else None
+    if ver is None and c.verify_task_id and _awaiting_copy(c):
+        return c
     if ver is None or ver.status in ('failed', 'unknown', 'expired', 'cancelled'):
         _finish(c, 'unknown', 'modem menerima perubahan, tetapi baca-ulang gagal')
         return c

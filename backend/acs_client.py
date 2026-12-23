@@ -98,6 +98,10 @@ def sync_post(table, rows):
     return _call('POST', f'/api/v1/sync/{table}', {'rows': rows})
 
 
+def device_detail(quoted_key):
+    return _call('GET', f'/api/v1/devices/{quoted_key}', timeout=SYNC_TIMEOUT)
+
+
 def overview():
     return _call('GET', '/api/v1/overview')
 

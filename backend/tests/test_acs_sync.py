@@ -73,6 +73,7 @@ def test_migrate_pushes_all_tables_and_is_guarded(client, monkeypatch):
     import acs_migrate
     monkeypatch.delenv('ACS_INTERNAL_TOKEN', raising=False)
     posts = []
+    monkeypatch.setattr(acs_client, 'sync_get', lambda *a, **k: {'rows': []})
     monkeypatch.setattr(acs_client, 'sync_post', lambda t, rows: posts.append((t, rows)) or {'imported': len(rows)})
     monkeypatch.setattr(acs_client, 'overview', lambda: {'devices': {'total': 1, 'online': 0}})
     with app.app_context():
