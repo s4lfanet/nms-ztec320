@@ -6,6 +6,7 @@ import { Plus, Pencil, Trash2, Server, Lock, Unlock, FileText, Globe, RefreshCw,
 import { api, type AcsBulkFilters, type AcsBulkJob } from '../lib/api';
 import { toast } from '../components/Toast';
 import { useHasPerm } from '../hooks/useHasPerm';
+import { NativeAcsSettings } from '../components/acs/NativeAcsSettings';
 import { useGenieacsEnabled } from '../hooks/useGenieacsEnabled';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -77,6 +78,7 @@ export default function Tr069Profile() {
         )}
       />
 
+      <NativeAcsSettings />
       <GenieAcsOptional />
 
       {/* Table */}

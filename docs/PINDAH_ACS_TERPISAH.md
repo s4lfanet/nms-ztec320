@@ -27,7 +27,7 @@ Jangan kirim kunci ini lewat chat atau simpan di repo.
 
 ## 3. Hubungkan NMS
 
-NMS → **Native ACS → Pengaturan → Server ACS**: isi `http://IP-ACS:7549` dan
+NMS → **Templates → TR069 Profile → Server ACS**: isi `http://IP-ACS:7549` dan
 token (`ACS_INTERNAL_TOKEN` di `/etc/native-acs/native-acs.env`), tekan
 **Tes koneksi**, lalu **Simpan**.
 

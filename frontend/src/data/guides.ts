@@ -580,7 +580,7 @@ export const guides: Guide[] = [
       },
       {
         title: 'Perintah ke modem',
-        content: 'Di Detail ONU → panel TR-069, perintah (refresh, reboot, ganti SSID, dll.) dikirim lewat **Native ACS** (atau GenieACS bila Anda mengisi NBI URL-nya). Pengelolaan lengkap modem ada di halaman **ACS** (lihat Panduan Native ACS). Bila modem langsung merespons, muncul **dikirim**. Bila modem tidak menjawab *connection request* (mis. di balik NAT), muncul **antre** — perintah tetap dijalankan otomatis saat modem lapor (inform) berikutnya, tidak perlu diulang.\n\nModem TR-181 (parameter Device.*) didukung untuk melihat info, ganti SSID/password, PPPoE, dan refresh; tambah/hapus SSID dan WAN untuk TR-181 diatur langsung dari GenieACS.'
+        content: 'Di Detail ONU → panel TR-069, perintah (refresh, reboot, ganti SSID, dll.) dikirim lewat **Native ACS** (atau GenieACS bila Anda mengisi NBI URL-nya). Pengelolaan lengkap modem ada di web Native ACS (lihat Panduan Native ACS). Bila modem langsung merespons, muncul **dikirim**. Bila modem tidak menjawab *connection request* (mis. di balik NAT), muncul **antre** — perintah tetap dijalankan otomatis saat modem lapor (inform) berikutnya, tidak perlu diulang.\n\nModem TR-181 (parameter Device.*) didukung untuk melihat info, ganti SSID/password, PPPoE, dan refresh; tambah/hapus SSID dan WAN untuk TR-181 diatur langsung dari GenieACS.'
       },
     ],
   },
@@ -723,13 +723,13 @@ export const guides: Guide[] = [
   {
     id: 'acs-native',
     category: 'ACS',
-    page: '/dashboard/acs',
+    page: '/dashboard/templates/tr069-profile',
     title: 'Panduan Native ACS',
     description: 'Menghubungkan NMS ke server Native ACS terpisah dan memakai datanya',
     steps: [
       {
         title: 'Server ACS terpisah',
-        content: 'NMS tidak membawa ACS sendiri. Pasang **Native ACS** (repo `native-acs-rust`) di server lain, lalu di NMS buka **Native ACS → Pengaturan → Server ACS**: isi alamat API internal (mis. `http://10.0.0.9:7549`) dan token `ACS_INTERNAL_TOKEN` dari server ACS, tekan **Tes koneksi**, lalu **Simpan**.',
+        content: 'NMS tidak membawa ACS sendiri. Pasang **Native ACS** (repo `native-acs-rust`) di server lain, lalu di NMS buka **Templates → TR069 Profile**, bagian **Server ACS**: isi alamat API internal (mis. `http://10.0.0.9:7549`) dan token `ACS_INTERNAL_TOKEN` dari server ACS, tekan **Tes koneksi**, lalu **Simpan**.',
       },
       {
         title: 'Pindahkan data lama',
@@ -737,11 +737,11 @@ export const guides: Guide[] = [
       },
       {
         title: 'Yang tetap di NMS',
-        content: 'Daftar dan detail modem, pemetaan ke ONU, label, tag, tugas, fault, reboot, ambil parameter, dan ubah konfigurasi (WiFi, WAN). Data modem disalin dari server ACS sekitar tiap 1 menit, jadi status tidak real-time.',
+        content: 'Panel Native ACS di Detail ONU: tautkan modem, status, ambil parameter, reboot, factory reset, dan ubah konfigurasi (WiFi, WAN). Data modem disalin dari server ACS sekitar tiap 1 menit, jadi status tidak real-time.',
       },
       {
-        title: 'Yang diatur di web Native ACS',
-        content: 'Preset, provisioning, pendaftaran modem, aturan tag, serta port dan kata sandi CWMP. Buka lewat tombol **Buka web Native ACS** di tab Pengaturan.',
+        title: 'Yang dikerjakan di web Native ACS',
+        content: 'Daftar semua modem, tugas, gangguan, preset, provisioning, pendaftaran modem, aturan tag, serta port dan kata sandi CWMP. Buka lewat tombol **Buka web Native ACS** di halaman TR069 Profile.',
       },
     ],
     tips: [

@@ -704,3 +704,5 @@ ViewOnu, UserManagement, Tr069Profile, RegisterWizard, OltSettings, OltConfigura
 - `id` perangkat hanya berlaku di satu database ACS; data milik NMS dipindahkan menurut `device_key` bila server berganti.
 - Perintah ACS dikirim lewat `_create_task`/`_cancel_task` di `routes_acs.py` agar salinan langsung disegarkan.
 - Retensi dan jendela online mengikuti `persist.rs`, `tasks.rs`, `devices.rs` di repo native-acs-rust; ubah bersamaan.
+
+- **Tidak ada menu/halaman Native ACS di NMS** (permintaan pemilik). Integrasi hanya: `components/acs/NativeAcsSettings.tsx` di halaman TR069 Profile dan `AcsNativePanel` di Detail ONU. Jangan tambahkan lagi menu ACS; catatan lama tentang `pages/AcsNative.tsx` / `AcsDeviceDetail.tsx` sudah tidak berlaku.

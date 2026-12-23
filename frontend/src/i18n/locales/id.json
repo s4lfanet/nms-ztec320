@@ -100,7 +100,6 @@
     "onuTemplates": "Template ONU",
     "devices": "Monitoring SNMP",
     "aiVoice": "Asisten Suara AI",
-    "acsNative": "Native ACS (TR-069)",
     "downDetector": "Down Detector"
   },
   "topbar": {
@@ -3687,7 +3686,7 @@
       "settings": "Pengaturan",
       "faults": "Fault"
     },
-    "svcNotConfigured": "Server Native ACS belum diatur. Isi alamat dan token di Pengaturan → Server ACS.",
+    "svcNotConfigured": "Server Native ACS belum diatur. Isi alamat dan token di Templates → TR069 Profile → Server ACS.",
     "svcDown": "Layanan Native ACS tidak dapat dihubungi",
     "svcOk": "Layanan berjalan (v{{v}}) · database {{db}} · skema {{schema}}",
     "cwmpOn": "CWMP aktif di {{bind}} · {{n}} sesi",
@@ -3815,7 +3814,7 @@
       "migrateConfirm": "Salin semua data ACS lama di NMS ke server ACS? Aman diulang; data di NMS tidak diubah. Setelah itu arahkan modem ke server ACS.",
       "migrated": "Selesai: {{n}} baris dikirim; perangkat lokal {{l}}, di ACS terpisah {{r}}."
     },
-    "moveNotice": "ACS bawaan sudah tidak ada di NMS. Pasang Native ACS di server terpisah, isi alamat dan token di Pengaturan → Server ACS, tekan pindahkan data, lalu arahkan modem ke server baru. Selama belum, modem tidak terlayani. Panduan: docs/PINDAH_ACS_TERPISAH.md",
+    "moveNotice": "ACS bawaan sudah tidak ada di NMS. Pasang Native ACS di server terpisah, isi alamat dan token di Templates → TR069 Profile → Server ACS, tekan pindahkan data, lalu arahkan modem ke server baru. Selama belum, modem tidak terlayani. Panduan: docs/PINDAH_ACS_TERPISAH.md",
     "web": {
       "title": "Web Native ACS",
       "desc": "Preset, provisioning, pendaftaran modem, dan aturan tag diatur di web server ACS.",
