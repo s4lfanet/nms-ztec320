@@ -43,8 +43,12 @@ psutil>=5.9      # kesehatan server NMS (CPU/RAM/disk/load); ada cadangan /proc 
 pytest>=8.0
 
 # === Image processing (PWA/favicon generation from uploaded logo) ===
-Pillow>=13,<14
+# Pillow 13 butuh Python 3.11+. Server lama dengan venv Python 3.10 memakai 12.3 agar update tidak gagal
+# total; install-vps.sh membuat ulang venv dengan Python yang lebih baru (mendapat Pillow 13).
+Pillow>=13,<14; python_version >= "3.11"
+Pillow>=12.3,<13; python_version < "3.11"
 onnxruntime>=1.18,<2
 numpy>=1.26
-fpdf2>=2.9
+fpdf2>=2.9; python_version >= "3.11"
+fpdf2>=2.8,<2.9; python_version < "3.11"
 pywebpush>=2.0

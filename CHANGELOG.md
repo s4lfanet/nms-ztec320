@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## [Installer: venv Lama] - 2026-12-23
+
+- `install-vps.sh` tidak lagi gagal di Pillow pada server yang `.venv`-nya dibuat dengan Python 3.10: venv dibuat ulang otomatis.
+- Server Python 3.10 yang diperbarui lewat web tetap bisa memasang paket (Pillow 12.3).
+
 ## [Integrasi Native ACS Diperkuat] - 2026-12-23
 
 - Ubah WiFi/PPPoE lewat ACS tidak lagi dilaporkan gagal saat salinan tugas belum sampai.

@@ -148,11 +148,31 @@ fi
 # ── 3. Python virtual environment ──
 echo "[3/9] Setting up Python environment..."
 cd "${APP_DIR}"
-if [ ! -d ".venv" ]; then
-    "${PYTHON_BIN}" -m venv .venv
+# venv lama tetap memakai Python saat ia dibuat (mis. 3.10), walau Python yang lebih baru kini ada.
+# Bila berbeda atau rusak, buat ulang; venv lama disimpan dan dikembalikan bila instalasi gagal.
+OLD_VENV=""
+_want=$("${PYTHON_BIN}" -c 'import sys; print("%d%02d" % sys.version_info[:2])')
+if [ -d ".venv" ]; then
+    _have=$(.venv/bin/python -c 'import sys; print("%d%02d" % sys.version_info[:2])' 2>/dev/null || echo 0)
+    if [ "$_have" -lt "$_want" ]; then
+        echo "  venv lama memakai Python yang lebih tua — membuat ulang dengan ${PYTHON_BIN}..."
+        OLD_VENV=".venv.old"
+        rm -rf "$OLD_VENV"
+        mv .venv "$OLD_VENV"
+    fi
 fi
-.venv/bin/pip install --upgrade pip --quiet
-.venv/bin/pip install -r backend/requirements.txt --quiet
+if [ ! -d ".venv" ]; then
+    "${PYTHON_BIN}" -m venv .venv || { [ -n "$OLD_VENV" ] && rm -rf .venv && mv "$OLD_VENV" .venv; exit 1; }
+fi
+if ! { .venv/bin/python -m pip install --upgrade pip --quiet && .venv/bin/python -m pip install -r backend/requirements.txt --quiet; }; then
+    if [ -n "$OLD_VENV" ]; then
+        rm -rf .venv
+        mv "$OLD_VENV" .venv
+        echo "  [ERROR] Instalasi paket gagal — venv lama dikembalikan."
+    fi
+    exit 1
+fi
+[ -n "$OLD_VENV" ] && rm -rf "$OLD_VENV"
 
 # ── 4. Build frontend ──
 echo "[4/9] Building frontend..."
