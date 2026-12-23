@@ -166,7 +166,7 @@ def check_acs_service(now, notifications_to_create, alerts_to_send):
     title = '🔴 Layanan Native ACS bermasalah'
     msg = (f'🔴 NATIVE ACS BERMASALAH\n\nSejak: {int((now - since).total_seconds() // 60)} menit lalu\n'
            f'Detail: {err}\n\n⚠️ Modem tidak bisa Inform dan perintah TR-069 (refresh/reboot/ubah WiFi) '
-           f'tertunda. Cek `systemctl status salfanet-acs`.')
+           f'tertunda. Cek `systemctl status native-acs` di server ACS.')
     notifications_to_create.append({'olt_id': None, 'onu_id': None, 'severity': 'critical', 'category': 'acs_service',
                                     'title': title, 'message': msg, 'target_roles': '', 'target_type': 'acs',
                                     'target_id': 1})
