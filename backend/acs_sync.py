@@ -5,7 +5,7 @@ ACS terpisah adalah sumber kebenaran dan pemberi `id`. NMS menyimpan salinan bac
 yang merujuk `acs_devices.id` tidak perlu berubah. Urutan induk → anak; upsert menurut `id`; baris yang
 bentrok pada kunci unik tetapi ber-`id` lain (sisa ACS lokal lama) dihapus dulu agar salinan konsisten.
 Kursor `since` = `server_time` ACS pada siklus sebelumnya dikurangi tumpang-tindih; tabel append-only
-(`events`, `attempts`) memakai `after_id`. Penghapusan parameter dicerminkan setelah tugas terkait selesai; riwayat lama dibuang dengan retensi yang
+(`events`, `attempts`) memakai `after_id`. Penghapusan parameter dicerminkan setelah tugas terkait selesai, penghapusan modem tiap `MIRROR_EVERY_S`; riwayat lama dibuang dengan retensi yang
 sama seperti ACS. Bila server ACS berganti, lihat `acs_identity`.
 """
 import json
@@ -93,7 +93,9 @@ def upsert_rows(table, rows):
         if rid is None:
             continue
         obj = db.session.get(model, rid)
-        if obj is None and uniq and all(data.get(c) is not None for c in uniq):
+        # `id` bisa dipakai ulang di ACS setelah modem dihapus, jadi baris yang sudah ada pun bisa berpindah kunci.
+        moved = obj is None or any(c in data and getattr(obj, c) != data[c] for c in uniq)
+        if moved and uniq and all(data.get(c) is not None for c in uniq):
             clash = model.query.filter_by(**{c: data[c] for c in uniq}).first()
             if clash is not None and clash.id != rid:
                 db.session.delete(clash)
@@ -223,6 +225,23 @@ def _mirror_pending(new_keys):
     db.session.commit()
 
 
+MIRROR_EVERY_S = 300
+_last_mirror = 0.0
+
+
+def mirror_devices():
+    """Buang modem yang sudah dihapus di ACS. Daftar kosong tidak dipercaya. Mengembalikan jumlahnya."""
+    rows, _ = fetch_table('devices', {})
+    keep = {r.get('device_key') for r in rows}
+    if not keep:
+        return 0
+    gone = [d for d in AcsDevice.query.all() if d.device_key not in keep]
+    if gone:
+        acs_identity.forget(gone)
+        db.session.commit()
+    return len(gone)
+
+
 # ---- retensi: sama dengan ACS (persist.rs, tasks.rs) ---------------------------------------------
 EVENT_DAYS, PERIODIC_DAYS, TASK_DAYS, AUTO_TASK_DAYS = 30, 1, 90, 14
 PRUNE_EVERY_S = 3600
@@ -294,7 +313,7 @@ def refresh_tasks():
 
 def run_cycle():
     """Satu siklus sinkronisasi. Tidak melempar; hasil disimpan di `status()`."""
-    global _last_prune
+    global _last_prune, _last_mirror
     if not acs_remote.active():
         return None
     counts, error = {}, None
@@ -309,6 +328,9 @@ def run_cycle():
                 _put(PRUNE_PENDING_KEY, '')
                 db.session.commit()
                 _cycle(counts)
+            if time.time() - _last_mirror >= MIRROR_EVERY_S:
+                _last_mirror = time.time()
+                counts['removed'] = mirror_devices()
             _fix_sequences()
             if time.time() - _last_prune > PRUNE_EVERY_S:
                 _last_prune = time.time()

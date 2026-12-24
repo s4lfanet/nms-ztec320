@@ -48,11 +48,8 @@ def conflicts(rows):
     return any(d.id != keys[d.device_key] for d in AcsDevice.query.filter(AcsDevice.device_key.in_(list(keys))))
 
 
-def rebase():
-    """Simpan data NMS menurut `device_key`, lalu kosongkan salinan lama. Pemanggil melakukan commit."""
-    import onu_config
-    store = parked()
-    keys = dict(db.session.query(AcsDevice.id, AcsDevice.device_key))
+def _stash(store, keys):
+    """Salin data NMS milik modem `keys` ({id: device_key}) ke `store` menurut `device_key`."""
     for did, key in keys.items():
         m = {}
         label = AcsDeviceLabel.query.filter_by(device_id=did).first()
@@ -69,11 +66,46 @@ def rebase():
             m['map'] = [mp.onu_id, mp.confidence, mp.reason, bool(mp.pinned), mp.linked_by]
         if m:
             store[key] = m
+
+
+def _close_change(ch, detail):
+    import onu_config
+    if ch.status == 'pending':
+        ch.status, ch.detail, ch.finished_at = 'unknown', detail, _now()
+        onu_config.release(ch.onu_id, 'acs', ref=ch.id)
+    ch.device_id, ch.spv_task_id, ch.verify_task_id = 0, None, None
+
+
+def forget(devices):
+    """Buang salinan modem yang sudah dihapus di ACS. Label, tag, dan tautan ONU disimpan menurut
+    `device_key`, lalu dipasang lagi oleh `restore` bila modemnya mendaftar lagi. Pemanggil melakukan commit."""
+    keys = {d.id: d.device_key for d in devices}
+    store = parked()
+    _stash(store, keys)
+    _save(store)
+    for did, key in keys.items():
+        for ch in AcsConfigChange.query.filter_by(device_id=did):
+            _close_change(ch, 'modem dihapus dari ACS')
+        tasks = [i for (i,) in db.session.query(AcsTask.id).filter_by(device_key=key)]
+        for k in range(0, len(tasks), 500):
+            part = tasks[k:k + 500]
+            AcsFaultAck.query.filter(AcsFaultAck.task_id.in_(part)).delete(synchronize_session='fetch')
+            AcsTaskAttempt.query.filter(AcsTaskAttempt.task_id.in_(part)).delete(synchronize_session='fetch')
+            AcsTask.query.filter(AcsTask.id.in_(part)).delete(synchronize_session='fetch')
+        for model in (AcsDeviceMap, AcsDeviceLabel, AcsDeviceTag, AcsDeviceCr, AcsDeviceEvent, AcsDeviceState,
+                      AcsParameter):
+            model.query.filter_by(device_id=did).delete(synchronize_session='fetch')
+        AcsDevice.query.filter_by(id=did).delete(synchronize_session='fetch')
+    db.session.flush()
+    logger.info('acs: %d modem dihapus di ACS, salinannya ikut dibuang', len(keys))
+
+
+def rebase():
+    """Simpan data NMS menurut `device_key`, lalu kosongkan salinan lama. Pemanggil melakukan commit."""
+    store = parked()
+    _stash(store, dict(db.session.query(AcsDevice.id, AcsDevice.device_key)))
     for ch in AcsConfigChange.query.all():
-        if ch.status == 'pending':
-            ch.status, ch.detail, ch.finished_at = 'unknown', 'server ACS berganti sebelum hasil diterima', _now()
-            onu_config.release(ch.onu_id, 'acs', ref=ch.id)
-        ch.device_id, ch.spv_task_id, ch.verify_task_id = 0, None, None
+        _close_change(ch, 'server ACS berganti sebelum hasil diterima')
     for model in (AcsDeviceMap, AcsDeviceLabel, AcsDeviceTag, AcsDeviceCr, AcsFaultAck, AcsTaskAttempt, AcsTask,
                   AcsDeviceEvent, AcsDeviceState, AcsParameter, AcsDevice):
         model.query.delete(synchronize_session=False)
