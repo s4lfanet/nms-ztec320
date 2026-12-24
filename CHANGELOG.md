@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Hapus modem ikut dari Native ACS
+
+- Modem yang dihapus di Native ACS ikut hilang dari NMS, paling lama sekitar 5 menit. Label, tag, dan tautan ONU disimpan dan dipasang lagi bila modem yang sama mendaftar lagi.
+- Sinkron tidak lagi macet bila modem dihapus di Native ACS lalu masuk lagi.
+
 ## Menu Integrasi ACS
 
 - Menu baru Integrasi ACS: pilih GenieACS atau Native ACS. Hanya pengaturan dan panel ONU dari pilihan itu yang tampil.

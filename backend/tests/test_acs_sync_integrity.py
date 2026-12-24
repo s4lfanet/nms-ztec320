@@ -131,3 +131,46 @@ def test_migrate_refuses_conflicting_target_and_splits_large_batches(client, mon
     big = [{'id': i, 'value': 'x' * 100_000} for i in range(30)]
     parts = list(acs_migrate._chunks(big))
     assert sum(len(p) for p in parts) == 30 and max(len(p) for p in parts) <= 9
+
+
+def test_reused_row_ids_do_not_break_sync(client, monkeypatch):
+    """Modem dihapus di ACS lalu mendaftar lagi: `id` parameter yang sama bisa menunjuk path lain."""
+    a, b = dict(PARAM, id=70, path='X.A', value='1'), dict(PARAM, id=71, path='X.B', value='2')
+    with app.app_context():
+        _setup(monkeypatch, {'devices': [DEV], 'parameters': [a, b]})
+        assert acs_sync.run_cycle()['ok']
+        monkeypatch.setattr(acs_client, 'sync_get', _fake(
+            {'devices': [DEV], 'parameters': [dict(b, id=70), dict(a, id=71)]}, []))
+        st = acs_sync.run_cycle()
+        assert st['ok'], st
+        assert {p.id: (p.path, p.value) for p in AcsParameter.query.all()} == {70: ('X.B', '2'), 71: ('X.A', '1')}
+        _reset()
+
+
+def test_device_removed_in_acs_is_removed_here(client, monkeypatch):
+    other = dict(DEV, id=8, device_key='DDEEFF-X-LAIN', serial_number='LAIN')
+    with app.app_context():
+        monkeypatch.setattr(acs_sync, 'MIRROR_EVERY_S', 0)
+        _setup(monkeypatch, {'devices': [DEV, other], 'parameters': [PARAM], 'tasks': [TASK]})
+        assert acs_sync.run_cycle()['ok']
+        for did, label in ((7, 'Rumah Budi'), (8, 'Kantor')):
+            db.session.add(AcsDeviceLabel(device_id=did, label=label, updated_at=_now()))
+        db.session.add(AcsConfigChange(onu_id=1, device_id=7, domain='wifi', spv_task_id=1, expected='{}',
+                                       previous='{}', status='pending', created_at=_now()))
+        db.session.commit()
+        # Jawaban kosong tidak dipercaya.
+        monkeypatch.setattr(acs_client, 'sync_get', _fake({}, []))
+        assert acs_sync.run_cycle()['ok'] and AcsDevice.query.count() == 2
+
+        monkeypatch.setattr(acs_client, 'sync_get', _fake({'devices': [other]}, []))
+        assert acs_sync.run_cycle()['ok']
+        assert [d.id for d in AcsDevice.query.all()] == [8]
+        assert AcsParameter.query.count() == 0 and AcsTask.query.count() == 0
+        assert [x.label for x in AcsDeviceLabel.query.all()] == ['Kantor']
+        assert AcsConfigChange.query.one().status == 'unknown'
+        # Mendaftar lagi: label NMS kembali.
+        monkeypatch.setattr(acs_client, 'sync_get', _fake({'devices': [DEV, other]}, []))
+        assert acs_sync.run_cycle()['ok']
+        assert AcsDeviceLabel.query.filter_by(device_id=7).one().label == 'Rumah Budi'
+        assert acs_identity.parked() == {}
+        _reset()
