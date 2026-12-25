@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 import acs_client
 import acs_identity
 import acs_remote
+import acs_tags
 from extensions import logger
 from models import (AcsDevice, AcsDeviceEvent, AcsDeviceState, AcsParameter, AcsTask, AcsTaskAttempt,
                     SystemConfig, db)
@@ -297,6 +298,15 @@ def _cycle(counts):
     done('attempts')
 
 
+def _sync_tags(counts):
+    """Kegagalan sinkron tag tidak menggagalkan sinkron data; dicoba lagi pada siklus berikutnya."""
+    try:
+        counts['tags'] = acs_tags.sync()
+    except Exception as e:
+        db.session.rollback()
+        logger.warning('acs sync tag gagal: %s', e)
+
+
 def refresh_tasks():
     """Segera setelah mengirim/membatalkan perintah: salin tugas yang masih berjalan atau dibatalkan,
     agar langsung tampil. Tugas selesai menunggu siklus penuh (lihat `_cycle`). Tidak melempar."""
@@ -328,6 +338,7 @@ def run_cycle():
                 _put(PRUNE_PENDING_KEY, '')
                 db.session.commit()
                 _cycle(counts)
+            _sync_tags(counts)
             if time.time() - _last_mirror >= MIRROR_EVERY_S:
                 _last_mirror = time.time()
                 counts['removed'] = mirror_devices()

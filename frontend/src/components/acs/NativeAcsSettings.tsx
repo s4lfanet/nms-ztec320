@@ -89,6 +89,40 @@ function RemoteAcsCard() {
   );
 }
 
+/** Modem baru yang menunggu persetujuan. Disembunyikan bila ACS menerima semua modem dan antrean kosong. */
+function EnrolmentCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { data, error } = useQuery({ queryKey: ['acs-enrolment'], queryFn: api.acsEnrolment, refetchInterval: 30000 });
+  const act = useMutation({
+    mutationFn: (v: { action: 'approve' | 'dismiss'; key: string }) => api.acsEnrolmentAction(v.action, v.key),
+    onSuccess: (_, v) => { toast.success(t(v.action === 'approve' ? 'acsm.enrol.approved' : 'acsm.enrol.dismissed')); qc.invalidateQueries({ queryKey: ['acs-enrolment'] }); },
+    onError: e => toast.error((e as Error).message),
+  });
+  if (error) return null;
+  if (!data || (!data.pending.length && ['open', 'disabled', null].includes(data.policy))) return null;
+  return (
+    <Card title={t('acsm.enrol.title')}>
+      {!data.pending.length && <p className="text-xs text-tx3">{t('acsm.enrol.empty')}</p>}
+      <ul className="space-y-2">
+        {data.pending.map(p => (
+          <li key={p.device_key} className="flex flex-wrap items-center justify-between gap-2 rounded bg-glass px-2 py-2 text-xs">
+            <span className="min-w-0">
+              <span className="block font-mono break-all">{p.serial_number}</span>
+              <span className="block text-tx3">{[p.manufacturer, p.product_class, p.last_ip].filter(Boolean).join(', ')}</span>
+              <span className="block text-tx3">{t('acsm.enrol.seen', { t: new Date(p.last_seen * 1000).toLocaleString(), n: p.attempts })}</span>
+            </span>
+            <span className="flex gap-2">
+              <Button loading={act.isPending && act.variables?.key === p.device_key} onClick={() => act.mutate({ action: 'approve', key: p.device_key })}>{t('acsm.enrol.approve')}</Button>
+              <Button variant="secondary" disabled={act.isPending} onClick={() => act.mutate({ action: 'dismiss', key: p.device_key })}>{t('acsm.enrol.dismiss')}</Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 /** Server Native ACS terpisah: koneksi, migrasi data lama, dan pemetaan modem ke ONU. */
 export function NativeAcsSettings() {
   const { t } = useTranslation();
@@ -116,6 +150,7 @@ export function NativeAcsSettings() {
       {data.needs_migration && <MigrationNotice />}
       <ServiceNotice s={data.service} />
       {hasPerm('genieacs_manage') && <RemoteAcsCard />}
+      {hasPerm('genieacs_manage') && <EnrolmentCard />}
       {webUrl && (
         <Card title={t('acsm.web.title')}>
           <p className="text-xs text-tx2 mb-2">{t('acsm.web.desc')}</p>
