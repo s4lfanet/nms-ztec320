@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Log Router: server syslog bawaan (mesin Rust)
+
+- Menu baru **Alat & log → Log Router**: log MikroTik (dan perangkat syslog lain) disimpan di NMS, tetap terbaca walau router reboot. Cari isi log, saring per pengirim, level, rentang waktu atau tanggal.
+- Bawaan **mati**. Aktifkan di halaman tersebut, lalu salin perintah MikroTik yang disediakan. Port bawaan 5514 (UDP & TCP); simpan 30 hari atau 5 GB, bisa diubah.
+- Hanya pengirim dari jaringan privat/lokal yang diterima, kecuali diatur lain (syslog tidak berautentikasi).
+- Mesin `salfanet-logd` diunduh otomatis oleh NMS (Linux x86_64 saja; Windows/ARM belum didukung). Bila firewall server aktif, port tersebut perlu diizinkan.
+
 ## Tag sinkron dan persetujuan modem (Native ACS)
 
 - Tag modem kini sama di NMS dan Native ACS. Tag lama di NMS dikirim ke ACS sekali sebelum disamakan.

@@ -42,6 +42,7 @@ const GuidePage = lazy(() => import('./pages/GuidePage').then(m => ({ default: m
 const UnconfiguredOnus = lazy(() => import('./pages/UnconfiguredOnus').then(m => ({ default: m.UnconfiguredOnus })));
 const OnuWizard = lazy(() => import('./pages/OnuWizard').then(m => ({ default: m.OnuWizard })));
 const SystemUpdate = lazy(() => import('./pages/SystemUpdate').then(m => ({ default: m.SystemUpdate })));
+const RouterLogs = lazy(() => import('./pages/RouterLogs').then(m => ({ default: m.RouterLogs })));
 const OltLogs = lazy(() => import('./pages/OltLogs').then(m => ({ default: m.OltLogs })));
 const AutoProvision = lazy(() => import('./pages/AutoProvision').then(m => ({ default: m.AutoProvision })));
 const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
@@ -237,6 +238,7 @@ export default function App() {
         <Route path="guide" element={<GuidePage />} />
         <Route path="settings/update" element={<SystemUpdate />} />
         <Route path="olt-logs" element={<OltLogs />} />
+        <Route path="router-logs" element={<RouterLogs />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

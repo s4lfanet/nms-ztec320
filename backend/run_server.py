@@ -156,6 +156,11 @@ def start_servers(flask_port: int = 5000, ws_port: int = 8765,
     flow_thread.start()
     logger.info("Flow collector thread started")
 
+    # Log Router: server syslog (biner Rust salfanet-logd; idle sampai diaktifkan di halaman Log Router)
+    from log_rust import run_log_server
+    threading.Thread(target=run_log_server, args=(flask_app,), daemon=True, name="log-server").start()
+    logger.info("Log server thread started")
+
     # Penerima SNMP trap dari OLT (idle sampai diaktifkan di Update Sistem → Penerima trap SNMP;
     # baru membuka port UDP saat diaktifkan)
     from trap_receiver import run_trap_receiver
