@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Keamanan MikroTik: blokir IP penyerang
+
+- Tombol **Blokir IP** pada daftar IP penyerang (tab Keamanan): masuk address-list `nms-blokir` selama 1 hari di router yang diserang, bisa dibuka lagi. Tidak ada blokir otomatis.
+- IP privat/lokal, IP whitelist, dan IP server NMS ditolak. IP yang pernah berhasil login diminta konfirmasi kedua.
+- Perlu sekali menempel aturan drop di router, dan user API MikroTik berizin **write**. Baru IPv4.
+
 ## Log Router: bersihkan log
 
 - Tombol **Bersihkan log** di halaman Log Router: hapus yang lebih lama dari 30 atau 7 hari, semua sebelum hari ini, atau semua log. Ada konfirmasi dan tercatat di Log Aktivitas.

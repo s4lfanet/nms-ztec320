@@ -3151,7 +3151,7 @@
     "times": "{{n}}× masuk",
     "hint": "Dibaca dari address-list router (IP dicoret = sudah keluar dari daftar). IP lokal dicocokkan ke pelanggan PPPoE.",
     "genTitle": "Generator script firewall",
-    "genIntro": "Script dasar untuk menangkap & memblokir serangan. NMS tidak mengubah router — salin lalu jalankan sendiri di Terminal router. Hasilnya (address-list nms-*) dibaca NMS untuk alert.",
+    "genIntro": "Script dasar untuk menangkap & memblokir serangan. Script ini tidak dijalankan NMS — salin lalu jalankan sendiri di Terminal router. Hasilnya (address-list nms-*) dibaca NMS untuk alert.",
     "wan": "Interface internet (WAN)",
     "wanHint": "Pisahkan dengan koma, mis. ether1, pppoe-out1.",
     "admins": "IP admin & server NMS (selalu lolos)",
@@ -4308,5 +4308,20 @@
     "clearAsk_1": "Hapus semua log sebelum hari ini? Tidak bisa dikembalikan.",
     "clearAsk_0": "Hapus SEMUA log router? Tidak bisa dikembalikan.",
     "cleared": "Log dihapus: {{n}} hari"
+  },
+  "mtblk": {
+    "title": "IP yang diblokir",
+    "block": "Blokir IP",
+    "unblock": "Buka blokir",
+    "anyway": "Tetap blokir",
+    "ask": "Blokir {{ip}} selama 1 hari di router yang diserangnya?",
+    "askUnblock": "Buka blokir {{ip}}?",
+    "done": "{{ip}} diblokir 1 hari",
+    "unblocked": "Blokir {{ip}} dibuka",
+    "partial": "Sebagian gagal. {{list}}",
+    "noRule": "Belum ada aturan drop di router. IP sudah dicatat tetapi BELUM diblokir; tempel perintah di kartu IP yang diblokir.",
+    "empty": "Belum ada IP yang diblokir",
+    "left": "sisa {{time}}",
+    "ruleHint": "Tempel sekali di Terminal setiap router. Tanpa aturan ini IP hanya dicatat, tidak diblokir."
   }
 }

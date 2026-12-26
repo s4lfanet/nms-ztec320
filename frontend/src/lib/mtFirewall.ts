@@ -93,6 +93,10 @@ export function buildFirewallScript(o: FwOptions): { script: string; invalid: st
     rules.push(`chain=input in-interface-list=WAN action=drop ${c('drop sisa dari internet')}`);
   }
 
+  L.push('# Blokir manual dari tombol di tab Keamanan NMS');
+  L.push('/ip firewall raw');
+  L.push(':if ([:len [find src-address-list=nms-blokir]] = 0) do={ add chain=prerouting src-address-list=nms-blokir action=drop comment="NMS: blokir manual" }');
+  L.push('');
   L.push('# Aturan filter — disisipkan di atas aturan pertama (urutan tetap)');
   L.push('{');
   L.push('  :local pos [/ip firewall filter find where dynamic=no]');

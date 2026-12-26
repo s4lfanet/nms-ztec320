@@ -185,6 +185,15 @@ class RouterOSClient:
             raise RouterOSError(f'REST {r.status_code}: {r.text[:200]}')
         return r.json()
 
+    def _rest_no_body(self, method, path):
+        import httpx
+        scheme = 'https' if self.api_ssl else 'http'
+        r = httpx.request(method, f'{scheme}://{self.host}:{self.api_port}/rest/{path}',
+                          auth=(self.api_user, self.api_password) if self.api_user else None,
+                          verify=False, timeout=self.timeout)
+        if r.status_code >= 400:
+            raise RouterOSError(f'REST {r.status_code}: {r.text[:200]}')
+
     # -- operations ---------------------------------------------------------
     def get_pppoe_active(self):
         """Return list of active PPPoE sessions:
@@ -254,6 +263,21 @@ class RouterOSClient:
         for k, v in (query or {}).items():
             words.append(f'?{k}={v}')
         return self._conn.talk(*words)
+
+    # -- tulis (hanya address-list, dipakai blokir manual) -------------------
+    def address_list_add(self, list_name, address, timeout, comment=''):
+        fields = {'list': list_name, 'address': address, 'timeout': timeout, 'comment': comment}
+        if self.api_mode == 'rest':
+            self._rest('PUT', 'ip/firewall/address-list', json=fields)
+        else:
+            self._conn.talk('/ip/firewall/address-list/add', *[f'={k}={v}' for k, v in fields.items()])
+
+    def address_list_remove(self, entry_id):
+        if self.api_mode == 'rest':
+            # DELETE REST membalas 204 tanpa isi, jadi tidak lewat _rest (yang mengurai JSON)
+            self._rest_no_body('DELETE', f'ip/firewall/address-list/{entry_id}')
+        else:
+            self._conn.talk('/ip/firewall/address-list/remove', f'=.id={entry_id}')
 
     def ping(self, address, count=3, timeout=None):
         """Ping `address` from the Mikrotik. Returns

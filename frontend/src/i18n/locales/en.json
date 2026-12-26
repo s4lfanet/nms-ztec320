@@ -3151,7 +3151,7 @@
     "times": "added {{n}}×",
     "hint": "Read from the router address lists (struck-through IP = already left the list). Local IPs are matched to PPPoE customers.",
     "genTitle": "Firewall script generator",
-    "genIntro": "A basic script to catch & block attacks. The NMS never changes the router — copy it and run it yourself in the router Terminal. The result (nms-* address lists) is read by the NMS for alerts.",
+    "genIntro": "A basic script to catch & block attacks. The NMS does not run this script — copy it and run it yourself in the router Terminal. The result (nms-* address lists) is read by the NMS for alerts.",
     "wan": "Internet interface (WAN)",
     "wanHint": "Separate with commas, e.g. ether1, pppoe-out1.",
     "admins": "Admin & NMS server IPs (always allowed)",
@@ -4308,5 +4308,20 @@
     "clearAsk_1": "Delete all logs before today? This cannot be undone.",
     "clearAsk_0": "Delete ALL router logs? This cannot be undone.",
     "cleared": "Logs deleted: {{n}} days"
+  },
+  "mtblk": {
+    "title": "Blocked IPs",
+    "block": "Block IP",
+    "unblock": "Unblock",
+    "anyway": "Block anyway",
+    "ask": "Block {{ip}} for 1 day on the routers it attacked?",
+    "askUnblock": "Unblock {{ip}}?",
+    "done": "{{ip}} blocked for 1 day",
+    "unblocked": "{{ip}} unblocked",
+    "partial": "Partly failed. {{list}}",
+    "noRule": "The router has no drop rule. The IP is listed but NOT blocked yet; paste the command from the Blocked IPs card.",
+    "empty": "No blocked IPs",
+    "left": "{{time}} left",
+    "ruleHint": "Paste once into each router's Terminal. Without this rule IPs are only listed, not blocked."
   }
 }
