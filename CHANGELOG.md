@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Tag sinkron dan persetujuan modem (Native ACS)
+
+- Tag modem kini sama di NMS dan Native ACS. Tag lama di NMS dikirim ke ACS sekali sebelum disamakan.
+- Mengubah tag di NMS butuh Native ACS yang bisa dihubungi.
+- Modem baru yang menunggu persetujuan bisa disetujui atau diabaikan dari menu Integrasi ACS.
+- Teks "Native ACS bawaan NMS" yang sudah usang diperbaiki.
+
 ## Hapus modem ikut dari Native ACS
 
 - Modem yang dihapus di Native ACS ikut hilang dari NMS, paling lama sekitar 5 menit. Label, tag, dan tautan ONU disimpan dan dipasang lagi bila modem yang sama mendaftar lagi.

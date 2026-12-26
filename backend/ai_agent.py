@@ -650,7 +650,7 @@ def tool_tr069(args):
     import genieacs_client
     if not genieacs_client.configured():
         return {'tr069': 'GenieACS eksternal tidak dikonfigurasi (opsional). Pakai tool acs_native untuk data modem '
-                         '(Native ACS bawaan NMS).'}
+                         '(Native ACS di server terpisah).'}
     if not args.get('onu_id') and not args.get('query'):
         hours, stale = genieacs_client.stale_devices()
         faults = genieacs_client.fetch_faults(limit=50)
@@ -1074,7 +1074,7 @@ TOOLS = [
               'versi modem, perangkat terhubung, fault, terakhir lapor. Tanpa ONU → ringkasan modem yang '
               'tidak lapor ke ACS dan daftar fault GenieACS.',
      {'type': 'object', 'properties': {'onu_id': {'type': 'integer'}, 'query': {'type': 'string'}}}, tool_tr069),
-    ('acs_native', 'Data modem dari Native ACS bawaan NMS (TR-069): profil, inform terakhir, RX/TX modem, SSID, '
+    ('acs_native', 'Data modem dari Native ACS (TR-069): profil, inform terakhir, RX/TX modem, SSID, '
                    'status WAN, dan selisih dengan data OLT. Tanpa onu_id/query: ringkasan armada Native ACS.',
      {'type': 'object', 'properties': {'onu_id': {'type': 'integer'}, 'query': {'type': 'string'}}}, tool_acs_native),
     ('down_detector', 'Status realtime situs/layanan populer (Facebook, X, YouTube, WhatsApp, TikTok, dst.) dari server NMS dan '
@@ -1163,7 +1163,7 @@ SYSTEM_PROMPT = (
     "Pilih tool yang tepat: lokasi/ODP pelanggan → onu_location; titik FTTH → ftth_node; port kosong → "
     "ftth_free_ports; port/uplink OLT → olt_detail; trafik → traffic; sering putus/riwayat → onu_history; "
     "situs/layanan populer (Facebook, X, YouTube, dst.) down atau DNS bermasalah → down_detector; "
-    "PPPoE/internet pelanggan → mikrotik; modem/SSID/WiFi → acs_native (Native ACS bawaan NMS, utama) dan tr069 (GenieACS eksternal, opsional; hanya bila dikonfigurasi); router/switch/server yang dipantau SNMP "
+    "PPPoE/internet pelanggan → mikrotik; modem/SSID/WiFi → acs_native (Native ACS, utama) dan tr069 (GenieACS eksternal, opsional; hanya bila dikonfigurasi); router/switch/server yang dipantau SNMP "
     "→ snmp_devices, satu perangkat → snmp_device, satu port/uplink-nya → snmp_port; cari MAC atau IP di "
     "jaringan (di port mana) → find_mac; pelanggan mengakses apa/Google/YouTube/Meta/TikTok/layanan teratas → traffic_flow, satu pelanggan → traffic_flow_client; serangan/brute force/login mencurigakan ke router MikroTik → mikrotik_security; VLAN di switch/port → snmp_vlans; sinyal klien wireless/AP → snmp_wireless; tagihan/kelebihan/komitmen bandwidth pelanggan → snmp_billing; sesi BGP/OSPF ada di sensor jenis 'routing' pada snmp_device (nilai 1 = sehat). Untuk keluhan pelanggan, mulai dari "
     "diagnose, tambah onu_location bila perlu kunjungan, lalu beri kesimpulan singkat. "

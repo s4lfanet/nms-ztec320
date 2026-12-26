@@ -1640,7 +1640,7 @@
     "bulkItem_failed": "gagal",
     "bulkItem_skipped": "dilewati",
     "genieacsOptional": "GenieACS eksternal (opsional)",
-    "genieacsOptionalHint": "Native ACS bawaan NMS adalah ACS utama dan sudah aktif. Isi URL NBI di bawah hanya bila kamu masih memakai GenieACS terpisah; fitur GenieACS (panel TR-069 di detail ONU, fault, modem basi, operasi massal) baru muncul setelah itu."
+    "genieacsOptionalHint": "Native ACS adalah ACS utama. Isi URL NBI di bawah hanya bila kamu masih memakai GenieACS terpisah; fitur GenieACS (panel TR-069 di detail ONU, fault, modem basi, operasi massal) baru muncul setelah itu."
   },
   "pg_cf": {
     "failedToFetchStatus": "Gagal mengambil status",
@@ -3747,8 +3747,13 @@
     "mapHint": "Hanya kecocokan pasti/tinggi yang ditautkan otomatis; tautan manual tidak pernah ditimpa.",
     "enrolPolicy": "Pendaftaran perangkat",
     "enrol": {
-      "open": "Terbuka (semua modem diterima)",
-      "known_only": "Hanya yang disetujui"
+      "title": "Modem menunggu persetujuan",
+      "empty": "Tidak ada modem yang menunggu.",
+      "approve": "Setujui",
+      "dismiss": "Abaikan",
+      "approved": "Modem disetujui; terdaftar pada inform berikutnya",
+      "dismissed": "Modem dikeluarkan dari antrean",
+      "seen": "Terakhir {{t}}, {{n}} kali mencoba"
     },
     "rateLimit": "Batas Inform per IP",
     "perMin": "{{n}}/menit",

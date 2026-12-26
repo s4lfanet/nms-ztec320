@@ -10,6 +10,9 @@ from flask_login import current_user, login_required
 from sqlalchemy import func
 
 import acs_client
+import acs_remote
+import acs_sync
+import acs_tags
 from helpers import log_action, permission_required, super_admin_required, utc_iso
 from models import (AcsConfigChange, AcsDevice, AcsDeviceCr, AcsDeviceLabel, AcsDeviceMap, AcsDeviceTag, AcsFaultAck, AcsTask, ONU,
                     SystemConfig, db)
@@ -235,6 +238,57 @@ def _norm_tags(raw):
     return out, None
 
 
+def _to_acs(send):
+    """Mode remote: kirim perubahan tag ke ACS dulu. Mengembalikan jawaban galat bila gagal."""
+    if not acs_remote.active():
+        return None
+    try:
+        with acs_sync._LOCK:
+            acs_tags.push_pending()
+            send()
+    except acs_client.AcsUnavailable as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    except acs_client.AcsRejected as e:
+        return jsonify({'success': False, 'message': str(e)}), 400
+    return None
+
+
+@bp.route('/api/acs/enrolment', methods=['GET'])
+@login_required
+@permission_required(_MANAGE)
+def enrolment_list():
+    """Modem baru yang menunggu persetujuan di Native ACS."""
+    if not acs_client.configured():
+        return jsonify({'success': True, 'policy': None, 'pending': []})
+    try:
+        data = acs_client.enrolment()
+    except (acs_client.AcsUnavailable, acs_client.AcsRejected) as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    return jsonify({'success': True, 'policy': data.get('policy'), 'pending': data.get('pending') or []})
+
+
+@bp.route('/api/acs/enrolment/<action>', methods=['POST'])
+@login_required
+@permission_required(_MANAGE)
+def enrolment_action(action):
+    if action not in ('approve', 'dismiss'):
+        return jsonify({'success': False, 'message': 'aksi tidak dikenal'}), 404
+    key = str((request.get_json(silent=True) or {}).get('device_key') or '').strip()
+    if not key or len(key) > 200:
+        return jsonify({'success': False, 'message': 'device_key wajib diisi'}), 400
+    try:
+        if action == 'approve':
+            acs_client.enrolment_approve(device_key=key, by=current_user.username)
+        else:
+            acs_client.enrolment_dismiss(key)
+    except acs_client.AcsUnavailable as e:
+        return jsonify({'success': False, 'message': str(e)}), 503
+    except acs_client.AcsRejected as e:
+        return jsonify({'success': False, 'message': str(e)}), e.status
+    log_action(f'acs_enrolment_{action}', 'acs', target=key)
+    return jsonify({'success': True})
+
+
 @bp.route('/api/acs/tags', methods=['GET'])
 @login_required
 @permission_required(_VIEW)
@@ -249,11 +303,15 @@ def tag_list():
 @permission_required(_MANAGE)
 def device_tags_put(device_id):
     """Ganti seluruh tag satu modem. Tidak mengubah apa pun di modem/OLT."""
-    if db.session.get(AcsDevice, device_id) is None:
+    d = db.session.get(AcsDevice, device_id)
+    if d is None:
         return jsonify({'success': False, 'message': 'perangkat tidak ditemukan'}), 404
     tags, err = _norm_tags((request.get_json(silent=True) or {}).get('tags'))
     if err:
         return jsonify({'success': False, 'message': err}), 400
+    failed = _to_acs(lambda: acs_tags.replace(d.device_key, tags))
+    if failed:
+        return failed
     AcsDeviceTag.query.filter_by(device_id=device_id).delete()
     for t in tags:
         db.session.add(AcsDeviceTag(device_id=device_id, tag=t, created_at=_now(), created_by=current_user.username))
@@ -278,6 +336,10 @@ def tags_bulk():
     if not add and not rem:
         return jsonify({'success': False, 'message': 'isi add atau remove'}), 400
     valid = {i for (i,) in db.session.query(AcsDevice.id).filter(AcsDevice.id.in_(ids))}
+    keys = [k for (k,) in db.session.query(AcsDevice.device_key).filter(AcsDevice.id.in_(valid))]
+    failed = _to_acs(lambda: acs_tags.change(keys, add, rem))
+    if failed:
+        return failed
     have = {}
     for did, tag in db.session.query(AcsDeviceTag.device_id, AcsDeviceTag.tag).filter(AcsDeviceTag.device_id.in_(valid)):
         have.setdefault(did, set()).add(tag)

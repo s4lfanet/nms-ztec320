@@ -111,6 +111,16 @@ export interface AcsHost { id: string; name: string; ip: string; mac: string; if
 export interface AcsDeviceConfig { success: boolean; sections: AcsConfigSection[]; hosts: AcsHost[]; can_edit: boolean }
 export interface AcsListDevice extends AcsDeviceInfo { online?: boolean; summary?: AcsDeviceSummary; classification?: string; candidates?: { onu_id: number; onu_name: string | null; confidence: string; reason: string }[] }
 
+export interface AcsPending {
+  device_key: string;
+  manufacturer: string;
+  product_class: string;
+  serial_number: string;
+  last_ip: string;
+  last_seen: number;
+  attempts: number;
+}
+
 export const api = {
   // Auth
   login: (username: string, password: string) =>
@@ -256,6 +266,8 @@ export const api = {
   acsRemoteMigrate: () => request<AcsMigrate>('/api/acs/remote/migrate', { method: 'POST', body: '{}' }),
   acsRemoteTest: (body: { url?: string; token?: string }) => request<AcsRemoteTest>('/api/acs/remote/test', { method: 'POST', body: JSON.stringify(body) }),
   acsSaveSettings: (map_minutes: number) => request<{ success: boolean; map_minutes: number }>('/api/acs/settings', { method: 'PUT', body: JSON.stringify({ map_minutes }) }),
+  acsEnrolment: () => request<{ success: boolean; policy: string | null; pending: AcsPending[] }>('/api/acs/enrolment'),
+  acsEnrolmentAction: (action: 'approve' | 'dismiss', device_key: string) => request<{ success: boolean }>(`/api/acs/enrolment/${action}`, { method: 'POST', body: JSON.stringify({ device_key }) }),
   acsReconcile: () => request<{ success: boolean; stats: Record<string, number> }>('/api/acs/reconcile', { method: 'POST' }),
   acsTags: () => request<{ success: boolean; tags: { tag: string; count: number }[] }>('/api/acs/tags'),
   acsSetTags: (deviceId: number, tags: string[]) => request<{ success: boolean; tags: string[] }>(`/api/acs/devices/${deviceId}/tags`, { method: 'PUT', body: JSON.stringify({ tags }) }),

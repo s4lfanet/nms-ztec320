@@ -131,6 +131,9 @@ def restore():
         now = _now()
         if m.get('label') and not AcsDeviceLabel.query.filter_by(device_id=d.id).first():
             db.session.add(AcsDeviceLabel(device_id=d.id, label=m['label'], updated_at=now))
+        if m.get('tags'):
+            import acs_tags
+            acs_tags.queue([d.device_key])
         for tag in m.get('tags') or []:
             if not AcsDeviceTag.query.filter_by(device_id=d.id, tag=tag).first():
                 db.session.add(AcsDeviceTag(device_id=d.id, tag=tag, created_at=now))
