@@ -4295,6 +4295,18 @@
     "emptyOff": "Aktifkan server log, lalu hubungkan MikroTik",
     "more": "Muat yang lebih lama",
     "partial": "Pencarian dihentikan karena terlalu lama. Persempit rentang atau pengirim.",
-    "loading": "Memuat log"
+    "loading": "Memuat log",
+    "clear": "Bersihkan log",
+    "clearNow": "Hapus",
+    "clearWhat": "Yang dihapus",
+    "clear_30": "Lebih lama dari 30 hari",
+    "clear_7": "Lebih lama dari 7 hari",
+    "clear_1": "Semua sebelum hari ini",
+    "clear_0": "Semua log",
+    "clearAsk_30": "Hapus log yang lebih lama dari 30 hari? Tidak bisa dikembalikan.",
+    "clearAsk_7": "Hapus log yang lebih lama dari 7 hari? Tidak bisa dikembalikan.",
+    "clearAsk_1": "Hapus semua log sebelum hari ini? Tidak bisa dikembalikan.",
+    "clearAsk_0": "Hapus SEMUA log router? Tidak bisa dikembalikan.",
+    "cleared": "Log dihapus: {{n}} hari"
   }
 }

@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '../components/Toast';
-import { Copy, RefreshCw, ScrollText, Settings2 } from 'lucide-react';
+import { Copy, RefreshCw, ScrollText, Settings2, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { SyslogSettings } from '../lib/api';
 import { cn } from '../lib/utils';
+import { confirm } from '../components/ConfirmDialog';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card, EmptyState, ErrorState, Input, LoadingOverlay, Notice, Select } from '../components/ui';
@@ -44,6 +45,27 @@ function SettingsForm({ value, onSaved }: { value: SyslogSettings; onSaved: () =
   );
 }
 
+function ClearForm({ onCleared }: { onCleared: () => void }) {
+  const { t } = useTranslation();
+  const [keep, setKeep] = useState('7');
+  const clear = useMutation({
+    mutationFn: () => api.syslogClear(Number(keep)),
+    onSuccess: (r) => { toast.success(t('pg_syslog.cleared', { n: r.removed })); onCleared(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const run = async () => {
+    const ok = await confirm({ title: t('pg_syslog.clear'), message: t(`pg_syslog.clearAsk_${keep}`), confirmLabel: t('pg_syslog.clearNow'), variant: 'danger' });
+    if (ok) clear.mutate();
+  };
+  return (
+    <div className="space-y-3">
+      <Select label={t('pg_syslog.clearWhat')} value={keep} onChange={(e) => setKeep(e.target.value)}
+        options={['30', '7', '1', '0'].map((v) => ({ value: v, label: t(`pg_syslog.clear_${v}`) }))} />
+      <Button variant="danger" icon={<Trash2 size={14} />} onClick={run} disabled={clear.isPending}>{t('pg_syslog.clearNow')}</Button>
+    </div>
+  );
+}
+
 function Setup({ serverIp, port }: { serverIp: string; port: number }) {
   const { t } = useTranslation();
   const [ip, setIp] = useState(serverIp);
@@ -66,7 +88,7 @@ function Setup({ serverIp, port }: { serverIp: string; port: number }) {
 export function RouterLogs() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [panel, setPanel] = useState<'settings' | 'setup' | null>(null);
+  const [panel, setPanel] = useState<'settings' | 'setup' | 'clear' | null>(null);
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [src, setSrc] = useState('');
@@ -87,7 +109,7 @@ export function RouterLogs() {
   const { engine, settings, sources } = status.data;
   const rows = logs.data?.pages.flatMap((p) => p.rows) || [];
   const partial = logs.data?.pages.some((p) => p.partial);
-  const toggle = (p: 'settings' | 'setup') => setPanel(panel === p ? null : p);
+  const toggle = (p: 'settings' | 'setup' | 'clear') => setPanel(panel === p ? null : p);
   const shown = panel ?? (settings.logd_enabled ? null : 'settings');
 
   return (
@@ -99,6 +121,7 @@ export function RouterLogs() {
           <>
             <Button variant="secondary" icon={<ScrollText size={14} />} onClick={() => toggle('setup')} aria-expanded={shown === 'setup'}>{t('pg_syslog.setup')}</Button>
             <Button variant="secondary" icon={<Settings2 size={14} />} onClick={() => toggle('settings')} aria-expanded={shown === 'settings'}>{t('pg_syslog.settings')}</Button>
+            <Button variant="secondary" icon={<Trash2 size={14} />} onClick={() => toggle('clear')} aria-expanded={shown === 'clear'}>{t('pg_syslog.clear')}</Button>
           </>
         }
       />
@@ -117,7 +140,9 @@ export function RouterLogs() {
         <Card>
           {shown === 'settings'
             ? <SettingsForm value={settings} onSaved={() => { setPanel('setup'); qc.invalidateQueries({ queryKey: ['syslog-status'] }); }} />
-            : <Setup serverIp={status.data.server_ip} port={settings.logd_port} />}
+            : shown === 'setup'
+              ? <Setup serverIp={status.data.server_ip} port={settings.logd_port} />
+              : <ClearForm onCleared={() => { setPanel(null); qc.invalidateQueries({ queryKey: ['syslog'] }); qc.invalidateQueries({ queryKey: ['syslog-status'] }); }} />}
         </Card>
       )}
 

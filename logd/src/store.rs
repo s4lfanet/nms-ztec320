@@ -109,6 +109,8 @@ impl Store {
 
     fn write_day(&mut self, day: &str, rows: &[Row]) -> rusqlite::Result<()> {
         if self.open.as_ref().is_none_or(|(d, _)| d != day) || !db_path(&self.dir, day).exists() {
+            // Tutup yang lama dulu (mis. berkasnya dihapus dari UI) sebelum membuat yang baru.
+            self.open = None;
             let conn = Connection::open(db_path(&self.dir, day))?;
             conn.busy_timeout(std::time::Duration::from_secs(5))?;
             conn.execute_batch(SCHEMA)?;
@@ -154,6 +156,30 @@ mod tests {
         assert_eq!(day_name(0), "1970-01-01");
         assert_eq!(day_name(1_798_243_200), "2026-12-26");
         assert_eq!(day_name(951_782_400), "2000-02-29");
+    }
+
+    #[test]
+    fn keeps_writing_after_files_are_cleared() {
+        let dir = tmp("clear");
+        let mut s = Store::new(dir.clone()).unwrap();
+        let now = 1_798_243_200;
+        let row = |m: &str| Row {
+            ts: now,
+            src: "10.0.0.1".into(),
+            entry: parse(m.as_bytes()).unwrap(),
+        };
+        s.write(&[row("sebelum")]).unwrap();
+        for suffix in ["-wal", "-shm", ""] {
+            let _ = fs::remove_file(dir.join(format!("logs-{}.db{suffix}", day_name(now))));
+        }
+        s.write(&[row("sesudah")]).unwrap();
+        s.write(&[row("lagi")]).unwrap();
+        let c = Connection::open(db_path(&dir, &day_name(now))).unwrap();
+        let n: i64 = c
+            .query_row("SELECT count(*) FROM log", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 2);
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
