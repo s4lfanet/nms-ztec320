@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ClipboardCopy, FileCode2, Flame, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Ban, ChevronDown, ClipboardCopy, FileCode2, Flame, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button, Card, CodeBlock, Notice } from '../ui';
 import { toast } from '../Toast';
 import { api, type MtAudit, type MtSecSummary } from '../../lib/api';
 import { buildFirewallScript, DEFAULT_FW, splitList, type FwOptions } from '../../lib/mtFirewall';
+import { confirm } from '../ConfirmDialog';
 import { flag } from '../../lib/ua';
 import { cn, timeAgo } from '../../lib/utils';
 import { ipOriginText } from '../IpOrigin';
@@ -191,5 +192,81 @@ export function FirewallScriptCard() {
         </div>
       )}
     </div>
+  );
+}
+
+/** IP publik IPv4 yang layak diberi tombol blokir (server tetap memeriksa ulang). */
+export function canBlock(ip: string) {
+  const p = ip.split('.').map(Number);
+  if (p.length !== 4 || p.some(x => !Number.isInteger(x) || x < 0 || x > 255)) return false;
+  const [a, b] = p;
+  return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b < 128)
+    || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168));
+}
+
+export function BlockButton({ ip }: { ip: string }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const send = async (force: boolean): Promise<void> => {
+    try {
+      const r = await api.mtBlock(ip, force);
+      const failed = r.results.filter(x => !x.ok);
+      if (failed.length) toast.warning(t('mtblk.partial', { list: failed.map(x => `${x.router}: ${x.error}`).join('; ') }));
+      // Tanpa aturan drop IP hanya tercatat: jangan katakan "diblokir".
+      if (r.results.some(x => x.drop_rule === false)) toast.warning(t('mtblk.noRule'));
+      else if (!failed.length) toast.success(t('mtblk.done', { ip }));
+    } catch (e) {
+      const err = e as Error & { data?: { needs_force?: boolean } };
+      if (!force && err.data?.needs_force
+        && await confirm({ title: t('mtblk.block'), message: err.message, confirmLabel: t('mtblk.anyway'), variant: 'danger' })) {
+        return send(true);
+      }
+      if (!err.data?.needs_force) toast.error(err.message);
+    }
+  };
+  const run = async () => {
+    if (!await confirm({ title: t('mtblk.block'), message: t('mtblk.ask', { ip }), confirmLabel: t('mtblk.block'), variant: 'danger' })) return;
+    setBusy(true);
+    try { await send(false); await qc.invalidateQueries({ queryKey: ['mt-blocked'] }); } finally { setBusy(false); }
+  };
+  return (
+    <Button variant="secondary" className="!py-1 text-xs justify-self-start" icon={<Ban size={13} />} loading={busy} onClick={run}>
+      {t('mtblk.block')}
+    </Button>
+  );
+}
+
+export function BlockedCard({ canEdit }: { canEdit: boolean }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const { data, error } = useQuery({ queryKey: ['mt-blocked'], queryFn: api.mtBlocked, refetchInterval: 60_000 });
+  const open = async (ip: string, deviceId: number) => {
+    if (!await confirm({ title: t('mtblk.unblock'), message: t('mtblk.askUnblock', { ip }), confirmLabel: t('mtblk.unblock') })) return;
+    try { await api.mtUnblock(ip, deviceId); toast.success(t('mtblk.unblocked', { ip })); }
+    catch (e) { toast.error((e as Error).message); }
+    await qc.invalidateQueries({ queryKey: ['mt-blocked'] });
+  };
+  return (
+    <Card title={t('mtblk.title')} icon={<Ban size={16} />}>
+      {error && <p className="text-sm text-warning">{(error as Error).message}</p>}
+      {data?.errors.map(e => <p key={e} className="text-xs text-warning">{e}</p>)}
+      {data && data.blocked.length === 0 && <p className="text-sm text-tx3">{t('mtblk.empty')}</p>}
+      <ul className="divide-y divide-line">
+        {data?.blocked.map(b => (
+          <li key={`${b.device_id}-${b.ip}`} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+            <span className="num font-medium text-tx1">{b.ip}</span>
+            <span className="text-xs text-tx3">{b.router}{b.timeout ? `, ${t('mtblk.left', { time: b.timeout })}` : ''}</span>
+            {canEdit && <Button variant="secondary" className="ml-auto !py-1 text-xs" onClick={() => open(b.ip, b.device_id)}>{t('mtblk.unblock')}</Button>}
+          </li>
+        ))}
+      </ul>
+      {data && (
+        <div className="mt-3">
+          <p className="text-xs text-tx3 mb-1">{t('mtblk.ruleHint')}</p>
+          <CodeBlock maxHeight="max-h-28">{data.drop_rule_command}</CodeBlock>
+        </div>
+      )}
+    </Card>
   );
 }

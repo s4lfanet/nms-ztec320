@@ -14,7 +14,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 
 from flask import Blueprint, jsonify, request
-from flask_login import login_required
+from flask_login import current_user, login_required
 
 from helpers import log_action, permission_required, super_admin_required
 from models import db, MikrotikDevice, ONU, OLT, OnuLinkState
@@ -520,3 +520,45 @@ def security_audit_run(dev_id):
     if not r.get('ok'):
         return jsonify({'success': False, 'message': r.get('error') or 'Audit gagal'}), 502
     return jsonify({'success': True, 'audit': mikrotik_audit.result(d.id)})
+
+
+@bp.route('/api/mikrotik/security/blocked', methods=['GET'])
+@permission_required('settings_ip_olts')
+def security_blocked():
+    import mikrotik_block
+    rows, errors = mikrotik_block.blocked()
+    return jsonify({'success': True, 'blocked': rows, 'errors': errors, 'drop_rule_command': mikrotik_block.DROP_RULE})
+
+
+@bp.route('/api/mikrotik/security/block', methods=['POST'])
+@permission_required('settings_ip_olts')
+def security_block():
+    import mikrotik_block
+    data = request.get_json(silent=True) or {}
+    try:
+        results = mikrotik_block.block(str(data.get('ip', '')), current_user.username, force=data.get('force') is True)
+    except mikrotik_block.BlockError as e:
+        return jsonify({'success': False, 'message': str(e), 'needs_force': e.needs_force}), e.status
+    done = [r['router'] for r in results if r['ok']]
+    log_action('mikrotik_block_ip', 'security', target=str(data.get('ip'))[:45],
+               detail='; '.join(f"{r['router']}: {'ok' if r['ok'] else r['error']}" for r in results)[:500])
+    if not done:
+        return jsonify({'success': False, 'message': '; '.join(f"{r['router']}: {r['error']}" for r in results),
+                        'results': results}), 502
+    return jsonify({'success': True, 'results': results, 'drop_rule_command': mikrotik_block.DROP_RULE})
+
+
+@bp.route('/api/mikrotik/security/unblock', methods=['POST'])
+@permission_required('settings_ip_olts')
+def security_unblock():
+    import mikrotik_block
+    data = request.get_json(silent=True) or {}
+    ip, dev_id = str(data.get('ip', '')), data.get('device_id')
+    if type(dev_id) is not int:
+        return jsonify({'success': False, 'message': 'device_id wajib diisi'}), 400
+    try:
+        removed = mikrotik_block.unblock(ip, dev_id)
+    except mikrotik_block.BlockError as e:
+        return jsonify({'success': False, 'message': str(e)}), e.status
+    log_action('mikrotik_unblock_ip', 'security', target=ip[:45], detail=f'router {dev_id}, {removed} entri')
+    return jsonify({'success': True, 'removed': removed})

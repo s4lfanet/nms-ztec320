@@ -129,6 +129,8 @@ export interface SyslogStatus {
 }
 export interface SyslogRow { key: string; ts: number; src: string; name: string; severity: number; topics: string; msg: string }
 
+export interface MtBlocked { device_id: number; router: string; ip: string; timeout: string; comment: string }
+
 export const api = {
   // Auth
   login: (username: string, password: string) =>
@@ -581,6 +583,9 @@ export const api = {
   mtSecuritySettings: () => request<{ success: boolean; settings: MtSecSettings; limits: Record<string, [number, number]>; ai_enabled: boolean }>('/api/mikrotik/security/settings'),
   mtSecuritySave: (data: Partial<MtSecSettings>) =>
     request<{ success: boolean; changed: string[]; invalid: string[]; settings: MtSecSettings }>('/api/mikrotik/security/settings', { method: 'PUT', body: JSON.stringify(data) }),
+  mtBlocked: () => request<{ success: boolean; blocked: MtBlocked[]; errors: string[]; drop_rule_command: string }>('/api/mikrotik/security/blocked'),
+  mtBlock: (ip: string, force = false) => request<{ success: boolean; results: { router: string; ok: boolean; error: string; drop_rule: boolean | null }[] }>('/api/mikrotik/security/block', { method: 'POST', body: JSON.stringify({ ip, force }) }),
+  mtUnblock: (ip: string, device_id: number) => request<{ success: boolean; removed: number }>('/api/mikrotik/security/unblock', { method: 'POST', body: JSON.stringify({ ip, device_id }) }),
   mtSecurityAudit: (deviceId: number) =>
     request<{ success: boolean; audit: MtAudit; message?: string }>(`/api/mikrotik/security/audit/${deviceId}`, { method: 'POST' }),
   ipLookupSettings: () => request<IpLookupConfig & { success: boolean }>('/api/ip-lookup/settings'),

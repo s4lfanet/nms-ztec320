@@ -9,7 +9,7 @@ import { api, type MtSecSettings, type MtSecSummary } from '../../lib/api';
 import { flag } from '../../lib/ua';
 import { cn, timeAgo } from '../../lib/utils';
 import { ipOriginText } from '../IpOrigin';
-import { AuditCard, FirewallScriptCard, FwListsCard } from './MikrotikSecurityExtra';
+import { AuditCard, BlockButton, BlockedCard, canBlock, FirewallScriptCard, FwListsCard } from './MikrotikSecurityExtra';
 
 const RANGES = [24, 24 * 7, 24 * 30];
 type EvFilter = 'all' | 'login_fail' | 'login_ok' | 'user_change' | 'fw_list' | 'audit';
@@ -109,6 +109,7 @@ export function MikrotikSecurity({ canEdit }: { canEdit: boolean }) {
                     {t('mtsec.ipMeta', { users: a.users.join(', '), via: a.via.join(', ') || '—', routers: a.routers.join(', ') })}
                     {a.last && ` · ${timeAgo(a.last)}`}
                   </span>
+                  {canEdit && canBlock(a.ip) && <BlockButton ip={a.ip} />}
                 </li>
               );
             })}
@@ -116,6 +117,8 @@ export function MikrotikSecurity({ canEdit }: { canEdit: boolean }) {
         )}
         {data.ip_lookup === 'ipinfo' && <p className="text-[11px] text-tx3 mt-3">{t('iplog.attribution')}</p>}
       </Card>
+
+      <BlockedCard canEdit={canEdit} />
 
       <Card title={t('mtsec.events')} icon={<KeyRound size={16} />}
         action={ipFilter ? (
