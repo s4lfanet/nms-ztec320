@@ -109,6 +109,8 @@ from routes_incidents import bp as incidents_bp  # noqa: E402
 app.register_blueprint(incidents_bp)
 from routes_snmp import bp as snmp_bp  # noqa: E402
 app.register_blueprint(snmp_bp)
+from routes_syslog import bp as syslog_bp  # noqa: E402
+app.register_blueprint(syslog_bp)
 
 
 @app.before_request

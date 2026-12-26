@@ -121,6 +121,14 @@ export interface AcsPending {
   attempts: number;
 }
 
+export interface SyslogSettings { logd_enabled: number; logd_port: number; logd_keep_days: number; logd_max_mb: number; logd_allow: string }
+export interface SyslogStatus {
+  success: boolean; settings: SyslogSettings; days: number; bytes: number; server_ip: string;
+  engine: { state: string; message: string; dropped?: number; rejected?: number };
+  sources: Array<{ src: string; name: string; host: string; count: number; last: number }>;
+}
+export interface SyslogRow { key: string; ts: number; src: string; name: string; severity: number; topics: string; msg: string }
+
 export const api = {
   // Auth
   login: (username: string, password: string) =>
@@ -325,6 +333,13 @@ export const api = {
     const qs = new URLSearchParams({ type });
     if (lines) qs.set('lines', String(lines));
     return request<{ success: boolean; type: string; total_lines: number; lines: string[]; message?: string }>(`/api/olt/${oltId}/olt-logs?${qs}`);
+  },
+  syslogStatus: () => request<SyslogStatus>(`/api/syslog/status`),
+  syslogSave: (body: SyslogSettings) => request<{ success: boolean }>(`/api/syslog/settings`, { method: 'POST', body: JSON.stringify(body) }),
+  syslogSearch: (params: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+    return request<{ success: boolean; rows: SyslogRow[]; cursor: string | null; partial: boolean }>(`/api/syslog/search?${qs}`);
   },
   syncLogs: (oltId: number, lines?: number) => {
     const qs = new URLSearchParams();
