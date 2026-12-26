@@ -150,6 +150,27 @@ def sources():
     return sorted(out.values(), key=lambda s: -s['last'])
 
 
+def clear(keep_days=0, now=None):
+    """Hapus berkas log harian. `keep_days` = jumlah hari terakhir (UTC) yang disimpan; 0 = semua dihapus.
+
+    WAL dihapus lebih dulu, berkas utama terakhir: logd membuat berkas baru begitu yang utama hilang,
+    jadi WAL milik berkas baru tidak ikut terhapus. Return jumlah hari yang dihapus."""
+    now = now or time.time()
+    oldest = (datetime.fromtimestamp(now - (keep_days - 1) * 86400, timezone.utc).strftime('%Y-%m-%d')
+              if keep_days else None)
+    removed = 0
+    for day, path in _files():
+        if oldest and day >= oldest:
+            continue
+        for p in (path + '-wal', path + '-shm', path):
+            try:
+                os.remove(p)
+            except FileNotFoundError:
+                pass
+        removed += 1
+    return removed
+
+
 def _server_ip():
     """IP server NMS yang dipakai untuk menjangkau router pertama (saran untuk perintah MikroTik)."""
     dev = MikrotikDevice.query.filter_by(enabled=True).first()
@@ -182,6 +203,22 @@ def settings():
         return jsonify(success=False, message=str(e)), 400
     log_action('syslog_settings', 'settings', target='log router', detail=', '.join(changed))
     return jsonify(success=True, settings=log_rust.get_settings())
+
+
+@bp.route('/api/syslog/clear', methods=['POST'])
+@permission_required('settings_ip_olts')
+def clear_logs():
+    keep = (request.get_json(silent=True) or {}).get('keep_days')
+    # Wajib eksplisit: permintaan kosong tidak boleh berarti "hapus semua".
+    if type(keep) is not int or not 0 <= keep <= 3650:
+        return jsonify(success=False, message='keep_days harus angka 0 sampai 3650'), 400
+    try:
+        removed = clear(keep)
+    except OSError as e:
+        return jsonify(success=False, message=f'Gagal menghapus log: {e.strerror}'), 500
+    log_action('syslog_clear', 'settings', target='log router',
+               detail=f'{removed} hari dihapus, disimpan {keep} hari terakhir')
+    return jsonify(success=True, removed=removed)
 
 
 @bp.route('/api/syslog/search', methods=['GET'])

@@ -4295,6 +4295,18 @@
     "emptyOff": "Enable the log server, then connect a MikroTik",
     "more": "Load older",
     "partial": "Search stopped because it took too long. Narrow the range or sender.",
-    "loading": "Loading logs"
+    "loading": "Loading logs",
+    "clear": "Clear logs",
+    "clearNow": "Delete",
+    "clearWhat": "What to delete",
+    "clear_30": "Older than 30 days",
+    "clear_7": "Older than 7 days",
+    "clear_1": "Everything before today",
+    "clear_0": "All logs",
+    "clearAsk_30": "Delete logs older than 30 days? This cannot be undone.",
+    "clearAsk_7": "Delete logs older than 7 days? This cannot be undone.",
+    "clearAsk_1": "Delete all logs before today? This cannot be undone.",
+    "clearAsk_0": "Delete ALL router logs? This cannot be undone.",
+    "cleared": "Logs deleted: {{n}} days"
   }
 }

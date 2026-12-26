@@ -1,0 +1,1 @@
+import{i as e}from"./vendor-query-Daj7BZwM.js";import{n as t}from"./api-BEQsSVRp.js";function n(){let{data:n}=e({queryKey:[`genieacs-status`],queryFn:t.genieacsStatus,staleTime:3e5});return n?.configured}export{n as t};

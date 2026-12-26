@@ -81,6 +81,12 @@ def test_receive_and_search(tmp_path, monkeypatch, client):
             src = routes_syslog.sources()
         assert src[0]['src'] == '127.0.0.1' and src[0]['count'] == 6
 
+        # Dibersihkan saat server berjalan: kosong, lalu log baru tetap tersimpan.
+        assert routes_syslog.clear(keep_days=1) == 0            # hari ini dipertahankan
+        assert routes_syslog.clear() == 1 and routes_syslog.search()[0] == []
+        out.sendto(b'pppoe,info sesudah dibersihkan', ('127.0.0.1', port))
+        assert _wait(lambda: [r['msg'] for r in routes_syslog.search()[0]] == ['sesudah dibersihkan'])
+
         # Port terpakai: pesannya sampai ke UI, bukan diam.
         other = log_rust.Manager(tree_fn=lambda: None)
         assert _wait(lambda: (other.tick(cfg), other.state == 'error')[1])
@@ -100,3 +106,10 @@ def test_api(tmp_path, monkeypatch, client):
     assert client.get('/api/syslog/search?q=x').get_json()['rows'] == []
     r = client.post('/api/syslog/settings', json={'logd_keep_days': 0}, headers=H)
     assert r.status_code == 400
+    old = tmp_path / 'logs-2020-01-01.db'
+    old.write_bytes(b'')
+    assert client.post('/api/syslog/clear', json={}, headers=H).status_code == 400      # tanpa keep_days
+    assert client.post('/api/syslog/clear', json={'keep_days': -1}, headers=H).status_code == 400
+    assert old.exists()
+    r = client.post('/api/syslog/clear', json={'keep_days': 7}, headers=H).get_json()
+    assert r['removed'] == 1 and not old.exists()

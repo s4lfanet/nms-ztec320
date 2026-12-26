@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Log Router: bersihkan log
+
+- Tombol **Bersihkan log** di halaman Log Router: hapus yang lebih lama dari 30 atau 7 hari, semua sebelum hari ini, atau semua log. Ada konfirmasi dan tercatat di Log Aktivitas.
+- Pergantian hari mengikuti jam UTC (07.00 WIB).
+
 ## Log Router: server syslog bawaan (mesin Rust)
 
 - Menu baru **Alat & log → Log Router**: log MikroTik (dan perangkat syslog lain) disimpan di NMS, tetap terbaca walau router reboot. Cari isi log, saring per pengirim, level, rentang waktu atau tanggal.

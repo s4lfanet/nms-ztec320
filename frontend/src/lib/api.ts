@@ -336,6 +336,7 @@ export const api = {
   },
   syslogStatus: () => request<SyslogStatus>(`/api/syslog/status`),
   syslogSave: (body: SyslogSettings) => request<{ success: boolean }>(`/api/syslog/settings`, { method: 'POST', body: JSON.stringify(body) }),
+  syslogClear: (keep_days: number) => request<{ success: boolean; removed: number }>(`/api/syslog/clear`, { method: 'POST', body: JSON.stringify({ keep_days }) }),
   syslogSearch: (params: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
