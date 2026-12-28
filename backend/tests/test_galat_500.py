@@ -61,3 +61,34 @@ def test_pindah_onu_tersimpan_ke_database(client, monkeypatch):
     with client.application.app_context():
         onu = db.session.get(ONU, 1)
         assert (onu.slot, onu.port, onu.onu_id) == (5, 6, 1)
+
+
+def test_user_bukan_super_admin_melihat_semua_olt(client):
+    """Pencarian dan API v1: semua OLT terlihat; daftar user tetap khusus super admin."""
+    import hashlib
+    from models import ApiToken, Role, User, db
+
+    with client.application.app_context():
+        role = Role(name='Teknisi', permissions='view_onus')
+        db.session.add(role)
+        db.session.flush()
+        user = User(username='teknisi', full_name='Teknisi', role_id=role.id)
+        user.set_password('-'.join(('uji', 'teknisi')))
+        db.session.add(user)
+        db.session.flush()
+        raw = '-'.join(('token', 'teknisi'))
+        db.session.add(ApiToken(name='t', token_hash=hashlib.sha256(raw.encode()).hexdigest(),
+                                prefix='t', user_id=user.id, abilities='olts:read'))
+        db.session.commit()
+
+    resp = client.get('/api/v1/olts', headers={'Authorization': f'Bearer {raw}'})
+    assert resp.status_code == 200
+    assert [o['id'] for o in resp.get_json()['data']] == [1]
+    assert client.get('/api/v1/onus', headers={'Authorization': f'Bearer {raw}'}).status_code == 403
+
+    login = client.post('/api/auth/login', json={'username': 'teknisi', 'password': '-'.join(('uji', 'teknisi'))},
+                        headers={'X-Requested-With': 'XMLHttpRequest'})
+    assert login.status_code == 200, login.data
+    results = client.get('/api/search?q=10.0.0').get_json()['results']
+    assert [o['id'] for o in results['olts']] == [1]
+    assert 'users' not in results

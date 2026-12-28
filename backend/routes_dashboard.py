@@ -593,8 +593,8 @@ def all_onus_export():
 @login_required
 def global_search():
     """Global search across ONU, OLT, ODP, ODC, OTB, users.
-    ?q=<term> → grouped results, max 5 per type. Access-controlled:
-    non-super-admin sees only their assigned OLTs' resources."""
+    ?q=<term> → grouped results, max 5 per type. Semua user melihat semua OLT;
+    daftar user hanya untuk super admin."""
     from sqlalchemy import or_
     q = (request.args.get('q') or '').strip()
     if len(q) < 2:
@@ -602,21 +602,10 @@ def global_search():
     like = f'%{q}%'
     per = 5
 
-    # OLT access control
-    if current_user.is_super_admin:
-        olt_ids = None
-    else:
-        olt_ids = [o.id for o in OLT.query.filter_by(technician_id=current_user.id).all()]
-
-    def _olt_filter(query):
-        if olt_ids is not None:
-            return query.filter(OLT.id.in_(olt_ids))
-        return query
-
     results = {}
 
     # OLTs
-    olts = _olt_filter(OLT.query).filter(
+    olts = OLT.query.filter(
         or_(OLT.name.ilike(like), OLT.ip_address.ilike(like), OLT.vendor.ilike(like))
     ).limit(per).all()
     if olts:
@@ -625,8 +614,6 @@ def global_search():
 
     # ONUs (name, serial, pppoe, onu_id_str)
     q_onu = ONU.query
-    if olt_ids is not None:
-        q_onu = q_onu.filter(ONU.olt_id.in_(olt_ids))
     # ONU.onu_id_str hanya properti Python; susun di SQL (SQLite dan PostgreSQL).
     onu_position = (cast(ONU.frame, String) + '/' + cast(ONU.slot, String) + '/' +
                     cast(ONU.port, String) + ':' + cast(ONU.onu_id, String))
