@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan uptime dan teks installer
+
+- Uptime ONU tidak lagi selalu 100%: lama mati sekarang dihitung.
+- Gangguan yang belum pulih dihitung sampai sekarang bila perangkatnya memang masih mati.
+- Uptime OLT masih 100% karena NMS belum mencatat kejadian mati/hidup OLT; rumusnya sudah dibetulkan.
+- Gangguan yang sudah berlangsung sebelum rentang waktu ikut dihitung sejak awal rentang.
+- Keterangan Native ACS dihapus dari layar akhir installer.
+
 ## Keamanan MikroTik: blokir IP penyerang
 
 - Tombol **Blokir IP** pada daftar IP penyerang (tab Keamanan): masuk address-list `nms-blokir` selama 1 hari di router yang diserang, bisa dibuka lagi. Tidak ada blokir otomatis.

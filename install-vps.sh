@@ -496,12 +496,6 @@ echo ""
 echo "  Config:   ${APP_DIR}/backend/.env"
 echo "  App dir:  ${APP_DIR}"
 echo ""
-# ── ACS (TR-069) ──
-# NMS tidak lagi membawa ACS sendiri; pasang Native ACS di server terpisah.
-echo ""
-echo "  ACS (TR-069): jalankan Native ACS di server terpisah, lalu isi alamat + token di"
-echo "  NMS: Native ACS → Pengaturan → Server ACS. Panduan: ${APP_DIR}/docs/PINDAH_ACS_TERPISAH.md"
-echo ""
 echo "  Next steps:"
 echo "    1. Add your OLT via Settings > OLT Settings"
 if [ -z "$DOMAIN" ]; then
