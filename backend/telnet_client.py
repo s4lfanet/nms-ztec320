@@ -36,6 +36,20 @@ logger = logging.getLogger(__name__)
 _SECRET_CMD_RE = re.compile(r'((?:password|passwd|secret)\s+)\S+', re.IGNORECASE)
 
 
+def _dedupe_vlan_rows(rows):
+    """Buang baris VLAN dengan ID sama (urutan pertama dipertahankan).
+    ZTE menolak dua service-port ber-user-vlan sama pada satu ONU (%Code 66669: service para conflicted)."""
+    seen, out = set(), []
+    for r in rows:
+        vid = str(r.get('vlan', r) if isinstance(r, dict) else r).strip()
+        if vid in seen:
+            logger.warning(f"VLAN {vid} dobel pada satu ONU — baris duplikat dilewati (service-port ber-VLAN sama ditolak OLT)")
+            continue
+        seen.add(vid)
+        out.append(r)
+    return out
+
+
 def _mask_cli_secrets(cmd):
     """Redact password/secret values from a CLI command string before logging
     (e.g. 'pppoe 1 nat enable user bob password hunter2' -> '... password ***')."""
@@ -2094,6 +2108,7 @@ class TelnetCollector:
             except (ValueError, TypeError):
                 continue
             vlans.append({'vlan': vid, 'label': str(v.get('label', '') or '')})
+        vlans = _dedupe_vlan_rows(vlans)
         if not vlans:
             vlans = [
                 {'vlan': str(extra.get('tr069_vlan') or 1010), 'label': 'TR069'},
@@ -2226,6 +2241,7 @@ class TelnetCollector:
                 'cos': str(v.get('cos', '') or '0'),
                 'gemport': str(v.get('gemport', '') or '1'),
             })
+        vlans = _dedupe_vlan_rows(vlans)
         if not vlans:
             vlans = [
                 {'vlan': str(extra.get('tr069_vlan') or 1010), 'label': 'ACS', 'cos': '0', 'gemport': '1'},
@@ -2623,6 +2639,7 @@ class TelnetCollector:
                 {'vlan': extra.get('internet_vlan', 30), 'label': 'Internet'},
                 {'vlan': extra.get('voip_vlan', 151), 'label': 'VoIP'},
             ]
+        vlans_raw = _dedupe_vlan_rows(vlans_raw)
         # sn-bind enable sn
         sc('sn-bind enable sn')
         # Single TCONT/GEM — all service-ports share vport 1
