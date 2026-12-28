@@ -987,7 +987,11 @@
     "stepScanSelect": "Pindai & pilih",
     "stepOnuDetail": "Detail ONU",
     "wifiKeyLabel": "Password WiFi",
-    "openAuth": "Open (tanpa password)"
+    "openAuth": "Open (tanpa password)",
+    "modelPreset": "Preset model modem",
+    "modelPresetPick": "Pilih model modem (opsional)",
+    "presetNoType": "Tipe ONU untuk {{model}} tidak ditemukan di OLT — pilih tipe ONU secara manual.",
+    "presetSuggest": "Saran dari serial: {{list}}"
   },
   "vo": {
     "deletedSyncing": "ONU dihapus. Sinkronisasi OLT otomatis…",

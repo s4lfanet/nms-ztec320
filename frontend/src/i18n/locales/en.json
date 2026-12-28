@@ -987,7 +987,11 @@
     "stepScanSelect": "Scan & select",
     "stepOnuDetail": "ONU details",
     "wifiKeyLabel": "WiFi Password",
-    "openAuth": "Open (No Password)"
+    "openAuth": "Open (No Password)",
+    "modelPreset": "Modem model preset",
+    "modelPresetPick": "Pick a modem model (optional)",
+    "presetNoType": "No ONU type for {{model}} on this OLT — pick the ONU type manually.",
+    "presetSuggest": "Suggested from serial: {{list}}"
   },
   "vo": {
     "deletedSyncing": "ONU deleted. Auto-syncing OLT…",

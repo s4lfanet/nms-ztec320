@@ -9,6 +9,7 @@ import { cn } from '../lib/utils';
 import { toast } from '../components/Toast';
 import { PortMapEditor, type PortMapRow } from '../components/PortMapEditor';
 import { Button, Input, Select, Stepper, StickyActionBar } from '../components/ui';
+import { MODEM_PRESETS, pickOnuType, suggestPreset, type ModemPreset } from '../data/modemPresets';
 import {
   ArrowLeft, ArrowRight, Server, Radio, Search, Check, Loader2,
   Settings, FileText, Zap, Copy, Plus, Trash2, Wrench, Eye, EyeOff
@@ -615,6 +616,20 @@ export function RegisterWizard() {
     }));
   };
 
+  const applyPreset = (pid: string) => {
+    const p = MODEM_PRESETS.find(x => x.id === pid);
+    if (!p) return;
+    const typ = pickOnuType(p, onuTypes.map(x => x.type_name));
+    setData(prev => {
+      const extra: Record<string, unknown> = { ...prev.extra };
+      if (p.wifi.length > 0 && !Array.isArray(extra.ssids)) {
+        extra.ssids = p.wifi.map(w => ({ port: w.port, name: '', pass: '', auth: 'wpa2', vlan: '', enabled: true, hidden: false }));
+      }
+      return { ...prev, template: p.template, onuType: typ || prev.onuType, extra: extra as Record<string, string> };
+    });
+    if (!typ) toast.info(t('wiz.presetNoType', { model: p.label }));
+  };
+
   // Fetch ONU types and profiles when OLT is selected
   useEffect(() => {
     if (!data.oltId) return;
@@ -969,6 +984,26 @@ export function RegisterWizard() {
               ))}
             </Select>
           )}
+
+          {/* Preset per model modem — tambahan, tidak menggantikan template umum */}
+          <div>
+            <label className="label-sm mb-2">{t('wiz.modelPreset')}</label>
+            <Select onChange={e => { if (e.target.value) applyPreset(e.target.value); }} value="">
+              <option value="">{t('wiz.modelPresetPick')}</option>
+              {(['ZTE', 'Huawei', 'Fiberhome', 'Nokia'] as const).map(v => {
+                const list = MODEM_PRESETS.filter(p => p.vendor === v);
+                return list.length ? (
+                  <optgroup key={v} label={v}>
+                    {list.map(p => <option key={p.id} value={p.id}>{p.label} — {p.note}</option>)}
+                  </optgroup>
+                ) : null;
+              })}
+            </Select>
+            {(() => {
+              const sg = suggestPreset(data.selectedOnus.map(o => o.sn));
+              return sg.length > 0 ? <div className="text-[11px] text-tx3 mt-1">{t('wiz.presetSuggest', { list: sg.map((p: ModemPreset) => p.label).join(', ') })}</div> : null;
+            })()}
+          </div>
 
           {/* Service Template — ringkas; daftar lengkap ada di "Ubah" */}
           <div>
