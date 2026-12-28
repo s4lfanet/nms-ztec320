@@ -76,18 +76,10 @@ def _ok(data, meta=None):
 
 
 def _user_olt_ids():
-    """Return set of OLT IDs the token user can access.
-    Super admin → all; otherwise filter by user's assigned OLTs."""
-    user = g.api_user
-    if user.is_super_admin:
-        return None  # None = no filter (all)
-    # Non-super users: return their OLT IDs (via technician assignment or explicit)
-    # For now, super_admin gets all; others get OLTs where they're assigned technician
-    olt_ids = set()
-    for olt in OLT.query.all():
-        if olt.technician_id == user.id:
-            olt_ids.add(olt.id)
-    return olt_ids  # empty set = no access
+    """OLT yang boleh dibaca pemilik token. None = semua OLT.
+
+    Semua user melihat semua OLT; yang membatasi akses adalah abilities token."""
+    return None
 
 
 # ─── ONU endpoints ───
