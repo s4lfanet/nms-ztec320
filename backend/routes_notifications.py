@@ -359,6 +359,32 @@ def delete_maintenance_window(window_id):
     return jsonify({'success': True})
 
 
+def _offline_seconds(scope, logs, since, down_states, still_down):
+    """Lama mati di dalam rentang [since, sekarang], dalam detik.
+
+    Gangguan yang sudah berlangsung sebelum rentang dihitung sejak awal rentang;
+    yang belum pulih dihitung sampai sekarang hanya bila perangkatnya memang masih
+    mati (still_down). Catatan "pulih" bisa terlewat, dan gangguan tanpa akhir
+    yang diketahui tidak boleh dihitung sebagai mati terus-menerus."""
+    from models import UptimeLog
+    since = since.replace(tzinfo=None)  # kolom changed_at menyimpan UTC tanpa zona
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    before = UptimeLog.query.filter(*scope, UptimeLog.changed_at < since) \
+        .order_by(UptimeLog.changed_at.desc()).first()
+    down_since = since if before and before.new_status in down_states else None
+    total = 0.0
+    for log in logs:
+        at = log.changed_at.replace(tzinfo=None)
+        if log.new_status in down_states:
+            down_since = down_since or at
+        elif log.new_status == 'online' and down_since:
+            total += (at - down_since).total_seconds()
+            down_since = None
+    if down_since and still_down:
+        total += max(0.0, (now - down_since).total_seconds())
+    return total
+
+
 @bp.route('/api/uptime/onu/<int:onu_id>', methods=['GET'])
 @login_required
 def get_onu_uptime(onu_id):
@@ -368,27 +394,15 @@ def get_onu_uptime(onu_id):
     days = request.args.get('range', 30, type=int)
     since = datetime.now(timezone.utc) - timedelta(days=days)
 
-    logs = UptimeLog.query.filter(
-        UptimeLog.onu_id == onu_id,
-        UptimeLog.changed_at >= since
-    ).order_by(UptimeLog.changed_at.asc()).all()
+    scope = (UptimeLog.onu_id == onu_id,)
+    logs = UptimeLog.query.filter(*scope, UptimeLog.changed_at >= since) \
+        .order_by(UptimeLog.changed_at.asc()).all()
 
-    # Calculate uptime
     total_seconds = days * 86400
-    offline_seconds = 0
-    last_online_at = since
-
-    for log in logs:
-        if log.new_status in ('offline', 'dyinggasp', 'los'):
-            # Went offline
-            offline_start = log.changed_at
-            last_online_at = None
-        elif log.new_status == 'online' and last_online_at is None:
-            # Came back online
-            if hasattr(log, '_offline_start'):
-                offline_seconds += (log.changed_at - offline_start).total_seconds()
-            last_online_at = log.changed_at
-
+    onu = db.session.get(ONU, onu_id)
+    down_states = ('offline', 'dyinggasp', 'los')
+    offline_seconds = _offline_seconds(scope, logs, since, down_states,
+                                       bool(onu) and onu.status in down_states)
     uptime_pct = ((total_seconds - offline_seconds) / total_seconds * 100) if total_seconds > 0 else 100
 
     return jsonify({
@@ -408,22 +422,13 @@ def get_olt_uptime(olt_id):
     days = request.args.get('range', 30, type=int)
     since = datetime.now(timezone.utc) - timedelta(days=days)
 
-    logs = UptimeLog.query.filter(
-        UptimeLog.olt_id == olt_id,
-        UptimeLog.onu_id.is_(None),  # OLT-level events only
-        UptimeLog.changed_at >= since
-    ).order_by(UptimeLog.changed_at.asc()).all()
+    scope = (UptimeLog.olt_id == olt_id, UptimeLog.onu_id.is_(None))  # OLT-level events only
+    logs = UptimeLog.query.filter(*scope, UptimeLog.changed_at >= since) \
+        .order_by(UptimeLog.changed_at.asc()).all()
 
     total_seconds = days * 86400
-    offline_seconds = 0
-    for i, log in enumerate(logs):
-        if log.new_status == 'offline':
-            next_online = next((l for l in logs[i+1:] if l.new_status == 'online'), None)
-            if next_online:
-                offline_seconds += (next_online.changed_at - log.changed_at).total_seconds()
-            else:
-                offline_seconds += (datetime.now(timezone.utc) - log.changed_at).total_seconds()
-
+    olt = db.session.get(OLT, olt_id)
+    offline_seconds = _offline_seconds(scope, logs, since, ('offline',), bool(olt) and not olt.is_online)
     uptime_pct = ((total_seconds - offline_seconds) / total_seconds * 100) if total_seconds > 0 else 100
 
     return jsonify({
