@@ -578,7 +578,6 @@ def migrate_onu(onu_id):
         onu.slot = new_card
         onu.port = new_pon
         onu.onu_id = new_oid
-        onu.onu_id_str = f'gpon-onu_{onu.frame}/{new_card}/{new_pon}:{new_oid}'
         db.session.commit()
 
         return jsonify({
@@ -617,7 +616,6 @@ def migrate_onu(onu_id):
     onu.slot = new_card
     onu.port = new_pon
     onu.onu_id = new_oid
-    onu.onu_id_str = f'gpon-onu_{onu.frame}/{new_card}/{new_pon}:{new_oid}'
     db.session.commit()
 
     return jsonify({

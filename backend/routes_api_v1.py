@@ -179,8 +179,8 @@ def get_olt(olt_id):
         return _err('Access denied', 403)
     return _ok({
         'id': olt.id, 'name': olt.name, 'ip_address': olt.ip_address,
-        'vendor': olt.vendor or '', 'is_online': bool(o.is_online),
-        'monitoring_enabled': bool(o.monitoring_enabled),
+        'vendor': olt.vendor or '', 'is_online': bool(olt.is_online),
+        'monitoring_enabled': bool(olt.monitoring_enabled),
         'firmware_version': olt.firmware_version or '',
         'onu_count': ONU.query.filter_by(olt_id=olt.id).count(),
     })
@@ -217,13 +217,13 @@ def list_alerts():
 @api_auth('onus:read')
 def list_link_states():
     """Current PPPoE/ping link states. ?olt_id= filter."""
-    q = OnuLinkState.query
+    q = OnuLinkState.query.join(ONU, ONU.id == OnuLinkState.onu_id)
     olt_ids = _user_olt_ids()
     if olt_ids is not None:
-        q = q.filter(OnuLinkState.olt_id.in_(olt_ids))
+        q = q.filter(ONU.olt_id.in_(olt_ids))
     olt_id = request.args.get('olt_id')
     if olt_id:
-        q = q.filter(OnuLinkState.olt_id == int(olt_id))
+        q = q.filter(ONU.olt_id == int(olt_id))
     rows = q.all()
     data = [{
         'onu_id': r.onu_id, 'link_state': r.link_state or 'unknown',
