@@ -552,11 +552,11 @@ export function RegisterWizard() {
   const location = useLocation();
   const [step, setStep] = useState(1);
   const [data, setData] = useState<WizardData>(() => {
-    const state = location.state as { prefillRegisterMode?: 'cli' | 'snmp' } | null;
+    const state = location.state as { prefillRegisterMode?: 'cli' | 'snmp'; prefillPreset?: string } | null;
     return {
       oltId: 0, selectedOnus: [], onuType: 'All', namePrefix: '',
       description: '', tcontProfile: '', trafficProfile: '', slaProfile: '', vlan: 100, configure: true,
-      template: 'bridge', extra: {}, technicianId: null,
+      template: MODEM_PRESETS.find(p => p.id === state?.prefillPreset)?.template || 'bridge', extra: {}, technicianId: null,
       registerMode: state?.prefillRegisterMode || 'cli',
     };
   });

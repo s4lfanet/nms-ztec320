@@ -13,6 +13,7 @@ import { cn } from '../lib/utils';
 import { PageContainer } from '../components/layout/PageContainer';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button, Card, EmptyState, Modal, Select } from '../components/ui';
+import { MODEM_PRESETS } from '../data/modemPresets';
 
 interface TemplateInfo {
   id: string;
@@ -335,6 +336,25 @@ export default function Templates() {
                 </div>
               </div>
             </Card>
+          ))}
+        </div>
+      </div>
+
+      {/* Template per model modem */}
+      <div>
+        <h2 className="text-sm font-semibold text-tx3 mb-3">{t('pg_templates.modelTemplates')}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+          {MODEM_PRESETS.map(p => (
+            <Link key={p.id} to="/dashboard/onus/register" state={{ prefillPreset: p.id }} className="block">
+              <Card className="transition-all hover:border-accent/40" bodyClassName="p-3 md:p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-semibold text-sm">{p.label}</h3>
+                  <span className="px-1.5 py-0.5 rounded text-[11px] bg-glass border border-brd text-tx3">{p.vendor}</span>
+                </div>
+                <p className="text-xs text-tx3 mt-1">{p.note}</p>
+                <p className="text-[11px] text-tx3 mt-2">{t('pg_templates.modelBase', { name: templates.find(x => x.id === p.template)?.name || p.template })}</p>
+              </Card>
+            </Link>
           ))}
         </div>
       </div>

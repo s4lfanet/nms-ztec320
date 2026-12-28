@@ -1561,7 +1561,9 @@
     "builtin_zte_full": "Dual SSID (2.4GHz + 5GHz), dual VLAN, TR069 management.",
     "builtin_zte_multi": "Multi-service WAN (1-4 services) + OMCI SSID + TR069. Matches r-config CLI output.",
     "builtin_huawei_full": "Multi-VLAN config for Huawei ONUs with WAN DHCP and TR069.",
-    "builtin_fiberhome_veip": "TR069 + Internet + VoIP for Fiberhome/Vsol ONUs using VEIP mode."
+    "builtin_fiberhome_veip": "TR069 + Internet + VoIP for Fiberhome/Vsol ONUs using VEIP mode.",
+    "modelTemplates": "Modem model templates",
+    "modelBase": "Base: {{name}}"
   },
   "pg_tr069": {
     "deleteFailed": "Delete failed",
