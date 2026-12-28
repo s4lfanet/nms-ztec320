@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 from functools import wraps
 import logging, re, threading, os, json, time, hashlib, shutil, hmac
 
-from sqlalchemy import or_, and_
+from sqlalchemy import or_, and_, cast, String
 from sqlalchemy.orm import joinedload
 
 from models import (
@@ -627,9 +627,13 @@ def global_search():
     q_onu = ONU.query
     if olt_ids is not None:
         q_onu = q_onu.filter(ONU.olt_id.in_(olt_ids))
+    # ONU.onu_id_str hanya properti Python; susun di SQL (SQLite dan PostgreSQL).
+    onu_position = (cast(ONU.frame, String) + '/' + cast(ONU.slot, String) + '/' +
+                    cast(ONU.port, String) + ':' + cast(ONU.onu_id, String))
     onus = q_onu.filter(or_(
         ONU.name.ilike(like), ONU.serial_number.ilike(like),
-        ONU.pppoe.ilike(like), ONU.onu_id_str.ilike(like),
+        ONU.pppoe.ilike(like),
+        onu_position.ilike(like),
         ONU.description.ilike(like),
     )).limit(per).all()
     if onus:
