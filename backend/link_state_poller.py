@@ -549,7 +549,7 @@ def run_link_poller(app):
                 if time.time() - last_rx_maint > 3600 and not rust_pollers.handled('rxhistory'):
                     last_rx_maint = time.time()
                     _rx_maintenance_async(app)
-                if time.time() - last_rx_anomaly > 15 * 60:
+                if time.time() - last_rx_anomaly > 15 * 60 and not rust_pollers.handled('rxanomaly'):
                     last_rx_anomaly = time.time()
                     _rx_anomaly_async(app)
                 if _poll_lock.acquire(blocking=False):

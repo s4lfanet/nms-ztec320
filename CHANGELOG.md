@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Sakelar deteksi anomali redaman
+
+- `NMS_RUST_POLLERS` kini juga bisa memuat `rxanomaly`: deteksi anomali redaman ONU dijalankan backend Rust. Alert tetap dikirim Python. Bawaan kosong.
+
 ## Sakelar pemantau PPPoE MikroTik
 
 - `NMS_RUST_POLLERS` kini juga bisa memuat `pppoe`: sesi PPPoE, kesehatan router, dan ping dijalankan backend Rust. Log keamanan router tetap dibaca Python. Bawaan kosong.
