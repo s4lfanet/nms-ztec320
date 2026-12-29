@@ -76,6 +76,7 @@ def wa_native_test():
     if not config.phone_number:
         return jsonify({'success': False, 'message': 'Phone number required'})
     try:
+        import urllib.error
         import urllib.request as _urllib
         test_msg = '🔔 *FiberNMS Test*\n\nThis is a test notification from FiberNMS via Native WhatsApp Gateway.\nIf you see this, your native WA gateway is working correctly!'
         payload = json.dumps({'phone': config.phone_number, 'message': test_msg}).encode('utf-8')
@@ -86,7 +87,7 @@ def wa_native_test():
         if resp.status in (200, 201):
             return jsonify({'success': True, 'message': 'Test message sent! Check your WhatsApp.'})
         return jsonify({'success': False, 'message': f'HTTP {resp.status}: {resp_body}'})
-    except _urllib.error.HTTPError as e:
+    except urllib.error.HTTPError as e:
         body = e.read().decode() if e.fp else str(e)
         logger.error(f"[WA Native] Test error: {e.code} {body}")
         return jsonify({'success': False, 'message': f'Gateway error: {e.code} — {body[:200]}'})
