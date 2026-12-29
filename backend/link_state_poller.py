@@ -377,6 +377,40 @@ def poll_device(dev):
     return set(sess_by_name)
 
 
+def collect_security_only(dev):
+    """Dipakai saat PPPoE dipantau backend Rust: log keamanan router tetap dibaca Python."""
+    import mikrotik_security
+    if not mikrotik_security.get_settings()['mt_sec_enabled']:
+        return
+    cli = RouterOSClient(dev.host, dev.api_mode, dev.api_port, dev.api_ssl,
+                         dev.api_user, dev.api_password, timeout=10).connect()
+    try:
+        mikrotik_security.collect(dev, cli, datetime.now(timezone.utc).replace(tzinfo=None))
+    finally:
+        cli.close()
+
+
+def poll_all():
+    """Satu siklus semua MikroTik aktif."""
+    devs = MikrotikDevice.query.filter_by(enabled=True).all()
+    rust = rust_pollers.handled('pppoe')
+    all_users, ok_dev_ids = set(), set()
+    for dev in devs:
+        try:
+            if rust:
+                collect_security_only(dev)
+                continue
+            users = poll_device(dev)
+            if users is not None:
+                all_users |= users
+                ok_dev_ids.add(dev.id)
+        except Exception as e:
+            db.session.rollback()
+            logger.warning('mikrotik %s cycle error: %s', dev.host, e)
+    if devs and not rust:
+        reconcile_no_session(all_users, ok_dev_ids)
+
+
 def reconcile_no_session(all_users, ok_dev_ids):
     """Global pass after all devices in a cycle have been polled.
 
@@ -520,19 +554,7 @@ def run_link_poller(app):
                     _rx_anomaly_async(app)
                 if _poll_lock.acquire(blocking=False):
                     try:
-                        devs = MikrotikDevice.query.filter_by(enabled=True).all()
-                        all_users, ok_dev_ids = set(), set()
-                        for dev in devs:
-                            try:
-                                users = poll_device(dev)
-                                if users is not None:
-                                    all_users |= users
-                                    ok_dev_ids.add(dev.id)
-                            except Exception as e:
-                                db.session.rollback()
-                                logger.warning('mikrotik %s cycle error: %s', dev.host, e)
-                        if devs:
-                            reconcile_no_session(all_users, ok_dev_ids)
+                        poll_all()
                     finally:
                         _poll_lock.release()
             except Exception as e:
