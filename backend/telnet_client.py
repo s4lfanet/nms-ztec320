@@ -36,6 +36,9 @@ logger = logging.getLogger(__name__)
 _SECRET_CMD_RE = re.compile(r'((?:password|passwd|secret)\s+)\S+', re.IGNORECASE)
 
 
+_PROMPT_RE = re.compile(rb'\n[^\s#]+#$')
+
+
 def _dedupe_vlan_rows(rows):
     """Buang baris VLAN dengan ID sama (urutan pertama dipertahankan).
     ZTE menolak dua service-port ber-user-vlan sama pada satu ONU (%Code 66669: service para conflicted)."""
@@ -519,7 +522,16 @@ class TelnetCollector:
         if hasattr(tn, 'drain'):
             tn.drain()
         tn.write(command + '\n')
-        output = tn.read_until(b'#', timeout=timeout).decode('utf-8', errors='replace')
+        raw = tn.read_until(b'#', timeout=timeout)
+        # Isi running-config boleh memuat '#' (mis. sandi WiFi): baca terus sampai
+        # '#' itu benar-benar prompt, yaitu satu kata di baris terakhir.
+        if command.startswith('show running-config'):
+            while raw.endswith(b'#') and not _PROMPT_RE.search(raw):
+                more = tn.read_until(b'#', timeout=timeout)
+                if not more:
+                    break
+                raw += more
+        output = raw.decode('utf-8', errors='replace')
         # If no '#' found, try reading for '>' prompt
         if '#' not in output:
             try:
