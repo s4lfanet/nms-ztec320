@@ -98,3 +98,18 @@ def test_diagnosis_endpoint_and_quick_command(ctx):
     out = ai_agent.quick_command(f'/diagnosa {onu.id}')
     assert 'PPPoE tidak login' in out and 'Saran:' in out
     assert ai_agent.run_tool('diagnose', {'onu_id': onu.id})['code'] == 'pppoe_down'
+
+
+def test_pppoe_dipegang_rust_hanya_baca_keamanan(monkeypatch):
+    with app.app_context():
+        db.create_all()
+        monkeypatch.setenv('NMS_RUST_POLLERS', 'pppoe')
+        with patch('link_state_poller.MikrotikDevice') as devices, \
+                patch('link_state_poller.poll_device') as poll, \
+                patch('link_state_poller.reconcile_no_session') as reconcile, \
+                patch('link_state_poller.collect_security_only') as security:
+            devices.query.filter_by.return_value.all.return_value = ['router']
+            lsp.poll_all()
+        security.assert_called_once_with('router')
+        poll.assert_not_called()
+        reconcile.assert_not_called()

@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Sakelar pemantau PPPoE MikroTik
+
+- `NMS_RUST_POLLERS` kini juga bisa memuat `pppoe`: sesi PPPoE, kesehatan router, dan ping dijalankan backend Rust. Log keamanan router tetap dibaca Python. Bawaan kosong.
+
 ## Perbaikan rangkuman redaman per jam
 
 - Grafik redaman jangka panjang tidak lagi kehilangan sebagian sampel: jam yang belum seluruhnya lewat batas simpan tidak dirangkum dulu.
