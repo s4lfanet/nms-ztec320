@@ -33,7 +33,9 @@ def aggregate_rx_hourly():
     Groups by (onu_id, olt_id, hour) and computes min/avg/max. Deletes raw rows
     after aggregation. Idempotent — re-running for the same hour upserts."""
     cutoff_hours = _cfg_int('rx_sample_retention_hours', 48)
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=cutoff_hours)
+    # Hanya jam yang sudah seluruhnya lewat batas simpan. Memotong di tengah jam membuat
+    # putaran berikutnya menghitung ulang jam itu dari sisa sampel dan menimpa rangkumannya.
+    cutoff = _hour_trunc(datetime.now(timezone.utc) - timedelta(hours=cutoff_hours))
 
     # Distinct (onu_id, hour) pairs in raw data older than cutoff
     pairs = db.session.query(
