@@ -22,7 +22,6 @@ dns_slow_ms (300), dd_retention_hours (48).
 """
 import ipaddress
 import logging
-import os
 import random
 import re
 import socket
@@ -33,6 +32,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+import rust_pollers
 from models import (db, DdCheck, DdState, DdTarget, DnsCheck, DnsDomain, DnsResolver,
                     MikrotikDevice, Notification, SystemConfig)
 
@@ -446,8 +446,7 @@ def prune():
 
 def handled_by_rust():
     """True bila pemantau ini sudah dijalankan backend Rust (s4lfanet/nms_rust)."""
-    names = os.environ.get('NMS_RUST_POLLERS', '').split(',')
-    return 'downdetector' in (n.strip() for n in names)
+    return rust_pollers.handled('downdetector')
 
 
 def run_down_detector(app):

@@ -2,6 +2,11 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan rangkuman redaman per jam
+
+- Grafik redaman jangka panjang tidak lagi kehilangan sebagian sampel: jam yang belum seluruhnya lewat batas simpan tidak dirangkum dulu.
+- `NMS_RUST_POLLERS` kini juga bisa memuat `rxhistory` (perapian riwayat redaman dijalankan backend Rust).
+
 ## Sakelar pemantau backend Rust
 
 - Bila `NMS_RUST_POLLERS=downdetector` diisi di `backend/.env`, Down Detector + DNS Monitor tidak dijalankan Python (dipakai backend Rust). Bawaan kosong: tidak ada yang berubah.
