@@ -34,6 +34,13 @@ Kategori `down_detector` (lonceng + Telegram/WA lewat siklus alert): vonis *Down
 
 `dd_enabled` (1), `dd_interval` (30 dtk, 10–300), `dd_fail_threshold` (3), `dd_slow_ms` (1500), `dns_slow_ms` (300), `dd_retention_hours` (48).
 
+## Dijalankan backend Rust
+
+Khusus pemasangan dengan backend `nms_rust`: isi `NMS_RUST_POLLERS=downdetector` di `backend/.env`, lalu
+restart layanan `salfanet-nms` dan `salfanet-nms-rust`. Python berhenti memantau, Rust yang melakukannya.
+Jangan diisi bila layanan Rust tidak berjalan, karena pemantauan akan berhenti sama sekali.
+Tombol cek manual dan alert tetap dijalankan Python.
+
 ## Berkas
 
 `backend/downdetector.py` (probe, status, siklus, alert), `backend/routes_downdetector.py` (API), tabel `dd_*` dan `dns_*` di `models.py` (dibuat otomatis oleh `db.create_all`), `frontend/src/pages/DownDetector.tsx`, tes `backend/tests/test_downdetector.py` dan `frontend/src/__tests__/DownDetector.test.tsx`.

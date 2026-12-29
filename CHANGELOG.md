@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Sakelar pemantau backend Rust
+
+- Bila `NMS_RUST_POLLERS=downdetector` diisi di `backend/.env`, Down Detector + DNS Monitor tidak dijalankan Python (dipakai backend Rust). Bawaan kosong: tidak ada yang berubah.
+
 ## Perbaikan uptime dan teks installer
 
 - Uptime ONU tidak lagi selalu 100%: lama mati sekarang dihitung.
