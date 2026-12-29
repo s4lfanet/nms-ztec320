@@ -22,6 +22,7 @@ dns_slow_ms (300), dd_retention_hours (48).
 """
 import ipaddress
 import logging
+import os
 import random
 import re
 import socket
@@ -443,8 +444,17 @@ def prune():
     db.session.commit()
 
 
+def handled_by_rust():
+    """True bila pemantau ini sudah dijalankan backend Rust (s4lfanet/nms_rust)."""
+    names = os.environ.get('NMS_RUST_POLLERS', '').split(',')
+    return 'downdetector' in (n.strip() for n in names)
+
+
 def run_down_detector(app):
     """Thread latar belakang (dipasang di run_server.py)."""
+    if handled_by_rust():
+        logger.info('down-detector dijalankan backend Rust (NMS_RUST_POLLERS); utas Python tidak jalan')
+        return
     with app.app_context():
         logger.info('down-detector started')
         last_prune = 0.0

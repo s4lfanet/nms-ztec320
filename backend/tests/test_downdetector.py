@@ -248,3 +248,14 @@ def test_ai_tool_reports_isp_issue(client):
         r = ai_agent.tool_down_detector({'query': 'tiktok'})
         assert r['bermasalah'] and r['bermasalah'][0]['vonis'] == 'isp_issue'
         assert any(n == 'down_detector' for n, *_ in ai_agent.TOOLS)
+
+
+def test_sakelar_pemantau_rust(monkeypatch):
+    import downdetector
+
+    monkeypatch.delenv('NMS_RUST_POLLERS', raising=False)
+    assert not downdetector.handled_by_rust()
+    monkeypatch.setenv('NMS_RUST_POLLERS', 'lain, downdetector')
+    assert downdetector.handled_by_rust()
+    # Tidak menyentuh app sama sekali bila Rust yang memantau.
+    downdetector.run_down_detector(None)
