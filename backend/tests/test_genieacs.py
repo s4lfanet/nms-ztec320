@@ -147,3 +147,36 @@ class TestOptional:
             db.session.add(SystemConfig(key='genieacs_nbi_url', value='http://127.0.0.1:7557'))
             db.session.commit()
         assert client.get('/api/genieacs/status').get_json()['configured'] is True
+
+
+# ── Deteksi parameter VLAN saat bind WAN ─────────────────────────────────────
+
+def _wan_doc(extra):
+    leaf = {'_value': '1'}
+    node = {name: dict(leaf) for name in extra}
+    return [{'InternetGatewayDevice': {'WANDevice': {'1': {'WANConnectionDevice': {'1': {
+        'WANPPPConnection': {'2': node}}}}}}}]
+
+
+@pytest.mark.parametrize('names,expected', [
+    (['X_HW_VLANEnable', 'X_HW_VLAN'], 'X_HW_VLAN'),
+    (['VLANPriority', 'X_CT-COM_VLANIDMark'], 'X_CT-COM_VLANIDMark'),
+    (['Username'], None),
+])
+def test_bind_wan_vlan_memakai_nama_param_modem(monkeypatch, names, expected):
+    import genieacs_client as gc
+    sent = {}
+
+    class Reply:
+        def json(self):
+            return _wan_doc(names)
+
+    monkeypatch.setattr(gc, '_nbi_config', lambda: ('http://nbi', '', ''))
+    monkeypatch.setattr(gc, 'data_model', lambda device_id: 'tr098')
+    monkeypatch.setattr(gc.httpx, 'get', lambda *a, **k: Reply())
+    monkeypatch.setattr(gc, 'set_params', lambda device_id, pairs: sent.update(pairs) or (True, ''))
+
+    assert gc.bind_wan_vlan('D-1', 'WANPPPConnection.2', 100) == (True, '')
+    base = 'InternetGatewayDevice.WANDevice.1.WANConnectionDevice'
+    path = f'{base}.1.WANPPPConnection.2.{expected}' if expected else f'{base}.2.VLANID'
+    assert sent == {path: '100'}

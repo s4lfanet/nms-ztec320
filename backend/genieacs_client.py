@@ -709,10 +709,13 @@ def delete_object(device_id, object_name):
 
 
 def _vlan_param_name(leaves):
-    """Cari nama param VLAN bind yang dipakai device ini dari leaf WAN.
+    """Cari nama param VLAN ID yang dipakai device ini dari leaf WAN.
+    `leaves` = {path: value}. Hanya nama yang berakhiran VLAN/VLANID/VLANIDMark,
+    supaya flag seperti VLANEnable atau prioritas VLAN tidak ikut terpilih.
     Return (parent_kind, leaf_name) mis. ('WANConnectionDevice', 'VLANID')."""
-    for p, _ in leaves.items():
-        m = re.search(r'(WAN(?:ConnectionDevice|PPPConnection|IPConnection))\.\d+\.(\w*VLAN\w*)$', p)
+    for p in leaves:
+        m = re.search(r'(WAN(?:ConnectionDevice|PPPConnection|IPConnection))\.\d+\.'
+                      r'([\w-]*VLAN(?:ID)?(?:Mark)?)$', p, re.IGNORECASE)
         if m:
             return m.group(1), m.group(2)
     return None, None
@@ -762,7 +765,7 @@ def add_wan(device_id, conn_type='pppoe', vlan_id='', username='', password='',
         try:
             r = httpx.get(f'{url}/devices', params={'query': json.dumps({'_id': device_id})},
                           auth=_auth(user, pwd), timeout=_TIMEOUT)
-            parent_kind, leaf_name = _vlan_param_name(_collect(r.json()[0]))
+            parent_kind, leaf_name = _vlan_param_name(dict(_collect(r.json()[0])))
         except Exception:
             parent_kind, leaf_name = None, None
         if leaf_name:
@@ -788,7 +791,7 @@ def bind_wan_vlan(device_id, conn_key, vlan_id):
         arr = r.json()
         if not arr:
             return False, 'device not found'
-        parent_kind, leaf_name = _vlan_param_name(_collect(arr[0]))
+        parent_kind, leaf_name = _vlan_param_name(dict(_collect(arr[0])))
         kind, idx = conn_key.rsplit('.', 1)
         if leaf_name:
             base = f'InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.{kind}.{idx}'
