@@ -32,6 +32,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 
+import rust_pollers
 from models import db, MikrotikDevice, ONU, OnuLinkState, SystemConfig, PppoeSessionEvent
 from routeros_client import RouterOSClient, RouterOSError
 from ws_bridge import ws_broadcast_dashboard
@@ -511,7 +512,7 @@ def run_link_poller(app):
             try:
                 import job_health
                 job_health.beat('link-poller')
-                if time.time() - last_rx_maint > 3600:
+                if time.time() - last_rx_maint > 3600 and not rust_pollers.handled('rxhistory'):
                     last_rx_maint = time.time()
                     _rx_maintenance_async(app)
                 if time.time() - last_rx_anomaly > 15 * 60:
