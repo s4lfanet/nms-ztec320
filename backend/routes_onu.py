@@ -2917,6 +2917,10 @@ def pre_register_onu():
     if dup_msg:
         return jsonify({'success': False, 'message': dup_msg}), 409
 
+    # Tombol Preview wizard: validasi saja, OLT dan database tidak disentuh.
+    if data.get('dry_run'):
+        return jsonify({'success': True, 'dry_run': True, 'message': 'Preview: tidak ada yang dikirim ke OLT'})
+
     if use_snmp:
         from snmp_collector import create_snmp_collector, get_write_community
         collector = create_snmp_collector(olt)

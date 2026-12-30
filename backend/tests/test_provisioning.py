@@ -163,6 +163,26 @@ class TestTemplateMatrix:
         assert data['success'] is True
 
 
+class TestPreviewDoesNotRegister:
+    """Tombol Preview mengirim dry_run: OLT tidak boleh disentuh."""
+
+    @pytest.mark.parametrize('mode', ['cli', 'snmp'])
+    def test_dry_run_sends_nothing(self, mode, auth_client, test_olt):
+        with patch('snmp_collector.create_cli_collector') as cli, \
+             patch('snmp_collector.create_snmp_collector') as snmp, \
+             patch('routes_onu._auto_write_config') as write:
+            resp = auth_client.post('/api/pre-register', json={
+                'olt_id': test_olt, 'frame': 1, 'slot': 1, 'port': 1, 'onu_id': 1,
+                'serial': 'ZTEGC40DF35B', 'template': 'zte_multi', 'register_mode': mode,
+                'dry_run': True,
+            }, headers={'X-Requested-With': 'XMLHttpRequest'})
+        data = resp.get_json()
+        assert resp.status_code == 200 and data['success'] is True and data['dry_run'] is True
+        cli.assert_not_called()
+        snmp.assert_not_called()
+        write.assert_not_called()
+
+
 # ==================== SNMP Registration Tests ====================
 
 class TestSNMPRegistration:
