@@ -112,11 +112,14 @@ def owner_of(onu_id, domain):
 
 
 def set_owner(onu_id, domain, method, by=None):
+    # `_user()` bisa memuat ulang user dari database (autoflush), jadi dihitung sebelum
+    # baris baru masuk sesi; kalau tidak, baris kosong ikut ter-flush (NOT NULL → 500).
+    by = by or _user()
     o = OnuConfigOwner.query.filter_by(onu_id=onu_id, domain=domain).first()
     if o is None:
         o = OnuConfigOwner(onu_id=onu_id, domain=domain)
         db.session.add(o)
-    o.method, o.changed_at, o.changed_by = method, _now(), by or _user()
+    o.method, o.changed_at, o.changed_by = method, _now(), by
 
 
 def owner_conflict(onu_id, domain, method, override):
