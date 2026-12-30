@@ -177,6 +177,34 @@ def test_omci_path_checks_owner_and_releases_lock(client):
     assert client.post(f'/api/onu/{oid}/section-config', headers=H, json={'section': 'acl', 'data': {}}).status_code == 200
 
 
+def test_omci_success_records_first_owner(client, monkeypatch):
+    """Sukses OMCI pertama (belum ada baris pemilik) tidak boleh 500, walau user harus
+    dimuat ulang dari database sesudah commit kunci."""
+    login(client)
+    with app.app_context():
+        oid, _, _ = _mapped_tr098()
+        o = db.session.get(ONU, oid)
+        o.olt.telnet_enabled, o.olt.cli_username = True, 'u'
+        db.session.commit()
+
+    class Cli:
+        def _connect(self):
+            return self
+
+        def _send_command(self, *a, **kw):
+            return ''
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr('snmp_collector.create_cli_collector', lambda olt: Cli())
+    r = client.delete(f'/api/onu/{oid}/wan-service/1', headers=H)
+    assert r.status_code == 200 and r.get_json()['success'], r.get_data(as_text=True)
+    with app.app_context():
+        assert onu_config.owner_of(oid, 'wan') == 'omci'
+        assert db.session.get(OnuConfigLock, oid) is None
+
+
 def test_pppoe_change_needs_confirm_and_snapshots_previous(client, monkeypatch):
     fake = FakeAcs()
     monkeypatch.setattr(acs_client, 'create_task', fake)
