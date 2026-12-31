@@ -601,14 +601,15 @@ def migrate_onu(onu_id):
     ok2, msg2 = tc.register_onu(onu.frame, new_card, new_pon, new_oid, onu_type, serial, is_epon=is_epon)
     if not ok2:
         # Try to re-register on old PON as rollback
-        tc.register_onu(old_frame, old_slot, old_port, old_id, onu_type, serial, is_epon=is_epon)
-        return jsonify({'success': False, 'message': f'Register on new PON failed: {msg2}. Rolled back to old PON.'})
+        back, _ = tc.register_onu(old_frame, old_slot, old_port, old_id, onu_type, serial, is_epon=is_epon)
+        after = 'Rolled back to old PON.' if back else 'Gagal mengembalikan ke PON lama — daftarkan ONU secara manual.'
+        return jsonify({'success': False, 'message': f'Register on new PON failed: {msg2}. {after}'})
 
     # Step 3: Re-apply name and description if set
     if onu_name or onu_desc:
         try:
-            tc.configure_onu_profile(onu.frame, new_card, new_pon, new_oid,
-                                     name=onu_name, description=onu_desc, is_epon=is_epon)
+            tc.set_onu_name(onu.frame, new_card, new_pon, new_oid,
+                            name=onu_name, description=onu_desc, is_epon=is_epon)
         except Exception:
             pass  # Non-fatal: ONU is registered, just without name/desc
 

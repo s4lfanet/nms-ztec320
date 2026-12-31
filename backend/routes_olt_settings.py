@@ -403,6 +403,11 @@ def migrate_onu_batch(olt_id):
             failed += 1
             continue
 
+        if onu.olt_id != olt_id:
+            results.append({'id': oid, 'onu_id_str': onu.onu_id_str, 'success': False, 'message': 'ONU does not belong to this OLT'})
+            failed += 1
+            continue
+
         serial = onu.serial_number or ''
         onu_type = onu.onu_type or 'ZTE-F609'
         onu_name = onu.name or ''
@@ -450,16 +455,17 @@ def migrate_onu_batch(olt_id):
         ok2, msg2 = tc.register_onu(onu.frame, new_card, new_pon, new_oid, onu_type, serial, is_epon=is_epon)
         if not ok2:
             # Rollback: re-register on old PON
-            tc.register_onu(old_frame, old_slot, old_port, old_id, onu_type, serial, is_epon=is_epon)
-            results.append({'id': oid, 'onu_id_str': onu.onu_id_str, 'success': False, 'message': f'Register failed: {msg2}'})
+            back, _ = tc.register_onu(old_frame, old_slot, old_port, old_id, onu_type, serial, is_epon=is_epon)
+            after = 'Rolled back to old PON.' if back else 'Gagal mengembalikan ke PON lama — daftarkan ONU secara manual.'
+            results.append({'id': oid, 'onu_id_str': onu.onu_id_str, 'success': False, 'message': f'Register failed: {msg2}. {after}'})
             failed += 1
             continue
 
         # Step 3: Re-apply name and description
         if onu_name or onu_desc:
             try:
-                tc.configure_onu_profile(onu.frame, new_card, new_pon, new_oid,
-                                         name=onu_name, description=onu_desc, is_epon=is_epon)
+                tc.set_onu_name(onu.frame, new_card, new_pon, new_oid,
+                                name=onu_name, description=onu_desc, is_epon=is_epon)
             except Exception:
                 pass
 
@@ -599,18 +605,19 @@ def migrate_cross_olt():
         if not ok2:
             # Rollback: re-register on source OLT
             try:
-                src_tc.register_onu(old_frame, old_slot, old_port, old_id, onu_type, serial, is_epon=is_epon)
+                back, _ = src_tc.register_onu(old_frame, old_slot, old_port, old_id, onu_type, serial, is_epon=is_epon)
             except Exception:
-                pass
-            results.append({'id': oid, 'onu_id_str': onu.onu_id_str, 'success': False, 'message': f'Register on target OLT failed: {msg2}'})
+                back = False
+            after = 'Rolled back to old PON.' if back else 'Gagal mengembalikan ke PON lama — daftarkan ONU secara manual.'
+            results.append({'id': oid, 'onu_id_str': onu.onu_id_str, 'success': False, 'message': f'Register on target OLT failed: {msg2}. {after}'})
             failed += 1
             continue
 
         # Step 3: Re-apply name and description on target OLT
         if onu_name or onu_desc:
             try:
-                dst_tc.configure_onu_profile(target_frame, new_card, new_pon, new_oid,
-                                             name=onu_name, description=onu_desc, is_epon=is_epon)
+                dst_tc.set_onu_name(target_frame, new_card, new_pon, new_oid,
+                                    name=onu_name, description=onu_desc, is_epon=is_epon)
             except Exception:
                 pass
 
