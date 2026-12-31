@@ -695,20 +695,30 @@ def copy_olt_config():
     if not tn:
         return jsonify({'success': False, 'message': 'Cannot connect to target OLT via CLI'}), 500
 
+    def send(label, command, timeout=5):
+        """Kirim perintah; penolakan OLT dicatat di errors dan menghasilkan False."""
+        _, err = dst_tc._send_cmd_check(tn, command, timeout=timeout)
+        if err:
+            errors.append(f'{label}: {err}')
+        return not err
+
+    def enter(mode):
+        dst_tc._send_command(tn, 'end', timeout=5)
+        dst_tc._send_command(tn, 'configure terminal', timeout=5)
+        return send(f'Mode "{mode}"', mode)
+
     try:
         # --- 1. Copy VLANs ---
-        if source_vlans:
-            dst_tc._send_command(tn, 'end', timeout=5)
-            dst_tc._send_command(tn, 'configure terminal', timeout=5)
-            dst_tc._send_command(tn, 'vlan database', timeout=5)
+        if source_vlans and enter('vlan database'):
             for v in source_vlans:
                 key = (v.vlan_id, v.vlan_name)
                 if key in existing_vlans:
                     continue
                 try:
-                    dst_tc._send_command(tn, f'vlan {v.vlan_id}', timeout=5)
-                    if v.vlan_name:
-                        dst_tc._send_command(tn, f'vlan {v.vlan_id} name {v.vlan_name}', timeout=5)
+                    if not send(f'VLAN {v.vlan_id}', f'vlan {v.vlan_id}'):
+                        continue
+                    if v.vlan_name and not send(f'VLAN {v.vlan_id}', f'vlan {v.vlan_id} name {v.vlan_name}'):
+                        continue
                     # Duplicate DB record
                     new_vlan = ONUVlan(
                         olt_id=target_olt_id, vlan_id=v.vlan_id, vlan_name=v.vlan_name,
@@ -723,10 +733,7 @@ def copy_olt_config():
             dst_tc._send_command(tn, 'exit', timeout=5)  # exit vlan database
 
         # --- 2. Copy ONU Types ---
-        if source_onu_types:
-            dst_tc._send_command(tn, 'end', timeout=5)
-            dst_tc._send_command(tn, 'configure terminal', timeout=5)
-            dst_tc._send_command(tn, 'pon', timeout=5)
+        if source_onu_types and enter('pon'):
             for t in source_onu_types:
                 if t.type_name in existing_onu_types:
                     continue
@@ -734,7 +741,8 @@ def copy_olt_config():
                     cmd = f'onu-type {t.type_name} {t.pon_type or "gpon"}'
                     if t.description:
                         cmd += f' description "{t.description}"'
-                    dst_tc._send_command(tn, cmd, timeout=5)
+                    if not send(f'ONU Type {t.type_name}', cmd):
+                        continue
                     # Duplicate DB record
                     new_type = ONUType(
                         olt_id=target_olt_id, type_name=t.type_name, pon_type=t.pon_type,
@@ -750,10 +758,7 @@ def copy_olt_config():
             dst_tc._send_command(tn, 'exit', timeout=5)  # exit pon
 
         # --- 3. Copy Speed Profiles (TCONT + Traffic) ---
-        if source_speed_profiles:
-            dst_tc._send_command(tn, 'end', timeout=5)
-            dst_tc._send_command(tn, 'configure terminal', timeout=5)
-            dst_tc._send_command(tn, 'gpon', timeout=5)
+        if source_speed_profiles and enter('gpon'):
             for p in source_speed_profiles:
                 key = (p.profile_type, p.name)
                 if key in existing_speed:
@@ -765,14 +770,16 @@ def copy_olt_config():
                             cmd += f' type {p.type_val}'
                         if p.max_bandwidth and p.max_bandwidth != '0':
                             cmd += f' maximum {p.max_bandwidth}'
-                        dst_tc._send_command(tn, cmd, timeout=5)
+                        if not send(f'Speed Profile {p.name}', cmd):
+                            continue
                     elif p.profile_type == 'traffic':
                         cmd = f'profile traffic {p.name}'
                         if p.sir:
                             cmd += f' sir {p.sir}'
                         if p.pir:
                             cmd += f' pir {p.pir}'
-                        dst_tc._send_command(tn, cmd, timeout=5)
+                        if not send(f'Speed Profile {p.name}', cmd):
+                            continue
                     # Duplicate DB record
                     new_sp = SpeedProfile(
                         olt_id=target_olt_id, profile_type=p.profile_type, name=p.name,
@@ -788,10 +795,7 @@ def copy_olt_config():
             dst_tc._send_command(tn, 'exit', timeout=5)  # exit gpon
 
         # --- 4. Copy WAN IP Profiles ---
-        if source_wan_ip_profiles:
-            dst_tc._send_command(tn, 'end', timeout=5)
-            dst_tc._send_command(tn, 'configure terminal', timeout=5)
-            dst_tc._send_command(tn, 'gpon', timeout=5)
+        if source_wan_ip_profiles and enter('gpon'):
             for w in source_wan_ip_profiles:
                 if w.name in existing_wan_ip:
                     continue
@@ -803,7 +807,8 @@ def copy_olt_config():
                         cmd += f' netmask {w.netmask}'
                     if w.gateway:
                         cmd += f' gateway {w.gateway}'
-                    dst_tc._send_command(tn, cmd, timeout=5)
+                    if not send(f'WAN IP Profile {w.name}', cmd):
+                        continue
                     # Duplicate DB record
                     new_wip = WanIpProfile(
                         olt_id=target_olt_id, name=w.name, ip_address=w.ip_address,
@@ -818,7 +823,7 @@ def copy_olt_config():
 
         # Save config to target OLT
         dst_tc._send_command(tn, 'end', timeout=5)
-        dst_tc._send_command(tn, 'write', timeout=15)
+        send('Write', 'write', timeout=15)
 
         db.session.commit()
     except Exception as e:

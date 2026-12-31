@@ -1291,3 +1291,32 @@ class TestRefreshSignalSnmp:
         assert data['success'] is False and 'tidak menjawab' in data['message'], data
         assert set(calls) == {('uji-baca', 1161)}
         assert len(calls) <= 12
+
+
+class TestCopyConfigRefusal:
+    """copy-config tidak menghitung atau menyimpan item yang ditolak OLT."""
+
+    def test_refused_command_is_not_counted(self, auth_client, test_olt):
+        from models import ONUVlan
+        with app.app_context():
+            source = OLT(name='Sumber-OLT', ip_address='192.168.1.2')
+            db.session.add(source)
+            db.session.commit()
+            source_id = source.id
+            db.session.add_all([ONUVlan(olt_id=source_id, vlan_id=3001, vlan_name='uji'),
+                                ONUVlan(olt_id=source_id, vlan_id=3002, vlan_name='tolak')])
+            target = db.session.get(OLT, test_olt)
+            target.cli_username = 'uji'
+            target.cli_password = '-'.join(('uji', 'telnet'))
+            db.session.commit()
+        collector = MagicMock()
+        collector._send_cmd_check.side_effect = lambda tn, command, **kw: (
+            ('', '%Error 1: ditolak') if 'tolak' in command else ('', None))
+        with patch('snmp_collector.create_cli_collector', return_value=collector):
+            resp = auth_client.post('/api/olt/copy-config', headers={'X-Requested-With': 'XMLHttpRequest'},
+                                    json={'source_olt_id': source_id, 'target_olt_id': test_olt})
+        data = resp.get_json()
+        assert data['copied']['vlans'] == 1, data
+        assert data['errors'] == ['VLAN 3002: %Error 1: ditolak']
+        with app.app_context():
+            assert [v.vlan_id for v in ONUVlan.query.filter_by(olt_id=test_olt)] == [3001]
