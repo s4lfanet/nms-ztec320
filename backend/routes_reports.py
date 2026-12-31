@@ -106,7 +106,8 @@ def _pdf_response(filename, title, headers, rows, subtitle=''):
         pdf.ln()
         fill = not fill
 
-    # Footer
+    # Footer — tanpa ini sel di y=-15 melewati batas dan membuka halaman kosong.
+    pdf.set_auto_page_break(False)
     pdf.set_y(-15)
     pdf.set_font('Helvetica', 'I', 7)
     pdf.cell(0, 5, f'Dibuat: {datetime.now().strftime("%Y-%m-%d %H:%M")} | {brand["name"]}',

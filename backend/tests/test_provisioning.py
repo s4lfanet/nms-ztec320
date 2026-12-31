@@ -1320,3 +1320,13 @@ class TestCopyConfigRefusal:
         assert data['errors'] == ['VLAN 3002: %Error 1: ditolak']
         with app.app_context():
             assert [v.vlan_id for v in ONUVlan.query.filter_by(olt_id=test_olt)] == [3001]
+
+
+class TestReportPdfPages:
+    """Kaki laporan PDF tidak membuka halaman tambahan."""
+
+    def test_short_report_is_one_page(self, auth_client, test_olt):
+        import re
+        resp = auth_client.get('/api/reports/inventory.pdf')
+        assert resp.status_code == 200
+        assert len(re.findall(rb'/Type /Page\b', resp.data)) == 1
