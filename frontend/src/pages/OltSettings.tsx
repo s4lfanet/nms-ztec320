@@ -853,7 +853,7 @@ function CrossOltMigrateModal({ sourceOltId, sourceOltName, allOlts, onClose, on
         if (cfgData.success) {
           const c = cfgData.copied || {};
           setConfigFailed(false);
-          setConfigResult(t('cross.configCopied', { vlans: c.vlans || 0, types: c.onu_types || 0, speed: c.speed_profiles || 0, wan: c.wan_ip_profiles || 0 }) + (cfgData.errors?.length ? ' ' + t('cross.configErrors', { n: cfgData.errors.length }) : ''));
+          setConfigResult(t('cross.configCopied', { vlans: c.vlans || 0, types: c.onu_types || 0, speed: c.speed_profiles || 0, wan: c.wan_ip_profiles || 0 }) + (cfgData.errors?.length ? ' ' + t('cross.configErrors', { n: cfgData.errors.length }) + ': ' + cfgData.errors.slice(0, 3).join('; ') : ''));
         } else {
           setConfigFailed(true);
           setConfigResult(t('cross.configFailed', { msg: cfgData.message || t('cross.unknownError') }));
