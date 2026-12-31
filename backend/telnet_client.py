@@ -1878,9 +1878,9 @@ class TelnetCollector:
                 # Collect unique wifi ports from ssids_list + defaults
                 wifi_ports_set = set()
                 for s in ssids_list:
-                    port = s.get('port', 'wifi_0/1')
+                    wifi_port = s.get('port', 'wifi_0/1')
                     if s.get('name'):
-                        wifi_ports_set.add(port)
+                        wifi_ports_set.add(wifi_port)
                 # Always include default ports for compatibility
                 wifi_ports_set.update(['wifi_0/1', 'wifi_0/2'])
                 if template in ('zte_full', 'zte_multi'):
@@ -2715,14 +2715,14 @@ class TelnetCollector:
                 sc(f'gemport {n} traffic-limit downstream {down_profile}')
             # IPTV: service-port uses MVLAN as VLAN (not selected VLAN)
             if svc_type == 'iptv':
-                mvlan = int(svc.get('mvlan', 0))
+                mvlan = int(svc.get('mvlan') or 0)
                 if mvlan:
                     sc(f'service-port {n} vport {n} user-vlan {mvlan} vlan {mvlan}')
                 else:
                     sc(f'service-port {n} vport {n} user-vlan {primary_vlan} vlan {primary_vlan}')
             else:
                 vlan_mode = svc.get('vlan_mode', 'tag')
-                cvlan_val = int(svc.get('cvlan', 0))
+                cvlan_val = int(svc.get('cvlan') or 0)
                 if vlan_mode == 'qinq' and cvlan_val:
                     sc(f'service-port {n} vport {n} user-vlan {cvlan_val} vlan {primary_vlan} QinQ')
                 elif vlan_mode == 'untag':
@@ -2748,14 +2748,14 @@ class TelnetCollector:
 
             # Calculate VLAN for service definition
             if svc_type == 'iptv':
-                mvlan = int(svc.get('mvlan', 0))
+                mvlan = int(svc.get('mvlan') or 0)
                 svc_vlan_for_service = mvlan if mvlan else primary_vlan
             else:
                 svc_vlan_for_service = primary_vlan
 
             # VLAN mode handling for service definition
             svc_vlan_mode = svc.get('vlan_mode', 'tag')
-            svc_cvlan = int(svc.get('cvlan', 0))
+            svc_cvlan = int(svc.get('cvlan') or 0)
             if svc_vlan_mode == 'untag':
                 vlan_suffix = ''
             elif svc_vlan_mode == 'qinq' and svc_cvlan:
@@ -2775,7 +2775,7 @@ class TelnetCollector:
             # WAN config based on service type and wan_mode
             if svc_type == 'bridge':
                 # Bridge: no wan-ip, but apply VLAN to ETH ports so traffic flows
-                if not use_veip:
+                if not use_veip and not (svc_vlan_mode == 'untag' and not svc_vlans):
                     for eth_port in (1, 2, 3, 4):
                         sc_warn(f'vlan port eth_0/{eth_port} mode hybrid def-vlan {svc_vlan_for_service}')
             elif svc_type == 'tr069':
@@ -2834,7 +2834,8 @@ class TelnetCollector:
                     svc_vlans = svc.get('vlans', [])
                     pv = int(svc_vlans[0]) if svc_vlans else vlan
                     svc_type = svc.get('service_type', 'internet')
-                    if svc_type != 'bridge':  # bridge already tagged above
+                    untagged = svc.get('vlan_mode') == 'untag' and not svc_vlans
+                    if svc_type != 'bridge' and not untagged:  # bridge already tagged above
                         sc_warn(f'vlan port eth_0/{n} mode tag vlan {pv}')
 
         # WiFi VLAN tagging — per-SSID VLAN from ssids_list
@@ -3148,12 +3149,12 @@ class TelnetCollector:
 
                 svc_type = svc.get('service_type', 'internet')
                 vlan_mode = svc.get('vlan_mode', 'tag')
-                cvlan = int(svc.get('cvlan', 0))
+                cvlan = int(svc.get('cvlan') or 0)
                 # Nokia OMCI binds every service to gemport 1 — the vport must
                 # match or the VLAN is dropped upstream.
                 vport = 1 if is_nokia else n
                 if svc_type == 'iptv':
-                    mvlan = int(svc.get('mvlan', 0))
+                    mvlan = int(svc.get('mvlan') or 0)
                     sc(f'service-port {n} vport {vport} user-vlan {mvlan or svc_vlan} vlan {mvlan or svc_vlan}')
                 elif vlan_mode == 'qinq' and cvlan:
                     sc(f'service-port {n} vport {vport} user-vlan {cvlan} vlan {svc_vlan} QinQ')
@@ -3196,7 +3197,7 @@ class TelnetCollector:
 
                 # VLAN mode handling for service definition
                 svc_vlan_mode = svc.get('vlan_mode', 'tag')
-                svc_cvlan = int(svc.get('cvlan', 0))
+                svc_cvlan = int(svc.get('cvlan') or 0)
                 if svc_vlan_mode == 'untag':
                     vlan_suffix = ''
                 elif svc_vlan_mode == 'qinq' and svc_cvlan:
