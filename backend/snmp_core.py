@@ -419,6 +419,11 @@ def _light_concurrency(default=4):
         n = default
     return max(1, min(8, n))
 
+# Ukuran GETBULK yang terbukti dijawab per (ip, tabel), selama proses hidup.
+_MIN_REPETITIONS = 5
+_REPETITION_LIMIT = {}
+
+
 class SNMPCollector:
     """Fast SNMP collector using pysnmp v1arch Slim API"""
 
@@ -930,6 +935,7 @@ class SNMPCollector:
 
         if max_repetitions is None:
             max_repetitions = self.max_repetitions
+        max_repetitions = min(max_repetitions, _REPETITION_LIMIT.get((self.ip, oid), max_repetitions))
 
         results = []
         use_bulk = not self.use_walk  # If use_walk=True, start with GetNext
@@ -953,7 +959,9 @@ class SNMPCollector:
                             self.community, self.ip, self.port,
                             0, max_repetitions,
                             ObjectType(ObjectIdentity(cur)),
-                            timeout=10, retries=3)
+                            # Selama paket masih bisa dikecilkan, jangan lama menunggu.
+                            timeout=5 if max_repetitions > _MIN_REPETITIONS else 10,
+                            retries=1 if max_repetitions > _MIN_REPETITIONS else 3)
                     else:
                         ei, es, eidx, vb = await slim.next(
                             self.community, self.ip, self.port,
@@ -970,6 +978,13 @@ class SNMPCollector:
                     self._truncated_walks.add(oid)
                     logger.warning(f"SNMP walk truncated for {oid} after {len(results)} entries (exception)")
                     break
+                if ei and use_bulk and max_repetitions > _MIN_REPETITIONS and 'timeout' in str(ei).lower():
+                    # Sebagian ZTE C320 diam (bukan menolak) bila diminta terlalu
+                    # banyak baris sekaligus, hanya pada tabel tertentu.
+                    max_repetitions = max(_MIN_REPETITIONS, max_repetitions // 3)
+                    logger.warning("SNMP ip=%s oid=%s tidak menjawab -> %d baris per paket",
+                                   self.ip, oid, max_repetitions)
+                    continue
                 if ei:
                     errors += 1
                     if errors > 10:
@@ -977,6 +992,8 @@ class SNMPCollector:
                         logger.warning(f"SNMP walk truncated for {oid} after {len(results)} entries (too many errors)")
                         break
                     continue
+                if use_bulk and max_repetitions < self.max_repetitions:
+                    _REPETITION_LIMIT[(self.ip, oid)] = max_repetitions
                 if es:
                     self._truncated_walks.add(oid)
                     logger.warning(f"SNMP walk truncated for {oid} after {len(results)} entries (errorStatus={es})")
