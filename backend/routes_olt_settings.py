@@ -68,6 +68,9 @@ def refresh_onu_signal(olt_id):
         OID_OLT_RX = '1.3.6.1.4.1.3902.1012.3.50.12.1.1.18'
         OID_SN = '1.3.6.1.4.1.3902.1012.3.28.1.1.5'
 
+        community = olt.snmp_community or 'public'
+        snmp_port = olt.snmp_port or 161
+
         async def _refresh():
             slim = Slim(1)
             try:
@@ -79,9 +82,14 @@ def refresh_onu_signal(olt_id):
                     try:
                         while True:
                             try:
-                                ei, es, eidx, vb = await s.next('public', olt.ip_address, 161, ObjectType(ObjectIdentity(cur)), timeout=5, retries=2)
-                            except: break
-                            if ei: errs += 1; continue
+                                ei, es, eidx, vb = await s.next(community, olt.ip_address, snmp_port, ObjectType(ObjectIdentity(cur)), timeout=5, retries=2)
+                            except Exception: break
+                            if ei:
+                                # OLT diam / community salah: berhenti, jangan mengulang terus.
+                                errs += 1
+                                if errs >= 2:
+                                    raise RuntimeError('SNMP OLT tidak menjawab (cek community dan port SNMP)')
+                                continue
                             if es: break
                             roid = str(vb[0][0])
                             if not roid.startswith(oid): break
