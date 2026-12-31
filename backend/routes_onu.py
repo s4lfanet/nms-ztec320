@@ -2884,6 +2884,11 @@ def pre_register_onu():
     onu_type = data.get('onu_type', 'All')  # Default 'All' per oltc320 reference (universal type)
     serial = data.get('serial', '')
     vlan = data.get('vlan', 100)
+    # Wizard mengirim vlan 0 bila service pertama untag; VLAN per service tetap
+    # diambil dari extra.services. Template lain dan EPON tetap wajib VLAN valid.
+    if (vlan in (0, '0') and data.get('template') in ('zte_multi', 'nokia')
+            and not data.get('is_epon') and 'epon' not in str(data.get('pon_port', ''))):
+        vlan = 100
     tcont_profile = data.get('tcont_profile', 'default')
     name = data.get('name', '')
     description = data.get('description', '')

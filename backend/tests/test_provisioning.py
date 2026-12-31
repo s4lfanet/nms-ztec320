@@ -183,6 +183,61 @@ class TestPreviewDoesNotRegister:
         write.assert_not_called()
 
 
+class TestZteMultiRegistration:
+    """Perintah yang benar-benar dikirim template zte_multi."""
+
+    def _run(self, services, ssids=None, vlan=100):
+        import json
+        from telnet_client import TelnetCollector
+        tc = TelnetCollector('192.0.2.1', 'admin', 'admin')
+        sent = []
+
+        def send(tn, command, **kwargs):
+            sent.append(command)
+            return ''
+
+        with patch.object(tc, '_connect', return_value=MagicMock()), \
+             patch.object(tc, '_send_command', side_effect=send), \
+             patch.object(tc, '_send_cmd_check', side_effect=lambda tn, c, **kw: (send(tn, c), None)), \
+             patch.object(tc, '_verify_onu_registered', return_value=None) as verify, \
+             patch('time.sleep'):
+            ok, msg = tc.register_vendor_template(
+                1, 2, 3, 9, 'ZTEGC40DF35B', 'zte_multi', onu_type='ZTE-F609', vlan=vlan,
+                extra={'services': json.dumps(services), 'ssids': ssids or []})
+        return ok, msg, sent, verify
+
+    def test_ssid_port_does_not_replace_pon_port(self):
+        ok, msg, _, verify = self._run(
+            [{'enabled': True, 'service_type': 'internet', 'vlans': ['200']}],
+            ssids=[{'port': 'wifi_0/1', 'name': 'rumah', 'auth': 'open'}])
+        assert ok and msg.startswith('ONU 1/2/3:9 '), msg
+        assert verify.call_args[0][:4] == (1, 2, 3, 9)
+
+    def test_iptv_without_mvlan_uses_service_vlan(self):
+        ok, msg, sent, _ = self._run(
+            [{'enabled': True, 'service_type': 'iptv', 'vlans': ['300'], 'mvlan': '', 'cvlan': ''}])
+        assert ok, msg
+        assert 'service-port 1 vport 1 user-vlan 300 vlan 300' in sent
+
+    def test_untag_does_not_tag_lan_ports(self):
+        for kind in ('internet', 'bridge'):
+            ok, msg, sent, _ = self._run(
+                [{'enabled': True, 'service_type': kind, 'vlan_mode': 'untag', 'vlans': []}])
+            assert ok, msg
+            assert 'service-port 1 vport 1 untag' in sent
+            assert not [c for c in sent if c.startswith('vlan port eth_')], sent
+
+    def test_vlan_zero_only_for_untag_capable_templates(self, auth_client, test_olt):
+        body = {'olt_id': test_olt, 'frame': 1, 'slot': 1, 'port': 1, 'onu_id': 1,
+                'serial': 'ZTEGC40DF35B', 'vlan': 0, 'dry_run': True}
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+        for template, extra, status in (('zte_multi', {}, 200), ('nokia', {}, 200),
+                                        ('pppoe', {}, 400), ('zte_multi', {'is_epon': True}, 400)):
+            resp = auth_client.post('/api/pre-register', headers=headers,
+                                    json={**body, **extra, 'template': template})
+            assert resp.status_code == status, (template, extra, resp.get_json())
+
+
 # ==================== SNMP Registration Tests ====================
 
 class TestSNMPRegistration:

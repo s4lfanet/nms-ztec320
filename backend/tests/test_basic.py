@@ -1935,7 +1935,7 @@ class TestVendorTemplateCommandSequences:
             'ssid ctrl wifi_0/5 name GuestWifi hide disable',
             'ssid auth wpa wifi_0/5 wpa2-psk', 'ssid auth wpa wifi_0/5 encrypt aes',
             'ssid auth wpa wifi_0/5 key StrongPass2',
-            'end', 'enable', 'show gpon onu state gpon-olt_1/1/wifi_0/5',
+            'end', 'enable', 'show gpon onu state gpon-olt_1/1/1',
         ]
 
     def test_zte_single_template(self):
@@ -1967,7 +1967,7 @@ class TestVendorTemplateCommandSequences:
             'ssid ctrl wifi_0/1 name SoloWifi hide disable',
             'ssid auth wpa wifi_0/1 wpa2-psk', 'ssid auth wpa wifi_0/1 encrypt aes',
             'ssid auth wpa wifi_0/1 key SoloPass1',
-            'end', 'enable', 'show gpon onu state gpon-olt_1/1/wifi_0/1',
+            'end', 'enable', 'show gpon onu state gpon-olt_1/1/1',
         ]
 
     def test_huawei_full_template(self):
@@ -2006,7 +2006,7 @@ class TestVendorTemplateCommandSequences:
             'ssid ctrl wifi_0/5 name GuestWifi hide disable',
             'ssid auth wpa wifi_0/5 wpa2-psk', 'ssid auth wpa wifi_0/5 encrypt aes',
             'ssid auth wpa wifi_0/5 key StrongPass2',
-            'end', 'enable', 'show gpon onu state gpon-olt_1/1/wifi_0/5',
+            'end', 'enable', 'show gpon onu state gpon-olt_1/1/1',
         ]
 
     def test_zte_multi_does_not_crash_when_traffic_profile_missing(self):
