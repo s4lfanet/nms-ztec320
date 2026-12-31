@@ -1330,3 +1330,41 @@ class TestReportPdfPages:
         resp = auth_client.get('/api/reports/inventory.pdf')
         assert resp.status_code == 200
         assert len(re.findall(rb'/Type /Page\b', resp.data)) == 1
+
+
+class TestMigrateOnu:
+    """Migrasi: penolakan OLT terdeteksi, dan service ONU tidak ditambah."""
+
+    class Fake:
+        def __init__(self, reject=''):
+            self.reject, self.sent, self.last = reject, [], ''
+
+        def write(self, data):
+            self.last = data.strip()
+            self.sent.append(self.last)
+
+        def read_until(self, *args, **kwargs):
+            out = '%Error 1: ditolak\r\n' if self.last == self.reject else ''
+            return f'{self.last}\r\n{out}ZXAN#'.encode()
+
+        def close(self):
+            pass
+
+    def collector(self, fake):
+        from telnet_client import TelnetCollector
+        tc = TelnetCollector('192.0.2.1', 'uji', '-'.join(('uji', 'telnet')))
+        tc._connect = lambda: fake
+        return tc
+
+    def test_register_reports_refusal(self):
+        command = 'onu 7 type F670L sn ZTEGAAAA0001'
+        ok, msg = self.collector(self.Fake(reject=command)).register_onu(1, 2, 3, 7, 'F670L', 'ZTEGAAAA0001')
+        assert not ok and 'ditolak' in msg
+        ok, _ = self.collector(self.Fake()).register_onu(1, 2, 3, 7, 'F670L', 'ZTEGAAAA0001')
+        assert ok
+
+    def test_name_only_without_service(self):
+        fake = self.Fake()
+        ok, _ = self.collector(fake).set_onu_name(1, 2, 3, 7, name='budi', description='rumah')
+        assert ok and 'name budi' in fake.sent and 'description rumah' in fake.sent
+        assert not [c for c in fake.sent if c.startswith(('tcont', 'gemport', 'service-port'))]

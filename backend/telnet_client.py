@@ -1514,26 +1514,62 @@ class TelnetCollector:
         tn = self._connect()
         if not tn: return False, 'Telnet connection failed'
         try:
-            tn.write('configure terminal\n')
-            tn.read_until(b'#', timeout=5)
-            tn.write(f'interface {olt_prefix}_{frame}/{slot}/{port}\n')
-            tn.read_until(b'#', timeout=5)
-            if is_epon and (not serial or serial.startswith('EPON-')):
-                cmd = f'onu {onu_id} type {onu_type}'
-            elif is_epon:
-                cmd = f'onu {onu_id} type {onu_type} mac {_format_epon_mac(serial)}'
-            else:
-                cmd = f'onu {onu_id} type {onu_type} sn {serial}'
-            tn.write(cmd + '\n')
-            tn.read_until(b'#', timeout=10)
-            tn.write('exit\n')
-            tn.read_until(b'#', timeout=5)
-            tn.write('exit\n')
-            tn.read_until(b'#', timeout=5)
+            def run(command, seconds):
+                """Kirim perintah; kembalikan pesan bila OLT menolaknya."""
+                out = self._send_command(tn, command, timeout=seconds).strip()
+                refused = ('%error', '% invalid', '%code', 'incomplete command', 'return error')
+                return f'CLI error: {out[:100]}' if any(m in out.lower() for m in refused) else None
+
+            error = run('configure terminal', 5) or run(f'interface {olt_prefix}_{frame}/{slot}/{port}', 5)
+            if not error:
+                if is_epon and (not serial or serial.startswith('EPON-')):
+                    cmd = f'onu {onu_id} type {onu_type}'
+                elif is_epon:
+                    cmd = f'onu {onu_id} type {onu_type} mac {_format_epon_mac(serial)}'
+                else:
+                    cmd = f'onu {onu_id} type {onu_type} sn {serial}'
+                error = run(cmd, 10)
+            self._send_command(tn, 'end', timeout=5)
             tn.write('exit\n'); tn.close()
+            if error:
+                return False, error
             return True, f'ONU {frame}/{slot}/{port}:{onu_id} registered with SN {serial}'
         except Exception as e:
             logger.error(f"register_onu failed: {e}")
+            try: tn.close()
+            except: pass
+            return False, str(e)
+
+    def set_onu_name(self, frame, slot, port, onu_id, name='', description='', is_epon=False):
+        """Hanya nama dan deskripsi; service tidak disentuh (dipakai migrasi ONU)."""
+        try:
+            name = sanitize_cli_text(name, 'name', max_len=64)
+            description = sanitize_cli_text(description, 'description', max_len=128)
+        except CliValidationError as e:
+            return False, f'Invalid input: {e}'
+        tn = self._connect()
+        if not tn: return False, 'Telnet connection failed'
+        try:
+            prefix = 'epon-onu' if is_epon else 'gpon-onu'
+            onu_if = f'{prefix}_{frame}/{slot}/{port}:{onu_id}'
+            self._send_command(tn, 'configure terminal', timeout=5)
+            out = self._send_command(tn, f'interface {onu_if}', timeout=5)
+            if 'error' in out.lower() or 'invalid' in out.lower():
+                tn.write('exit\n'); tn.close()
+                return False, f'Failed to enter interface {onu_if}: {out}'
+            if is_epon:
+                if name or description:
+                    self._send_command(tn, f'property description $${name}$${description}', timeout=5)
+            else:
+                if name:
+                    self._send_command(tn, f'name {name}', timeout=5)
+                if description:
+                    self._send_command(tn, f'description {description}', timeout=5)
+            self._send_command(tn, 'end', timeout=5)
+            tn.write('exit\n'); tn.close()
+            return True, f'Name set for {onu_if}'
+        except Exception as e:
+            logger.error(f"set_onu_name failed: {e}")
             try: tn.close()
             except: pass
             return False, str(e)
