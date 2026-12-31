@@ -1259,3 +1259,35 @@ class TestOnuLiveDetailActualType:
         self._refresh(auth_client, onu_id, {'actual_type': 'ZTE'})
         with app.app_context():
             assert db.session.get(ONU, onu_id).actual_type == 'F609'
+
+
+class TestRefreshSignalSnmp:
+    """refresh-signal memakai community/port OLT dan berhenti bila OLT diam."""
+
+    def test_silent_olt_fails_with_configured_community(self, auth_client, test_olt):
+        from models import OLT
+        with app.app_context():
+            olt = db.session.get(OLT, test_olt)
+            olt.snmp_community = 'uji-baca'
+            olt.snmp_port = 1161
+            db.session.commit()
+        calls = []
+
+        class Silent:
+            def __init__(self, *a):
+                pass
+
+            async def next(self, community, host, port, *a, **kw):
+                calls.append((community, port))
+                return 'requestTimedOut', 0, 0, []
+
+            def close(self):
+                pass
+
+        with patch('pysnmp.hlapi.v1arch.asyncio.Slim', Silent):
+            resp = auth_client.post(f'/api/olt/{test_olt}/refresh-signal',
+                                    headers={'X-Requested-With': 'XMLHttpRequest'})
+        data = resp.get_json()
+        assert data['success'] is False and 'tidak menjawab' in data['message'], data
+        assert set(calls) == {('uji-baca', 1161)}
+        assert len(calls) <= 12
