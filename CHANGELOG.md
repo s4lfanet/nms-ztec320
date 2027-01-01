@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini akan didokumentasikan dalam file ini.
 
+## Perbaikan sync gagal saat ONU pindah posisi
+
+- Sync tidak lagi gagal (`IntegrityError`) bila serial ONU muncul di posisi lain yang sudah punya baris, sementara baris lamanya masih punya status link atau tautan TR-069.
+
 ## Sakelar deteksi anomali redaman
 
 - `NMS_RUST_POLLERS` kini juga bisa memuat `rxanomaly`: deteksi anomali redaman ONU dijalankan backend Rust. Alert tetap dikirim Python. Bawaan kosong.

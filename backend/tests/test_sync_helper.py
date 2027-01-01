@@ -525,3 +525,35 @@ class TestSaveSyncTiming:
         msgs = [r.getMessage() for r in caplog.records if '[timing] save' in r.getMessage()]
         assert len(msgs) == 1
         assert 'mode=light' in msgs[0] and 'onus=1' in msgs[0] and 'db_secs=' in msgs[0]
+
+
+class TestStaleDuplicateRowWithDependents:
+    def test_moved_serial_onto_occupied_index_removes_dependents(self, db_ctx):
+        """Serial pindah ke posisi yang sudah ada barisnya: baris lama dihapus.
+        Bila baris lama punya status link (kolom onu_id NOT NULL), penghapusan
+        polos membuat commit gagal IntegrityError dan seluruh sync batal."""
+        from sync_helper import save_sync_result
+        from models import OnuLinkState
+
+        with app.app_context():
+            olt = OLT(name='Move-OLT', ip_address='10.9.9.8', vendor='ZTE', model='C320')
+            db.session.add(olt)
+            db.session.commit()
+            old = ONU(olt_id=olt.id, onu_index=110101, serial_number='ZTEGMOVE', status='online')
+            held = ONU(olt_id=olt.id, onu_index=110202, serial_number='ZTEGHELD', status='offline')
+            db.session.add_all([old, held])
+            db.session.commit()
+            db.session.add(OnuLinkState(onu_id=old.id))
+            sync = OLTSyncStatus(olt_id=olt.id)
+            db.session.add(sync)
+            db.session.commit()
+            olt_id = olt.id
+
+            result = {'system': {}, 'snmp_ok': True, 'onus': [{
+                'onu_index': 110202, 'frame': 1, 'slot': 2, 'port': 2, 'onu_id': 2,
+                'serial_number': 'ZTEGMOVE', 'status': 'online'}]}
+            save_sync_result(olt, result, sync, light=True)
+
+            rows = ONU.query.filter_by(olt_id=olt_id).all()
+            assert [(o.onu_index, o.serial_number) for o in rows] == [(110202, 'ZTEGMOVE')]
+            assert OnuLinkState.query.count() == 0
