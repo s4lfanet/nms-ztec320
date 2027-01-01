@@ -380,7 +380,8 @@ def _save_sync_result(olt, result, sync, light=False):
             logger.info(f"  Removing stale duplicate ONU row id={_o.id} "
                         f"sn={_o.serial_number} idx={_o.onu_index} "
                         f"(same serial now at idx={_tgt})")
-            db.session.delete(_o)
+            from helpers import delete_onu_row
+            delete_onu_row(_o)
             del existing_onus[_o.onu_index]
         else:
             logger.info(f"  ONU {_o.serial_number} moved position "
